@@ -301,11 +301,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
 .rotation__title--A { color: var(--team-a); }
 .rotation__title--B { color: var(--team-b); }
 .rotation__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
-.rotation__item { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.5rem; border-radius: 8px; background: var(--surface); }
+.rotation__item { display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'time actions' 'name name'; align-items: center; gap: 0.2rem 0.5rem; padding: 0.4rem 0.6rem; border-radius: 8px; background: var(--surface); }
 .rotation__item.is-first { border: 1px solid var(--gold); }
-.rotation__time { font-variant-numeric: tabular-nums; font-weight: 800; min-width: 4.6rem; color: var(--gold); }
-.rotation__name { flex: 1; overflow-wrap: anywhere; }
-.rotation__actions { display: inline-flex; gap: 0.2rem; }
+.rotation__time { grid-area: time; font-variant-numeric: tabular-nums; font-weight: 800; color: var(--gold); }
+.rotation__name { grid-area: name; min-width: 0; overflow-wrap: break-word; }
+.rotation__actions { grid-area: actions; display: inline-flex; gap: 0.2rem; }
 .fut__gk-title { display: block; text-align: center; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.1em; opacity: 0.75; text-transform: uppercase; }
 .fut__empty { text-align: center; margin: 1rem 0; color: var(--muted); }
 
