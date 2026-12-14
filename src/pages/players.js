@@ -1,5 +1,6 @@
 import { h } from '../lib/dom.js';
 import { getPlayer, listPlayers } from '../lib/api.js';
+import { peekFlash } from '../lib/flash.js';
 import { FOOT_LABELS, ROLE_LABELS, displayName } from '../lib/labels.js';
 import { avatar } from '../components/avatar.js';
 import { roleChip } from '../components/ui.js';
@@ -25,8 +26,11 @@ export async function playerPage({ supabase, profile, params }) {
   if (!p) return h('p', { class: 'alert' }, 'Giocatore non trovato.');
 
   const fact = (label, value) => [h('dt', {}, label), h('dd', {}, value || '-')];
+  const isMe = p.id === profile.id;
+  const flash = isMe && peekFlash();
   return h('section', { class: 'stack' },
     h('a', { class: 'muted small', href: '#/players' }, '← Giocatori'),
+    flash && h('p', { class: 'notice', role: 'status' }, flash),
     h('div', { class: 'card player-card' },
       avatar(p, 88),
       h('div', {},
@@ -42,7 +46,7 @@ export async function playerPage({ supabase, profile, params }) {
         fact('Ruoli secondari', (p.secondary_roles || []).map((r) => ROLE_LABELS[r]).join(', ')),
         fact('Piede', FOOT_LABELS[p.foot]),
       ),
-      p.id === profile.id && h('a', { class: 'btn', href: '#/profile' }, 'Modifica il mio profilo'),
+      isMe && h('a', { class: 'btn', href: '#/profile' }, 'Modifica il mio profilo'),
     ),
   );
 }

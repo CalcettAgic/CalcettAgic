@@ -1,9 +1,8 @@
 import { h } from '../lib/dom.js';
 import { updateMyProfile } from '../lib/api.js';
+import { setFlash } from '../lib/flash.js';
 import { FOOT_LABELS, ROLE_LABELS } from '../lib/labels.js';
 import { errorBox, field, options } from '../components/ui.js';
-
-let justSaved = false;
 
 export function profilePage({ supabase, profile, refresh }) {
   const fullName = h('input', { type: 'text', required: true, minlength: 2, maxlength: 100, value: profile.full_name });
@@ -15,10 +14,8 @@ export function profilePage({ supabase, profile, refresh }) {
       h('input', { type: 'checkbox', value, checked: (profile.secondary_roles || []).includes(value) }), label));
 
   const error = errorBox();
-  // refresh() ridisegna la pagina: il flag mostra la conferma nel nuovo render.
-  const saved = h('p', { class: 'notice', hidden: !justSaved }, 'Profilo salvato.');
-  justSaved = false;
   const submit = h('button', { class: 'btn btn--primary', type: 'submit' }, 'Salva');
+  const myCard = `#/players/${profile.id}`;
 
   async function onSubmit(event) {
     event.preventDefault();
@@ -37,12 +34,14 @@ export function profilePage({ supabase, profile, refresh }) {
       submit.disabled = false;
       return;
     }
-    justSaved = true;
+    // Torna alla scheda e ricarica il profilo (header e home usano i dati aggiornati).
+    setFlash('Profilo salvato.');
+    window.location.hash = myCard;
     refresh();
   }
 
   return h('section', { class: 'stack' },
-    h('h1', {}, 'Il mio profilo'),
+    h('h1', {}, 'Modifica profilo'),
     h('form', { class: 'card form', onSubmit },
       field('Nome e cognome', fullName),
       field('Nickname', nickname),
@@ -50,8 +49,7 @@ export function profilePage({ supabase, profile, refresh }) {
       h('fieldset', { class: 'subform' }, h('legend', {}, 'Ruoli secondari'), h('div', { class: 'checks' }, secondary)),
       field('Piede preferito', foot),
       error,
-      saved,
-      submit,
+      h('div', { class: 'btn-row' }, submit, h('a', { class: 'btn btn--ghost', href: myCard }, 'Annulla')),
     ),
   );
 }

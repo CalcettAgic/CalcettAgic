@@ -10,11 +10,13 @@ const NAV_GROUPS = {
   admin: ['admin'],
 };
 
-export function renderHeader({ supabase, profile, route }) {
+export function renderHeader({ supabase, profile, route, params }) {
   const isAdmin = profile?.status === 'active' && profile.app_role === 'admin';
   const badge = h('span', { class: 'badge', hidden: true });
+  const onMyCard = route === 'profile' || (route === 'player' && params?.id === profile?.id);
+  const isActive = (name) => (name === 'profile' ? onMyCard : NAV_GROUPS[name].includes(route) && !(name === 'players' && onMyCard));
   const link = (name, label, ...extra) =>
-    h('a', { href: `#/${name}`, class: NAV_GROUPS[name].includes(route) ? 'nav__link is-active' : 'nav__link' }, label, ...extra);
+    h('a', { href: name === 'profile' ? `#/players/${profile.id}` : `#/${name}`, class: isActive(name) ? 'nav__link is-active' : 'nav__link' }, label, ...extra);
 
   if (isAdmin) {
     supabase.rpc('admin_list_members').then(({ data }) => {
