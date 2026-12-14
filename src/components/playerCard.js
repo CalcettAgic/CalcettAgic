@@ -1,7 +1,8 @@
 import { h } from '../lib/dom.js';
-import { GK_ATTRIBUTES, OUTFIELD_ATTRIBUTES, hasAttributes, overall, overallTier } from '../lib/ratings.js';
+import { GK_ATTRIBUTES, OUTFIELD_ATTRIBUTES, STAR_ATTRIBUTES, hasAttributes, overall, overallTier } from '../lib/ratings.js';
 import { ROLE_SHORT } from '../lib/labels.js';
 import { avatar } from './avatar.js';
+import { stars } from './ui.js';
 
 export function overallBadge(attrs, role, size = 'sm') {
   const value = hasAttributes(attrs) ? overall(attrs, role) : null;
@@ -28,6 +29,8 @@ export function playerCard(player, attrs) {
     rated
       ? [
         h('div', { class: 'fut__stats' }, OUTFIELD_ATTRIBUTES.map((a) => statRow(a, attrs))),
+        h('div', { class: 'fut__stars' }, STAR_ATTRIBUTES.map(([key, label]) =>
+          h('span', { class: 'fut__star' }, h('span', { class: 'fut__stat-label' }, label), stars(attrs[key] ?? 3)))),
         h('div', { class: 'fut__gk' }, h('span', { class: 'fut__gk-title' }, 'Porta'),
           h('div', { class: 'fut__stats fut__stats--gk' }, GK_ATTRIBUTES.map((a) => statRow(a, attrs)))),
       ]

@@ -33,14 +33,19 @@ export function savedLineup(match, players) {
     if (list.some((r, i) => r.slot !== i)) return null;
     return list.map((r) => byId.get(r.player_id));
   };
+  const rotation = (side) => rows.filter((r) => r.team === side)
+    .sort((x, y) => (x.gk_order ?? x.slot + 1) - (y.gk_order ?? y.slot + 1))
+    .map((r) => r.player_id);
   const a = team('A', match.formation_a);
   const b = team('B', match.formation_b);
-  return a && b ? { a, b, formationA: match.formation_a, formationB: match.formation_b } : null;
+  return a && b
+    ? { a, b, formationA: match.formation_a, formationB: match.formation_b, rotationA: rotation('A'), rotationB: rotation('B') }
+    : null;
 }
 
-export function toAssignments(a, b) {
-  return [
-    ...a.map((p, slot) => ({ player_id: p.id, team: 'A', slot })),
-    ...b.map((p, slot) => ({ player_id: p.id, team: 'B', slot })),
-  ];
+export function toAssignments(a, b, rotationA = a.map((p) => p.id), rotationB = b.map((p) => p.id)) {
+  const rows = (team, side, rotation) => team.map((p, slot) => ({
+    player_id: p.id, team: side, slot, gk_order: rotation.indexOf(p.id) + 1,
+  }));
+  return [...rows(a, 'A', rotationA), ...rows(b, 'B', rotationB)];
 }

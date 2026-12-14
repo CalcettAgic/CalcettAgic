@@ -183,4 +183,13 @@ describe('member lifecycle', () => {
     expect(rows[0]).toMatchObject({ full_name: 'Mario Rossi', nickname: 'Super', preferred_role: 'MID', foot: 'left' });
     expect(rows[0].secondary).toBe('{DEF,FWD}');
   });
+
+  it('nicknames are unique ignoring case and spaces', async () => {
+    const [u1, u2] = await users(2);
+    const save = (u, nick) => rpc(db, u, `select public.update_my_profile('Nome Cognome', $1, 'MID', '{}', 'right')`, [nick]);
+    await save(u1, 'Bomber');
+    await expect(save(u2, ' bomber ')).rejects.toThrow(/già usato/);
+    await save(u1, 'Bomber');
+    await save(u2, 'Bomber2');
+  });
 });

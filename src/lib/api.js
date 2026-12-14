@@ -24,7 +24,7 @@ export const listPastMatches = (sb) => run(sb.from('matches')
 
 export const getMatch = (sb, id) => run(sb.from('matches')
   .select(`${MATCH_FIELDS}, attendances(player_id, status, waitlist_pos, player:profiles(${PLAYER_FIELDS})),
-    match_teams(player_id, team, slot)`)
+    match_teams(player_id, team, slot, gk_order)`)
   .eq('id', id)
   .maybeSingle());
 

@@ -16,13 +16,25 @@ const SUPABASE_STUB = `
   grant execute on function auth.uid() to anon, authenticated;
 `;
 
-export async function createDb() {
+// stopBefore: nome del primo file di migrazione da NON applicare (per testare dati esistenti).
+export async function createDb({ stopBefore } = {}) {
   const db = new PGlite();
   await db.exec(SUPABASE_STUB);
-  for (const file of readdirSync(MIGRATIONS_DIR).sort()) {
+  for (const file of migrationFiles()) {
+    if (stopBefore && file >= stopBefore) break;
     await db.exec(readFileSync(join(MIGRATIONS_DIR, file), 'utf8'));
   }
   return db;
+}
+
+export async function applyMigrationsFrom(db, first) {
+  for (const file of migrationFiles().filter((f) => f >= first)) {
+    await db.exec(readFileSync(join(MIGRATIONS_DIR, file), 'utf8'));
+  }
+}
+
+function migrationFiles() {
+  return readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith('.sql')).sort();
 }
 
 let userCounter = 0;

@@ -16,8 +16,8 @@ function match(teams, overrides = {}) {
 }
 
 const TEAMS = [
-  { player_id: 'b', team: 'A', slot: 1 }, { player_id: 'a', team: 'A', slot: 0 },
-  { player_id: 'c', team: 'B', slot: 0 }, { player_id: 'd', team: 'B', slot: 1 },
+  { player_id: 'b', team: 'A', slot: 1, gk_order: 1 }, { player_id: 'a', team: 'A', slot: 0, gk_order: 2 },
+  { player_id: 'c', team: 'B', slot: 0, gk_order: 1 }, { player_id: 'd', team: 'B', slot: 1, gk_order: 2 },
 ];
 
 describe('lineup', () => {
@@ -38,9 +38,10 @@ describe('lineup', () => {
     const lineup = savedLineup(m, confirmedPlayers(m));
     expect(lineup.a.map((p) => p.id)).toEqual(['a', 'b']);
     expect(lineup.b.map((p) => p.id)).toEqual(['c', 'd']);
-    expect(toAssignments(lineup.a, lineup.b)).toEqual([
-      { player_id: 'a', team: 'A', slot: 0 }, { player_id: 'b', team: 'A', slot: 1 },
-      { player_id: 'c', team: 'B', slot: 0 }, { player_id: 'd', team: 'B', slot: 1 },
+    expect(lineup.rotationA).toEqual(['b', 'a']);
+    expect(toAssignments(lineup.a, lineup.b, lineup.rotationA, lineup.rotationB)).toEqual([
+      { player_id: 'a', team: 'A', slot: 0, gk_order: 2 }, { player_id: 'b', team: 'A', slot: 1, gk_order: 1 },
+      { player_id: 'c', team: 'B', slot: 0, gk_order: 1 }, { player_id: 'd', team: 'B', slot: 1, gk_order: 2 },
     ]);
   });
 

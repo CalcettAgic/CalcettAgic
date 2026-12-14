@@ -4,7 +4,9 @@ import { peekFlash } from '../lib/flash.js';
 import { displayName, formatDateTime, formatTime } from '../lib/labels.js';
 import { confirmedPlayers, savedLineup } from '../lib/lineup.js';
 import { canManage, capacity, groupAttendances, modeLabel, upgradeSuggestion } from '../lib/matches.js';
+import { normalizeRotation } from '../lib/rotation.js';
 import { avatar } from '../components/avatar.js';
+import { gkRotation } from '../components/gkRotation.js';
 import { pitch } from '../components/pitch.js';
 import { myAttendance, rsvpControls } from '../components/rsvp.js';
 import { teamComparison } from '../components/teamComparison.js';
@@ -103,11 +105,16 @@ function teamsSection({ match, attributes, manager }) {
       compose);
   }
 
+  const durationMinutes = Math.round((new Date(match.ends_at) - new Date(match.starts_at)) / 60000);
   return h('div', { class: 'card' },
     h('div', { class: 'page-head' }, h('h2', {}, 'Squadre'), compose),
     h('div', { class: 'teams-layout' },
       pitch({ a: lineup.a, b: lineup.b, formationA: lineup.formationA, formationB: lineup.formationB }),
-      teamComparison(lineup.a, lineup.b)),
+      h('div', { class: 'stack' },
+        teamComparison(lineup.a, lineup.b),
+        h('div', { class: 'grid grid--2' },
+          gkRotation({ side: 'A', team: lineup.a, rotation: normalizeRotation(lineup.a, lineup.rotationA), durationMinutes }),
+          gkRotation({ side: 'B', team: lineup.b, rotation: normalizeRotation(lineup.b, lineup.rotationB), durationMinutes })))),
   );
 }
 

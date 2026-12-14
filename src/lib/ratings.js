@@ -20,6 +20,12 @@ export const GK_ATTRIBUTES = [
 
 export const ALL_ATTRIBUTES = [...OUTFIELD_ATTRIBUTES, ...GK_ATTRIBUTES];
 
+// Stelle 1-5 stile FIFA: non incidono sull'Overall.
+export const STAR_ATTRIBUTES = [
+  ['skill_moves', 'Skill'],
+  ['weak_foot', 'Piede debole'],
+];
+
 // Pesi per ruolo (somma = 1).
 export const ROLE_WEIGHTS = {
   FWD: { shooting: 0.25, dribbling: 0.2, pace: 0.15, passing: 0.1, vision: 0.1, physical: 0.1, stamina: 0.05, defending: 0.05 },

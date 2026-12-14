@@ -2,8 +2,8 @@ import { h } from '../lib/dom.js';
 import { adminSetAttributes, getAttributes, getPlayer } from '../lib/api.js';
 import { setFlash } from '../lib/flash.js';
 import { ROLE_LABELS } from '../lib/labels.js';
-import { GK_ATTRIBUTES, OUTFIELD_ATTRIBUTES, overall } from '../lib/ratings.js';
-import { errorBox } from '../components/ui.js';
+import { GK_ATTRIBUTES, OUTFIELD_ATTRIBUTES, STAR_ATTRIBUTES, overall } from '../lib/ratings.js';
+import { errorBox, starPicker } from '../components/ui.js';
 
 const START_VALUE = 50;
 
@@ -40,6 +40,13 @@ export async function ratingsPage({ supabase, profile, params }) {
 
   const outfield = OUTFIELD_ATTRIBUTES.map(slider);
   const gk = GK_ATTRIBUTES.map(slider);
+  const starField = ([key, label]) => {
+    const picker = starPicker(current ? Number(current[key]) : 3, label);
+    picker.addEventListener('input', () => touched.add(key));
+    values[key] = picker;
+    return h('div', { class: 'field' }, h('span', { class: 'field__label' }, label), picker);
+  };
+  const starFields = STAR_ATTRIBUTES.map(starField);
   updatePreview();
 
   const error = errorBox();
@@ -72,6 +79,9 @@ export async function ratingsPage({ supabase, profile, params }) {
       h('div', { class: 'sliders' }, outfield),
       h('h2', {}, 'Porta (a turno)'),
       h('div', { class: 'sliders' }, gk),
+      h('h2', {}, 'Stelle'),
+      h('p', { class: 'muted small' }, "Come in FIFA: non incidono sull'Overall."),
+      h('div', { class: 'grid grid--2' }, starFields),
       error,
       h('div', { class: 'btn-row' }, submit, h('a', { class: 'btn btn--ghost', href: `#/players/${player.id}` }, 'Annulla')),
     ),

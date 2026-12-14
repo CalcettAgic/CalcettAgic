@@ -4,7 +4,9 @@ import { setFlash } from '../lib/flash.js';
 import { defaultFormation, formationsFor, isValidFormation } from '../lib/formations.js';
 import { canManage } from '../lib/matches.js';
 import { confirmedPlayers, savedLineup, toAssignments } from '../lib/lineup.js';
-import { assignSlots, balanceTeams, randomTeams } from '../lib/teams.js';
+import { applyRotation, moveInRotation, normalizeRotation } from '../lib/rotation.js';
+import { assignSlots, balanceTeams, randomTeams, shuffle } from '../lib/teams.js';
+import { gkRotation } from '../components/gkRotation.js';
 import { pitch } from '../components/pitch.js';
 import { teamComparison } from '../components/teamComparison.js';
 import { errorBox, options } from '../components/ui.js';
@@ -21,7 +23,11 @@ export async function teamsEditorPage({ supabase, profile, params }) {
       h('p', { class: 'notice' }, `Servono almeno 4 confermati per comporre le squadre (ora ${players.length}).`));
   }
 
-  const state = { a: [], b: [], formationA: null, formationB: null, locks: {}, selected: null, dirty: false };
+  const state = {
+    a: [], b: [], formationA: null, formationB: null, rotationA: [], rotationB: [],
+    locks: {}, selected: null, dirty: false,
+  };
+  const durationMinutes = Math.round((new Date(match.ends_at) - new Date(match.starts_at)) / 60000);
   const error = errorBox();
   const view = h('div', { class: 'stack' });
 
@@ -37,11 +43,36 @@ export async function teamsEditorPage({ supabase, profile, params }) {
   if (saved) {
     state.formationA = saved.formationA;
     state.formationB = saved.formationB;
+    state.rotationA = saved.rotationA;
+    state.rotationB = saved.rotationB;
     arrange(saved.a, saved.b, true);
   } else {
     const { a, b } = balanceTeams(players);
     arrange(a, b);
     state.dirty = true;
+  }
+  syncRotations();
+
+  // Il primo del turno in porta è sempre chi occupa il posto "porta" del modulo.
+  function syncRotations() {
+    state.rotationA = normalizeRotation(state.a, state.rotationA);
+    state.rotationB = normalizeRotation(state.b, state.rotationB);
+  }
+
+  function setRotation(side, rotation) {
+    run(() => {
+      const key = side === 'A' ? 'a' : 'b';
+      const result = applyRotation(state[key], rotation);
+      state[key] = result.team;
+      state[side === 'A' ? 'rotationA' : 'rotationB'] = result.rotation;
+    });
+  }
+
+  // Dopo il ridisegno il focus resta sul pulsante del giocatore spostato (o sull'altro se agli estremi).
+  function restoreFocus(playerId, dir) {
+    const find = (d) => view.querySelector(`[data-rot-player="${CSS.escape(playerId)}"][data-dir="${d}"]`);
+    const target = [find(dir), find(dir === 'up' ? 'down' : 'up')].find((b) => b && !b.disabled);
+    target?.focus();
   }
 
   // Un giocatore bloccato resta bloccato nella squadra in cui si trova ora.
@@ -56,6 +87,7 @@ export async function teamsEditorPage({ supabase, profile, params }) {
       error.show('');
       fn();
       syncLocks();
+      syncRotations();
       state.selected = null;
       state.dirty = true;
     } catch (err) {
@@ -132,7 +164,9 @@ export async function teamsEditorPage({ supabase, profile, params }) {
     error.show('');
     try {
       await saveTeams(supabase, match.id, {
-        formationA: state.formationA, formationB: state.formationB, assignments: toAssignments(state.a, state.b),
+        formationA: state.formationA,
+        formationB: state.formationB,
+        assignments: toAssignments(state.a, state.b, state.rotationA, state.rotationB),
       });
     } catch (err) {
       view.inert = false;
@@ -165,6 +199,21 @@ export async function teamsEditorPage({ supabase, profile, params }) {
           pitch({ ...state, selectedId: state.selected, onSelect })),
         h('div', { class: 'stack' },
           h('div', { class: 'card' }, teamComparison(state.a, state.b)),
+          h('div', { class: 'card grid grid--2' },
+            ['A', 'B'].map((side) => {
+              const rotation = side === 'A' ? state.rotationA : state.rotationB;
+              return gkRotation({
+                side,
+                team: side === 'A' ? state.a : state.b,
+                rotation,
+                durationMinutes,
+                onMove: (i, delta) => {
+                  setRotation(side, moveInRotation(rotation, i, delta));
+                  restoreFocus(rotation[i], delta < 0 ? 'up' : 'down');
+                },
+                onShuffle: () => setRotation(side, shuffle(rotation)),
+              });
+            })),
           h('div', { class: 'card' },
             h('h2', {}, 'Squadra A'), h('ul', { class: 'roster' }, state.a.map((p) => rosterItem(p, 'A'))),
             h('h2', {}, 'Squadra B'), h('ul', { class: 'roster' }, state.b.map((p) => rosterItem(p, 'B')))))),
