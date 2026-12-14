@@ -1,5 +1,5 @@
 import { h } from '../lib/dom.js';
-import { updateMyProfile } from '../lib/api.js';
+import { setMyTagline, updateMyProfile } from '../lib/api.js';
 import { setFlash } from '../lib/flash.js';
 import { FOOT_LABELS, ROLE_LABELS } from '../lib/labels.js';
 import { errorBox, field, options } from '../components/ui.js';
@@ -7,6 +7,7 @@ import { errorBox, field, options } from '../components/ui.js';
 export function profilePage({ supabase, profile, refresh }) {
   const fullName = h('input', { type: 'text', required: true, minlength: 2, maxlength: 100, value: profile.full_name });
   const nickname = h('input', { type: 'text', maxlength: 30, value: profile.nickname || '' });
+  const tagline = h('input', { type: 'text', maxlength: 40, placeholder: 'Es. Il muro di Agic', value: profile.tagline || '' });
   const role = h('select', {}, options([['', '-'], ...Object.entries(ROLE_LABELS)], profile.preferred_role));
   const foot = h('select', {}, options([['', '-'], ...Object.entries(FOOT_LABELS)], profile.foot));
   const secondary = Object.entries(ROLE_LABELS).map(([value, label]) =>
@@ -34,6 +35,16 @@ export function profilePage({ supabase, profile, refresh }) {
       submit.disabled = false;
       return;
     }
+    // La frase ha una funzione a parte: si salva solo se è cambiata.
+    if (tagline.value.trim() !== (profile.tagline || '')) {
+      try {
+        await setMyTagline(supabase, tagline.value);
+      } catch (err) {
+        error.show(`Il resto del profilo è stato salvato, ma la frase no: ${err.message}`);
+        submit.disabled = false;
+        return;
+      }
+    }
     // Torna alla scheda e ricarica il profilo (header e home usano i dati aggiornati).
     setFlash('Profilo salvato.');
     window.location.hash = myCard;
@@ -44,7 +55,8 @@ export function profilePage({ supabase, profile, refresh }) {
     h('h1', {}, 'Modifica profilo'),
     h('form', { class: 'card form', onSubmit },
       field('Nome e cognome', fullName),
-      field('Nickname', nickname),
+      field('Nickname', nickname, 'Deve essere unico: due giocatori non possono averlo uguale.'),
+      field('La tua frase', tagline, 'Facoltativa, 2-40 caratteri. Compare sulla tua carta e nella tua scheda.'),
       field('Ruolo preferito', role),
       h('fieldset', { class: 'subform' }, h('legend', {}, 'Ruoli secondari'), h('div', { class: 'checks' }, secondary)),
       field('Piede preferito', foot),

@@ -45,7 +45,7 @@ async function fetchProfile(session) {
   if (!session) return null;
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, full_name, avatar_url, status, app_role, approved_at, nickname, preferred_role, secondary_roles, foot')
+    .select('id, full_name, avatar_url, status, app_role, approved_at, nickname, tagline, preferred_role, secondary_roles, foot')
     .eq('id', session.user.id)
     .maybeSingle();
   if (error) throw error;

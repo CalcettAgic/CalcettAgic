@@ -26,6 +26,7 @@ export function playerCard(player, attrs) {
         h('span', { class: 'fut__ovr-role' }, ROLE_SHORT[player.preferred_role] || 'CEN')),
       avatar(player, 84)),
     h('div', { class: 'fut__name' }, player.nickname || player.full_name),
+    player.tagline && h('div', { class: 'fut__tagline' }, `“${player.tagline}”`),
     rated
       ? [
         h('div', { class: 'fut__stats' }, OUTFIELD_ATTRIBUTES.map((a) => statRow(a, attrs))),

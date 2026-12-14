@@ -1,5 +1,5 @@
 // Accesso ai dati Supabase. Le scritture passano solo da RPC.
-const PLAYER_FIELDS = 'id, full_name, nickname, avatar_url, preferred_role, secondary_roles, foot, app_role, approved_at';
+const PLAYER_FIELDS = 'id, full_name, nickname, tagline, avatar_url, preferred_role, secondary_roles, foot, app_role, approved_at';
 const MATCH_FIELDS = `id, starts_at, ends_at, rsvp_deadline, players_per_team, notes, status, created_by,
   formation_a, formation_b, teams_updated_at,
   score_a, score_b, result_at, ratings_close_at, finalized_at, mvp_id,
@@ -107,3 +107,5 @@ export const updateMyProfile = (sb, p) => run(sb.rpc('update_my_profile', {
   p_secondary_roles: p.secondaryRoles,
   p_foot: p.foot || null,
 }));
+
+export const setMyTagline = (sb, tagline) => run(sb.rpc('set_my_tagline', { p_tagline: tagline }));

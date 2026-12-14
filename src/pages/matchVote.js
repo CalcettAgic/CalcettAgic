@@ -54,7 +54,18 @@ export async function matchVotePage({ supabase, profile, params }) {
   const playerBlock = (p) => {
     const state = votes.get(p.id);
     const detailOutputs = {};
+    const customCount = () => RATING_FIELDS.filter(([k]) => state.details[k] != null).length;
+    const toggle = h('button', { type: 'button', class: 'btn btn--sm btn--ghost vote-details__toggle', 'aria-expanded': 'false' });
+    const paintToggle = () => {
+      const n = customCount();
+      toggle.disabled = !state.overall;
+      toggle.textContent = !state.overall
+        ? 'Dettagli (facoltativi) – prima scegli il voto generale'
+        : `Dettagli (facoltativi)${n ? ` · ${n} ritoccati` : ''} ${details.hidden ? '▾' : '▴'}`;
+    };
     const details = h('div', { class: 'vote-details', hidden: true },
+      h('p', { class: 'muted small' },
+        'Facoltativi: partono dal voto generale. Ritocca solo se serve; se poi cambi il voto generale, i dettagli che hai ritoccato restano come li hai messi.'),
       RATING_FIELDS.map(([key, label]) => {
         const value = state.details[key] ?? state.overall ?? 6;
         const output = h('output', { class: 'slider__value' }, String(value));
@@ -62,15 +73,17 @@ export async function matchVotePage({ supabase, profile, params }) {
         input.addEventListener('input', () => {
           state.details[key] = Number(input.value);
           output.textContent = input.value;
+          paintToggle();
         });
         detailOutputs[key] = { input, output };
         return h('label', { class: 'slider' }, h('span', { class: 'slider__label' }, label), input, output);
       }));
-    const toggle = h('button', { type: 'button', class: 'btn btn--sm btn--ghost', 'aria-expanded': 'false' }, 'Dettagli');
     toggle.addEventListener('click', () => {
       details.hidden = !details.hidden;
       toggle.setAttribute('aria-expanded', String(!details.hidden));
+      paintToggle();
     });
+    paintToggle();
 
     const onOverall = (v) => {
       state.overall = v;
@@ -80,6 +93,7 @@ export async function matchVotePage({ supabase, profile, params }) {
         detailOutputs[key].output.textContent = String(v);
       }
       card.classList.remove('is-missing');
+      paintToggle();
       updateProgress();
     };
 
@@ -91,6 +105,7 @@ export async function matchVotePage({ supabase, profile, params }) {
         avatar(p, 40),
         h('strong', { class: 'vote-card__name' }, p.name),
         h('label', { class: 'mvp-pick', title: 'Scegli come MVP' }, mvpInput, h('span', { 'aria-hidden': 'true' }, '🏆'), h('span', {}, 'MVP'))),
+      h('p', { class: 'vote-step' }, h('span', { class: 'vote-step__n' }, '1'), 'Voto generale ', h('span', { class: 'vote-step__tag vote-step__tag--req' }, 'obbligatorio')),
       voteScale(`vote-${p.id}`, state.overall, `Voto a ${p.name}`, onOverall),
       toggle,
       details,

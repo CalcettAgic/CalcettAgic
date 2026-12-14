@@ -131,5 +131,7 @@ select
   to_regclass('public.player_attributes') is not null                                 as m0004,
   exists (select 1 from information_schema.columns where table_schema = 'public'
           and table_name = 'match_teams' and column_name = 'gk_order')                as m0005,
-  to_regclass('public.ratings') is not null                                           as m0006;
+  to_regclass('public.ratings') is not null                                           as m0006,
+  exists (select 1 from information_schema.columns where table_schema = 'public'
+          and table_name = 'profiles' and column_name = 'tagline')                    as m0007;
 ```

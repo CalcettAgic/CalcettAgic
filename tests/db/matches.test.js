@@ -184,6 +184,22 @@ describe('member lifecycle', () => {
     expect(rows[0].secondary).toBe('{DEF,FWD}');
   });
 
+  it('tagline: optional, 2-40 chars, single line, only for active members', async () => {
+    const [u] = await users(1);
+    const set = (caller, text) => rpc(db, caller, `select public.set_my_tagline($1)`, [text]);
+    const read = async () => (await db.query(`select tagline from public.profiles where id = $1`, [u])).rows[0].tagline;
+    await set(u, '  Il muro di Agic ');
+    expect(await read()).toBe('Il muro di Agic');
+    await expect(set(u, 'x')).rejects.toThrow(/tra 2 e 40/);
+    await expect(set(u, 'y'.repeat(41))).rejects.toThrow(/tra 2 e 40/);
+    await expect(set(u, 'riga uno\nriga due')).rejects.toThrow(/una sola riga/);
+    await set(u, '   ');
+    expect(await read()).toBeNull();
+    const pending = await createUser(db, { status: 'pending' });
+    await expect(set(pending, 'Ciao ciao')).rejects.toThrow(/membri attivi/);
+    await expect(rpc(db, u, `update public.profiles set tagline = 'hack' where id = $1`, [u])).rejects.toThrow(/permission denied/);
+  });
+
   it('nicknames are unique ignoring case and spaces', async () => {
     const [u1, u2] = await users(2);
     const save = (u, nick) => rpc(db, u, `select public.update_my_profile('Nome Cognome', $1, 'MID', '{}', 'right')`, [nick]);
