@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { CHAMPION_THEMES } from '../../src/lib/champion.js';
 import { createDb, createUser, rpc } from './helpers.js';
 
 let db;
@@ -68,5 +69,13 @@ describe('set_champion_theme', () => {
     expect((await champion(other)).champion_theme).toBe('rossonero');
     await expect(rpc(db, member, `select public.set_champion_theme($1, 'oro')`, [member])).rejects.toThrow(/Tema non valido/);
     await expect(rpc(db, member, `select public.set_champion_theme($1, null)`, [member])).rejects.toThrow(/Tema non valido/);
+  });
+
+  it('accepts exactly the themes the site offers, in the function and in the column constraint', async () => {
+    for (const theme of Object.keys(CHAMPION_THEMES)) {
+      await rpc(db, member, `select public.set_champion_theme($1, $2)`, [member, theme]);
+      expect((await champion(member)).champion_theme).toBe(theme);
+    }
+    await expect(db.query(`update public.profiles set champion_theme = 'oro' where id = $1`, [member])).rejects.toThrow(/check constraint/);
   });
 });

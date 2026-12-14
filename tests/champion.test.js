@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   CHAMPION_THEMES, checkSourceFile, championUrl, isChampionPath, newChampionPath, themeOf,
@@ -29,7 +31,17 @@ describe('champion urls', () => {
   it('falls back to the default theme for anything unknown', () => {
     expect(themeOf({ champion_theme: 'campo' })).toBe('campo');
     for (const value of [undefined, null, 'oro', '']) expect(themeOf({ champion_theme: value })).toBe('nerazzurro');
-    expect(Object.keys(CHAMPION_THEMES)).toEqual(['nerazzurro', 'rossonero', 'azzurro', 'campo']);
+    expect(Object.keys(CHAMPION_THEMES)).toEqual([
+      'nerazzurro', 'rossonero', 'azzurro', 'bianconero', 'giallorosso', 'biancoceleste', 'viola', 'granata', 'rossoblu', 'gialloblu', 'neroverde', 'campo',
+    ]);
+  });
+
+  it('has a background style and a picker chip for every theme', () => {
+    const css = readFileSync(join(import.meta.dirname, '..', 'src', 'styles', 'main.css'), 'utf8');
+    for (const theme of Object.keys(CHAMPION_THEMES)) {
+      expect(css, `sfondo di ${theme}`).toContain(`.champion--${theme}`);
+      expect(css, `chip di ${theme}`).toContain(`.theme-chip--${theme}`);
+    }
   });
 });
 

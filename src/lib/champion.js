@@ -3,6 +3,14 @@ export const CHAMPION_THEMES = {
   nerazzurro: 'Nerazzurro',
   rossonero: 'Rossonero',
   azzurro: 'Azzurro',
+  bianconero: 'Bianconero',
+  giallorosso: 'Giallorosso',
+  biancoceleste: 'Biancoceleste',
+  viola: 'Viola',
+  granata: 'Granata',
+  rossoblu: 'Rossoblu',
+  gialloblu: 'Gialloblu',
+  neroverde: 'Neroverde',
   campo: 'Campo',
 };
 

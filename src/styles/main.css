@@ -595,11 +595,24 @@ input.is-locked { opacity: 0.75; cursor: not-allowed; background: var(--surface)
 .champion__who { display: grid; min-width: 0; line-height: 1.15; }
 .champion__name { text-transform: uppercase; letter-spacing: 0.04em; font-size: 1.05rem; overflow-wrap: anywhere; }
 .champion__role { color: var(--muted); font-weight: 800; font-size: 0.75rem; letter-spacing: 0.1em; }
-.champion--nerazzurro .champion__bg {
-  background: radial-gradient(circle at 50% 38%, rgba(104, 150, 255, 0.55), transparent 62%), repeating-linear-gradient(90deg, #0a3fd1 0 34px, #06102e 34px 68px);
+/* Temi: due colori e un bagliore. Le strisce sono il disegno di base; azzurro, giallorosso e campo hanno un disegno proprio. */
+.champion--nerazzurro, .theme-chip--nerazzurro { --c1: #0a3fd1; --c2: #06102e; --glow: rgba(104, 150, 255, 0.55); }
+.champion--rossonero, .theme-chip--rossonero { --c1: #d4152f; --c2: #0b0b0b; --glow: rgba(255, 120, 120, 0.5); }
+.champion--bianconero, .theme-chip--bianconero { --c1: #f2f2f2; --c2: #111111; --glow: rgba(255, 255, 255, 0.45); }
+.champion--biancoceleste, .theme-chip--biancoceleste { --c1: #8fcaf2; --c2: #ffffff; --glow: rgba(255, 255, 255, 0.6); }
+.champion--viola, .theme-chip--viola { --c1: #7a2fd6; --c2: #4a1b94; --glow: rgba(200, 150, 255, 0.5); }
+.champion--granata, .theme-chip--granata { --c1: #8c1830; --c2: #5a0d20; --glow: rgba(255, 130, 150, 0.4); }
+.champion--rossoblu, .theme-chip--rossoblu { --c1: #c8102e; --c2: #0b2e6b; --glow: rgba(255, 150, 150, 0.45); }
+.champion--gialloblu, .theme-chip--gialloblu { --c1: #f6d21a; --c2: #0b3d91; --glow: rgba(255, 240, 150, 0.5); }
+.champion--neroverde, .theme-chip--neroverde { --c1: #0fa05a; --c2: #0a0a0a; --glow: rgba(120, 255, 180, 0.45); }
+.champion--giallorosso, .theme-chip--giallorosso { --c1: #8c1c2c; --c2: #f2a900; --glow: rgba(255, 220, 140, 0.45); }
+.champion__bg {
+  background: radial-gradient(circle at 50% 38%, var(--glow, rgba(255, 255, 255, 0.3)), transparent 62%),
+    repeating-linear-gradient(90deg, var(--c1, #0a3fd1) 0 34px, var(--c2, #06102e) 34px 68px);
 }
-.champion--rossonero .champion__bg {
-  background: radial-gradient(circle at 50% 38%, rgba(255, 120, 120, 0.5), transparent 62%), repeating-linear-gradient(90deg, #d4152f 0 34px, #0b0b0b 34px 68px);
+.champion--giallorosso .champion__bg {
+  background: radial-gradient(circle at 50% 38%, var(--glow), transparent 62%),
+    repeating-linear-gradient(135deg, var(--c1) 0 44px, var(--c2) 44px 88px);
 }
 .champion--azzurro .champion__bg {
   background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.55), transparent 55%), repeating-conic-gradient(from 0deg at 50% 45%, #3a97f5 0 12deg, #1d62c8 12deg 24deg);
@@ -609,10 +622,9 @@ input.is-locked { opacity: 0.75; cursor: not-allowed; background: var(--surface)
 }
 .fut-wrap { width: 100%; max-width: 320px; justify-self: start; }
 .theme-picker p { margin: 0 0 0.3rem; }
-.theme-chip { cursor: pointer; font: inherit; font-weight: 700; color: #fff; padding: 0.3rem 0.8rem; border-radius: 999px; border: 2px solid transparent; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+.theme-chip { cursor: pointer; font: inherit; font-weight: 700; color: #fff; padding: 0.3rem 0.8rem; border-radius: 999px; border: 2px solid transparent; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8), 0 0 3px rgba(0, 0, 0, 0.8); background: repeating-linear-gradient(90deg, var(--c1, #0a3fd1) 0 8px, var(--c2, #06102e) 8px 16px); }
 .theme-chip.is-active { border-color: var(--gold); }
-.theme-chip--nerazzurro { background: repeating-linear-gradient(90deg, #0a3fd1 0 8px, #06102e 8px 16px); }
-.theme-chip--rossonero { background: repeating-linear-gradient(90deg, #d4152f 0 8px, #0b0b0b 8px 16px); }
+.theme-chip--giallorosso { background: repeating-linear-gradient(135deg, var(--c1) 0 8px, var(--c2) 8px 16px); }
 .theme-chip--azzurro { background: repeating-conic-gradient(from 0deg, #3a97f5 0 12deg, #1d62c8 12deg 24deg); }
 .theme-chip--campo { background: repeating-linear-gradient(0deg, #21a24f 0 8px, #178b41 8px 16px); }
 .champion-admin { display: grid; gap: 0.6rem; }
