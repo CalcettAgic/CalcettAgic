@@ -1,0 +1,151 @@
+// @vitest-environment happy-dom
+import { beforeEach, describe, expect, it } from 'vitest';
+import { adminPage } from '../../src/pages/admin.js';
+import { adminRatingsPage } from '../../src/pages/adminRatings.js';
+import { highlightsPage } from '../../src/pages/highlights.js';
+import { matchDetailPage } from '../../src/pages/matchDetail.js';
+import { playerEditPage } from '../../src/pages/playerEdit.js';
+import { playerPage, playersPage } from '../../src/pages/players.js';
+import { profilePage } from '../../src/pages/profile.js';
+import { buttonsOf, closedMatch, fakeSupabase, linksOf, match, player } from './fakes.js';
+
+// Smoke test: ogni pagina deve costruirsi senza errori e senza testo rotto ("[object ...]", "undefined"), con i controlli giusti
+// per il ruolo. Sono gli errori che i test sul database non vedono (due sono arrivati in produzione).
+const ADMIN = player('u9', 'Gabriel Admin', { app_role: 'admin' });
+const ORGANIZER = player('u1', 'Organizzatore');
+const MEMBER = player('u2', 'Mario Rossi');
+
+const members = [
+  { id: 'a1', email: 'g@x.it', full_name: 'Gabriel', status: 'active', app_role: 'admin', created_at: '2026-01-01', claim_entry_id: null },
+  { id: 'a2', email: 'm@x.it', full_name: 'Mario Rossi', status: 'active', app_role: 'user', created_at: '2026-01-02', claim_entry_id: null },
+  { id: 'a3', email: 'l@x.it', full_name: 'Luca Neri', status: 'pending', app_role: 'user', created_at: '2026-01-03', claim_entry_id: 'e1', claim_name: 'Luca Neri' },
+  { id: 'a4', email: 'u@x.it', full_name: 'Ugo Blu', status: 'disabled', app_role: 'user', created_at: '2026-01-04', claim_entry_id: null },
+];
+const clips = [
+  { id: 'h1', kind: 'goal', title: 'Gol da fuori area', drive_file_id: '1AbCdEfGhIjKlMnOp', match_id: null, created_at: '2026-12-10',
+    players: [{ player: player('u2', 'Mario Rossi') }, { player: player('u3', 'Luca Bianchi') }] },
+  { id: 'h2', kind: 'save', title: 'Parata', drive_file_id: '1ZyXwVuTsRqPoNmLk', match_id: null, created_at: '2026-12-09', players: [] },
+];
+
+async function show(pagePromise) {
+  const root = document.createElement('div');
+  root.append(await pagePromise);
+  document.body.replaceChildren(root);
+  expect(root.textContent).not.toMatch(/\[object|undefined|NaN/);
+  return root;
+}
+
+beforeEach(() => document.body.replaceChildren());
+
+describe('matchDetailPage', () => {
+  const page = (profile, m) => matchDetailPage({
+    supabase: fakeSupabase({ tables: { matches: [m], profiles: [ORGANIZER, MEMBER] }, rpc: { get_match_summary: { closed: true, voters: 0, roster: 0, players: [], feedback: {} } } }),
+    profile, params: { id: m.id }, refresh() {},
+  });
+
+  it('loads the match and shows the admin tools on an open match: sign up and delete', async () => {
+    const root = await show(page(ADMIN, match()));
+    expect(root.textContent).toContain('Campo Prova');
+    expect(buttonsOf(root)).toEqual(expect.arrayContaining(['Iscrivi', 'Annulla partita', '🗑️ Elimina la partita']));
+    expect(root.querySelector('select[aria-label="Giocatore da iscrivere"]')).not.toBeNull();
+  });
+
+  it('shows "reopen" instead of "delete" on a closed match', async () => {
+    const root = await show(page(ADMIN, closedMatch()));
+    expect(buttonsOf(root)).toContain('🔓 Riapri la partita');
+    expect(buttonsOf(root)).not.toContain('🗑️ Elimina la partita');
+  });
+
+  it('gives a non-admin organizer no sign-up and no admin tools, and a plain member only the RSVP', async () => {
+    const organizer = await show(page(ORGANIZER, match()));
+    expect(buttonsOf(organizer)).toContain('Annulla partita');
+    expect(buttonsOf(organizer)).not.toContain('Iscrivi');
+    expect(buttonsOf(organizer).join()).not.toMatch(/Elimina la partita|Riapri/);
+
+    const member = await show(page(player('u7', 'Nuovo Giocatore'), match()));
+    expect(buttonsOf(member)).toEqual(expect.arrayContaining(['Partecipo', 'Forse', 'Non partecipo']));
+    expect(buttonsOf(member)).not.toContain('Annulla partita');
+  });
+
+  it('says so when the match does not exist', async () => {
+    const root = await show(matchDetailPage({ supabase: fakeSupabase(), profile: ADMIN, params: { id: 'nope' }, refresh() {} }));
+    expect(root.textContent).toContain('Partita non trovata');
+  });
+});
+
+describe('adminPage', () => {
+  it('renders every member action as a real button, and "Rendi admin" only for active non-admins', async () => {
+    const root = await show(adminPage({ supabase: fakeSupabase({ rpc: { admin_list_members: members, admin_list_roster: [] } }), profile: ADMIN, refresh() {} }));
+    const rows = Object.fromEntries([...root.querySelectorAll('li.member')]
+      .filter((li) => li.querySelector('.member__actions'))
+      .map((li) => [li.querySelector('strong').textContent, [...li.querySelectorAll('.member__actions > *')].map((e) => e.textContent.trim())]));
+    expect(rows['Gabriel']).toEqual(['Nome', 'Admin']);
+    expect(rows['Mario Rossi']).toEqual(['Nome', 'Rendi admin', 'Disattiva']);
+    expect(rows['Luca Neri']).toEqual(['Nome', 'Togli richiesta', 'Approva', 'Rifiuta']);
+    expect(rows['Ugo Blu']).toEqual(['Nome', 'Riattiva']);
+  });
+});
+
+describe('highlightsPage', () => {
+  const page = (profile) => highlightsPage({
+    supabase: fakeSupabase({ tables: { highlights: clips, profiles: [MEMBER], matches: [match()] } }), profile, refresh() {},
+  });
+
+  it('lists clips with their tagged players, and shows the add form only to admins', async () => {
+    const admin = await show(page(ADMIN));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(admin.textContent).toContain('Gol da fuori area');
+    expect(linksOf(admin)).toEqual(expect.arrayContaining(['Mario Rossi', 'Luca Bianchi']));
+    expect(buttonsOf(admin)).toContain('Aggiungi highlight');
+
+    const member = await show(page(MEMBER));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(member.textContent).toContain('Parata');
+    expect(buttonsOf(member)).not.toContain('Aggiungi highlight');
+  });
+});
+
+describe('player pages', () => {
+  const supabase = fakeSupabase({ tables: { profiles: [MEMBER], highlights: clips } });
+
+  it('shows the profile and rating buttons of another player to an admin only', async () => {
+    const asAdmin = await show(playerPage({ supabase, profile: ADMIN, params: { id: 'u2' }, refresh() {} }));
+    expect(linksOf(asAdmin)).toEqual(expect.arrayContaining(['Modifica profilo', 'Modifica valutazioni']));
+    const asMember = await show(playerPage({ supabase, profile: player('u5', 'Altro'), params: { id: 'u2' }, refresh() {} }));
+    expect(linksOf(asMember)).not.toContain('Modifica profilo');
+    expect(linksOf(asMember)).not.toContain('Modifica valutazioni');
+  });
+
+  it('lists the players', async () => {
+    const root = await show(playersPage({ supabase, profile: ADMIN }));
+    expect(root.textContent).toContain('Mario Rossi');
+  });
+});
+
+describe('profile editing', () => {
+  const inputOf = (root) => root.querySelector('input[type="text"]');
+
+  it('locks the name for members and unlocks it for admins', async () => {
+    const member = await show(profilePage({ supabase: fakeSupabase(), profile: MEMBER, refresh() {} }));
+    expect(inputOf(member).readOnly).toBe(true);
+    const admin = await show(profilePage({ supabase: fakeSupabase(), profile: ADMIN, refresh() {} }));
+    expect(inputOf(admin).readOnly).toBe(false);
+  });
+
+  it('lets an admin edit another player and refuses everyone else', async () => {
+    const supabase = fakeSupabase({ tables: { profiles: [MEMBER] } });
+    const admin = await show(playerEditPage({ supabase, profile: ADMIN, params: { id: 'u2' }, refresh() {} }));
+    expect(inputOf(admin).value).toBe('Mario Rossi');
+    expect(inputOf(admin).readOnly).toBe(false);
+    const other = await show(playerEditPage({ supabase, profile: MEMBER, params: { id: 'u2' }, refresh() {} }));
+    expect(other.textContent).toContain('Solo gli admin');
+  });
+});
+
+describe('adminRatingsPage', () => {
+  it('lists the players that still need a base rating', async () => {
+    const root = await show(adminRatingsPage({ supabase: fakeSupabase({ tables: { profiles: [MEMBER], player_attributes: [] } }), refresh() {} }));
+    expect(root.textContent).toContain('Da valutare (1)');
+    expect(buttonsOf(root)).toContain('Compila i vuoti');
+  });
+});

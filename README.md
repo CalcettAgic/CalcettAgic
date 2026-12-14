@@ -104,7 +104,7 @@ src/
   assets/brand/      loghi aziendali Agic
 public/              pagine statiche (privacy)
 supabase/migrations/ schema SQL con policy RLS e RPC (eseguire in ordine)
-tests/               test Vitest (logica pura) e tests/db (SQL su PGlite)
+tests/               test Vitest: logica pura, tests/db (SQL su PGlite) e tests/pages (le pagine si aprono con dati finti, in happy-dom)
 .github/workflows/   deploy su GitHub Pages
 ```
 
