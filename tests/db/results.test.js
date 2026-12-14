@@ -137,7 +137,7 @@ describe('finalize_match', () => {
     await setResult(organizer, id, 5, 1);
     await expect(rpc(db, a[0], `select public.finalize_match($1)`, [id])).rejects.toThrow(/non sono ancora chiuse/);
 
-    // b[0] riceve 10 da tutti e 5: media prudente (50+30)/10 = 8 -> +2 base, x1.5 = +3: è già il limite per partita, il bonus non lo supera.
+    // b[0] riceve 10 da tutti e 5: media prudente (50+30)/10 = 8 -> +2 base, x1.5 = +3: supera il tetto di +2 per partita e si ferma lì.
     // Gli altri ricevono 6: nessun cambio dai voti, solo il bonus di +0.1 per aver giocato.
     for (const voter of all) {
       await vote(voter, id, ballot(voter, all, (p) => (p === b[0] ? 10 : 6)), voter === b[0] ? a[1] : b[0]);
@@ -149,7 +149,7 @@ describe('finalize_match', () => {
 
     const attrs = async (p) => (await db.query(
       `select shooting::float, vision::float, pace::float from public.player_attributes where player_id = $1`, [p])).rows[0];
-    expect(await attrs(b[0])).toEqual({ shooting: 63, vision: 63, pace: 60 });
+    expect(await attrs(b[0])).toEqual({ shooting: 62, vision: 62, pace: 60 });
     expect(await attrs(a[0])).toEqual({ shooting: 60.1, vision: 60.1, pace: 60 });
 
     const { rows } = await db.query(`select mvp_id, finalized_at is not null as closed from public.matches where id = $1`, [id]);
@@ -184,21 +184,21 @@ describe('finalize_match', () => {
     expect(await attrs(a[0])).toEqual({ shooting: 60.1, passing: 60.1, dribbling: 60.1, vision: 60.1, defending: 60.1, gk: 50.12, kick: 50 });
   });
 
-  it('votes stay the main driver: goals and the play bonus are added on top, and the total never passes +/-3', async () => {
+  it('votes stay the main driver: goals and the play bonus are added on top, and the total never passes +/-2', async () => {
     const { id, a, b, all } = await playedMatch('1-1');
     for (const p of all) {
       await rpc(db, admin, `select public.admin_set_attributes($1, $2::jsonb)`, [p, JSON.stringify(BASE)]);
     }
     await setResult(organizer, id, 4, 0, [{ player_id: a[2], goals: 3, own_goals: 0 }]);
-    // Tre soli votanti danno 9 all'attaccante: ((27 + 30) / 8 - 6) * 1.5 = +1.6875 dai voti, +0.5 dai gol, +0.1 di bonus.
-    for (const voter of [a[0], a[1], b[0]]) await vote(voter, id, ballot(voter, all, (p) => (p === a[2] ? 9 : 6)));
+    // Tre soli votanti danno 8 all'attaccante: ((24 + 30) / 8 - 6) * 1.5 = +1.125 dai voti, +0.5 dai gol, +0.1 di bonus.
+    for (const voter of [a[0], a[1], b[0]]) await vote(voter, id, ballot(voter, all, (p) => (p === a[2] ? 8 : 6)));
     await closeVoting(id);
     await rpc(db, b[0], `select public.finalize_match($1)`, [id]);
     const { rows } = await db.query(
       `select shooting::float as s from public.player_attributes where player_id = $1`, [a[2]]);
-    expect(rows[0].s).toBe(62.29);
+    expect(rows[0].s).toBe(61.73);
 
-    // Con voti massimi la somma supera +3 e viene fermata al limite.
+    // Con voti massimi la somma supera +2 e viene fermata al limite.
     const m2 = await playedMatch('1-1');
     for (const p of m2.all) {
       await rpc(db, admin, `select public.admin_set_attributes($1, $2::jsonb)`, [p, JSON.stringify(BASE)]);
@@ -208,7 +208,7 @@ describe('finalize_match', () => {
     await closeVoting(m2.id);
     await rpc(db, m2.b[0], `select public.finalize_match($1)`, [m2.id]);
     const capped = await db.query(`select shooting::float as s from public.player_attributes where player_id = $1`, [m2.a[2]]);
-    expect(capped.rows[0].s).toBe(63);
+    expect(capped.rows[0].s).toBe(62);
   });
 
   it('goal effects and the play bonus have rolling caps per player, and a 0-0 does not move goalkeeping', async () => {
@@ -260,9 +260,9 @@ describe('finalize_match', () => {
     for (const voter of [a[0], a[1], b[0]]) await vote(voter, id, ballot(voter, all, (p) => (p === a[2] ? 9 : 6)));
     await closeVoting(id);
     await rpc(db, b[0], `select public.finalize_match($1)`, [id]);
-    // Stesso caso di prima (+1.6875 voti, +0.5 gol, +0.1 bonus) ma da 90: moltiplicato per (99 - 90) / 39.
+    // Stesso caso di prima (+1.6875 voti, +0.5 gol, +0.1 bonus = 2.29, fermato a +2) ma da 90: moltiplicato per (99 - 90) / 39.
     const high = await db.query(`select shooting::float as s from public.player_attributes where player_id = $1`, [a[2]]);
-    expect(high.rows[0].s).toBe(90.53);
+    expect(high.rows[0].s).toBe(90.46);
 
     // Voti già "usati": +4 nei 30 giorni precedenti, quindi i voti di questa partita non aggiungono altro (resta il bonus).
     const m2 = await playedMatch('1-1');

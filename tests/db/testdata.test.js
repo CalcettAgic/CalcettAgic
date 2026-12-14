@@ -34,8 +34,8 @@ describe('script dati di prova', () => {
        where h.reason = 'match' and p.full_name like '[TEST] %'`);
     // Tutti e 8 prendono almeno il bonus di presenza.
     expect(history.rows[0].n).toBe(8);
-    // Paolo (parte da 56, voti 9 e 3 gol) arriva al limite di +3; Davide (parte da 65, voti 5) scende.
-    expect((await attrs('Paolo Neri')).s).toBe(59);
+    // Paolo (parte da 56, voti 9 e 3 gol) arriva al limite di +2; Davide (parte da 65, voti 5) scende.
+    expect((await attrs('Paolo Neri')).s).toBe(58);
     expect((await attrs('Davide Viola')).s).toBeLessThan(65);
 
     // Rilanciandolo si riusano gli stessi giocatori e si aggiunge una partita.

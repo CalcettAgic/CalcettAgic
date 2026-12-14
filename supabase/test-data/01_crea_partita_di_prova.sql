@@ -7,7 +7,7 @@
 -- (tetti nei 30 giorni compresi). Per eliminare tutto: 02_pulisci_dati_di_prova.sql.
 --
 -- Cosa simula: risultato 6-2. Gol: Paolo Neri 3, Andrea Verdi 2, Luca Bianchi 1 (e un autogol), Matteo Blu 1.
--- Voti: Paolo Neri riceve 9, Luca e Matteo 7, Davide 5, gli altri 6. Quindi Paolo sale di piu' (voti + gol, fino al limite di +3 a
+-- Voti: Paolo Neri riceve 9, Luca e Matteo 7, Davide 5, gli altri 6. Quindi Paolo sale di piu' (voti + gol, fino al limite di +2 a
 -- partita), Davide scende (voti bassi), i difensori della squadra A prendono il bonus difesa e la squadra B perde un po' di
 -- difesa e di doti da portiere.
 
