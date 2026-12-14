@@ -147,6 +147,18 @@ describe('organizer actions', () => {
     await respond(u, id, 'yes');
     await expect(organize(organizer, id, u, null)).rejects.toThrow(/non valida/);
   });
+
+  it('rejects a past rsvp deadline on create and when changed, but allows other edits after it', async () => {
+    await expect(createMatch(db, organizer, { hoursAhead: 5, deadlineHoursAhead: -1 })).rejects.toThrow(/nel futuro/);
+
+    const { id, venueId } = await createMatch(db, organizer);
+    await db.query(`update public.matches set rsvp_deadline = now() - interval '1 hour' where id = $1`, [id]);
+    const edit = (deadlineSql) => rpc(db, organizer,
+      `select public.update_match($1, $2, m.starts_at, m.ends_at, ${deadlineSql}, m.players_per_team, 'nuove note')
+       from public.matches m where m.id = $1`, [id, venueId]);
+    await edit('m.rsvp_deadline');
+    await expect(edit(`now() - interval '2 hours'`)).rejects.toThrow(/nel futuro/);
+  });
 });
 
 describe('member lifecycle', () => {

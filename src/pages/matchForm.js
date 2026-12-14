@@ -28,6 +28,8 @@ export async function matchFormPage({ supabase, profile, params }) {
   const durationSelect = h('select', {}, options(durations.map((d) => [d, `${d} minuti`]), duration));
   const mode = h('select', {}, options(modes, match?.players_per_team ?? 5));
   const notes = h('textarea', { rows: 3, maxlength: 1000 }, match?.notes || '');
+  const initialStarts = starts.value;
+  const initialDeadline = deadline.value;
 
   const venue = h('select', { required: true },
     options([['', 'Scegli un campo'], ...venues.map((v) => [v.id, v.name]), [NEW_VENUE, '+ Nuovo campo']], match?.venue?.id));
@@ -45,11 +47,30 @@ export async function matchFormPage({ supabase, profile, params }) {
   };
   venue.addEventListener('change', () => toggleNewVenue(venue.value === NEW_VENUE));
 
+  // Orari passati non selezionabili. In modifica, un valore già passato resta valido (non lo si blocca).
+  const nowLocal = toLocalInput(new Date());
+  const setLimits = () => {
+    const futureOrNew = (input, initial) => !input.value || input.value > nowLocal || input.value !== initial;
+    if (futureOrNew(starts, initialStarts)) starts.min = nowLocal; else starts.removeAttribute('min');
+    if (futureOrNew(deadline, initialDeadline)) deadline.min = nowLocal; else deadline.removeAttribute('min');
+    if (starts.value) deadline.max = starts.value;
+  };
+
+  // Scadenza proposta: 24 ore prima; se già passata, 1 ora prima; altrimenti all'inizio.
+  const suggestDeadline = (startValue) => {
+    const start = new Date(startValue).getTime();
+    const now = Date.now();
+    const candidate = [start - DAY_MS, start - 60 * 60 * 1000].find((t) => t > now) ?? start;
+    return toLocalInput(new Date(candidate));
+  };
+
   let deadlineTouched = editing;
-  deadline.addEventListener('input', () => { deadlineTouched = true; });
+  deadline.addEventListener('input', () => { deadlineTouched = true; setLimits(); });
   starts.addEventListener('change', () => {
-    if (!deadlineTouched && starts.value) deadline.value = toLocalInput(new Date(new Date(starts.value).getTime() - DAY_MS));
+    if (!deadlineTouched && starts.value) deadline.value = suggestDeadline(starts.value);
+    setLimits();
   });
+  setLimits();
 
   const error = errorBox();
   const submit = h('button', { class: 'btn btn--primary', type: 'submit' }, editing ? 'Salva modifiche' : 'Crea partita');
@@ -66,15 +87,13 @@ export async function matchFormPage({ supabase, profile, params }) {
 
   // Ora legale: un orario locale ripetuto (es. 02:30 a fine ottobre) non si riconverte in modo univoco.
   // Se un campo non è stato toccato, si riusa il timestamp originale.
-  const initialStarts = starts.value;
-  const initialDeadline = deadline.value;
   const keepOrConvert = (input, initial, original) => (match && input.value === initial ? original : fromLocalInput(input.value));
 
   async function onSubmit(event) {
     event.preventDefault();
     const startsAt = new Date(starts.value);
     const rsvpDeadline = new Date(deadline.value);
-    const invalid = validateMatchTimes({ startsAt, deadline: rsvpDeadline });
+    const invalid = validateMatchTimes({ startsAt, deadline: rsvpDeadline, deadlineChanged: !editing || deadline.value !== initialDeadline });
     if (invalid) return error.show(invalid);
     if (!venue.value) return error.show('Scegli un campo.');
 

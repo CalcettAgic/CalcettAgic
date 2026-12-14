@@ -44,9 +44,11 @@ export function toLocalInput(date) {
 
 export const fromLocalInput = (value) => new Date(value).toISOString();
 
-export function validateMatchTimes({ startsAt, deadline }, now = new Date()) {
+// deadlineChanged = false in modifica quando la scadenza non è stata toccata.
+export function validateMatchTimes({ startsAt, deadline, deadlineChanged = true }, now = new Date()) {
   if (Number.isNaN(startsAt.getTime()) || Number.isNaN(deadline.getTime())) return 'Inserisci data e ora valide.';
   if (startsAt <= now) return 'La partita deve iniziare nel futuro.';
+  if (deadlineChanged && deadline <= now) return 'La scadenza conferme deve essere nel futuro.';
   if (deadline > startsAt) return "La scadenza conferme deve essere prima dell'inizio.";
   return null;
 }

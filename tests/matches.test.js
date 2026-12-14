@@ -50,10 +50,12 @@ describe('rsvpState', () => {
 describe('validateMatchTimes', () => {
   const now = new Date('2026-12-20T10:00:00Z');
 
-  it('rejects past kickoff, late deadlines and invalid dates', () => {
+  it('rejects past kickoff, past or late deadlines and invalid dates', () => {
     const startsAt = new Date('2026-12-21T19:00:00Z');
     expect(validateMatchTimes({ startsAt, deadline: new Date('2026-12-21T18:00:00Z') }, now)).toBeNull();
-    expect(validateMatchTimes({ startsAt, deadline: new Date('2026-12-21T19:30:00Z') }, now)).toMatch(/scadenza/);
+    expect(validateMatchTimes({ startsAt, deadline: new Date('2026-12-21T19:30:00Z') }, now)).toMatch(/prima dell'inizio/);
+    expect(validateMatchTimes({ startsAt, deadline: new Date('2026-12-20T09:00:00Z') }, now)).toMatch(/nel futuro/);
+    expect(validateMatchTimes({ startsAt, deadline: new Date('2026-12-20T09:00:00Z'), deadlineChanged: false }, now)).toBeNull();
     expect(validateMatchTimes({ startsAt: new Date('2026-12-20T09:00:00Z'), deadline: startsAt }, now)).toMatch(/futuro/);
     expect(validateMatchTimes({ startsAt: new Date('x'), deadline: startsAt }, now)).toMatch(/valide/);
   });
