@@ -86,6 +86,7 @@ export async function adminPage({ supabase, refresh }) {
 
   return h('section', { class: 'stack' },
     h('h1', {}, 'Gestione membri'),
+    h('a', { class: 'btn btn--ghost', href: '#/admin/ratings' }, '⭐ Valutazione base dei giocatori'),
     message,
     section('Richieste in attesa', by('pending')),
     rosterCard({ supabase, roster, act, button }),

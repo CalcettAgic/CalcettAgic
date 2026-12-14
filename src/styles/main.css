@@ -538,3 +538,9 @@ input.is-locked { opacity: 0.75; cursor: not-allowed; background: var(--surface)
 .roster-form .btn-row { grid-column: 1 / -1; margin: 0; }
 @media (max-width: 560px) { .roster-form { grid-template-columns: 1fr; } }
 .card--hero select { margin: 0.25rem 0 0.5rem; }
+
+/* ---------- Valutazione base in blocco ---------- */
+.member input[type='number'] { width: 5rem; flex: none; text-align: center; font-weight: 800; }
+.bulk-tools { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.75rem; }
+.bulk-tools input { width: 5rem; text-align: center; }
+.bulk-ovr { min-width: 2.2rem; text-align: center; color: var(--gold); font-size: 1.1rem; }

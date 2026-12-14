@@ -53,6 +53,13 @@ describe('parseRoute', () => {
     expect(resolveView({ session, profile: active, route: r })).toBe('player');
     expect(resolveView({ session, profile: { status: 'active', app_role: 'admin' }, route: r })).toBe('player-ratings');
   });
+
+  it('only admins reach the bulk base rating page', () => {
+    const r = parseRoute('#/admin/ratings');
+    expect(r).toEqual({ name: 'admin-ratings', id: null });
+    expect(resolveView({ session, profile: active, route: r })).toBe('home');
+    expect(resolveView({ session, profile: { status: 'active', app_role: 'admin' }, route: r })).toBe('admin-ratings');
+  });
 });
 
 describe('safeAvatarUrl', () => {

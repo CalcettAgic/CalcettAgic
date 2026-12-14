@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ROLE_WEIGHTS, overall, roleRating } from '../src/lib/ratings.js';
+import { ROLE_WEIGHTS, flatAttributes, overall, roleRating } from '../src/lib/ratings.js';
 import { formationSlots, formationsFor } from '../src/lib/formations.js';
 import { assignSlots, balanceTeams, imbalance, randomTeams, toPlayer } from '../src/lib/teams.js';
 
@@ -43,6 +43,13 @@ describe('ratings', () => {
     expect(overall(attrs(), 'MID')).toBe(60);
     expect(overall(null, 'MID')).toBeNull();
     expect(roleRating({ pace: 50 }, 'FWD')).toBeNull();
+  });
+
+  it('flat base ratings give the same Overall in every role and reject invalid levels', () => {
+    const flat = flatAttributes('57');
+    for (const role of ['GK', 'DEF', 'MID', 'FWD']) expect(overall(flat, role)).toBe(57);
+    expect([flat.skill_moves, flat.weak_foot]).toEqual([3, 3]);
+    for (const bad of [0, 100, 55.5, '', 'abc', null]) expect(flatAttributes(bad)).toBeNull();
   });
 });
 

@@ -22,6 +22,7 @@ Piattaforma web per organizzare le partite di calcetto tra colleghi Agic.
 - Se l'admin ha davanti una richiesta vecchia (l'utente nel frattempo ha cambiato scelta) l'approvazione viene rifiutata e va ricaricata la pagina.
 - Scelta sbagliata: "Scollega" riporta il profilo in attesa (nome Google ripristinato, iscrizioni future liberate) e può scegliere di nuovo.
 - Nome e cognome li cambiano solo gli admin ("Nome" nella lista membri); tutto il resto lo modifica ognuno dal proprio profilo.
+- **Valutazione base** (Admin → ⭐): un solo numero per giocatore non ancora valutato (tutte le caratteristiche uguali, stelle a 3, quindi Overall uguale in ogni ruolo). Si compilano tutti i vuoti con un valore e si salva in blocco; poi si affina dal "Dettaglio".
 
 ## Statistiche e classifiche
 

@@ -54,6 +54,14 @@ export function overall(attrs, preferredRole) {
   return value == null ? null : Math.round(value);
 }
 
+// Valutazione di partenza: tutte le caratteristiche uguali al livello dato (quindi Overall = livello per ogni ruolo), stelle a 3.
+// Restituisce null se il livello non è un intero tra 1 e 99.
+export function flatAttributes(level) {
+  const n = Number(level);
+  if (!Number.isInteger(n) || n < 1 || n > 99) return null;
+  return { ...Object.fromEntries(ALL_ATTRIBUTES.map(([key]) => [key, n])), skill_moves: 3, weak_foot: 3 };
+}
+
 export function overallTier(value) {
   if (value == null) return 'none';
   if (value >= 80) return 'gold';

@@ -7,6 +7,7 @@ import { loginPage } from './pages/login.js';
 import { pendingPage, blockedPage, setupPage } from './pages/status.js';
 import { homePage } from './pages/home.js';
 import { adminPage } from './pages/admin.js';
+import { adminRatingsPage } from './pages/adminRatings.js';
 import { matchesPage } from './pages/matches.js';
 import { matchFormPage } from './pages/matchForm.js';
 import { matchDetailPage } from './pages/matchDetail.js';
@@ -24,6 +25,7 @@ const PAGES = {
   blocked: blockedPage,
   home: homePage,
   admin: adminPage,
+  'admin-ratings': adminRatingsPage,
   matches: matchesPage,
   'match-new': matchFormPage,
   match: matchDetailPage,
