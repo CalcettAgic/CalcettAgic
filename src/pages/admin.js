@@ -1,7 +1,7 @@
 import { h } from '../lib/dom.js';
 import {
   adminAddRosterEntry, adminClearClaim, adminDeleteRosterEntry, adminListRoster, adminReleaseRosterEntry,
-  adminSetMemberName, adminSetMemberStatus, adminUpdateRosterEntry,
+  adminMakeAdmin, adminSetMemberName, adminSetMemberStatus, adminUpdateRosterEntry,
 } from '../lib/api.js';
 import { FOOT_LABELS, ROLE_LABELS } from '../lib/labels.js';
 import { avatar } from '../components/avatar.js';
@@ -71,7 +71,14 @@ export async function adminPage({ supabase, refresh }) {
           && button('Togli richiesta', 'btn--ghost', (el) => act(el, () => adminClearClaim(supabase, member.id))),
         member.app_role === 'admin'
           ? h('span', { class: 'chip' }, 'Admin')
-          : ACTIONS[member.status].map(([status, label, variant]) => button(label, variant, (el) => setStatus(member, status, el)))),
+          : [
+            member.status === 'active' && button('Rendi admin', 'btn--ghost', (el) => {
+              if (window.confirm(`Rendere ${member.full_name} admin? Potrà fare tutto quello che fai tu. Per togliere i permessi serve intervenire sul database.`)) {
+                act(el, () => adminMakeAdmin(supabase, member.id));
+              }
+            }),
+            ...ACTIONS[member.status].map(([status, label, variant]) => button(label, variant, (el) => setStatus(member, status, el))),
+          ]),
     );
 
   const section = (title, members) =>

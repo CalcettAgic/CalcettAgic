@@ -1,6 +1,7 @@
 import { h } from '../lib/dom.js';
 import {
-  adminSetMatchVideo, cancelMatch, finalizeMatch, getMatch, getMatchSummary, listAttributes, listHighlights, organizerAction, setPlayersPerTeam,
+  adminDeleteMatch, adminReopenMatch, adminSetMatchVideo, cancelMatch, finalizeMatch, getMatch, getMatchSummary, listAttributes,
+  listHighlights, listPlayers, organizerAction, setPlayersPerTeam,
 } from '../lib/api.js';
 import { driveFolderUrl } from '../lib/drive.js';
 import { peekFlash } from '../lib/flash.js';
@@ -16,7 +17,7 @@ import { pitch } from '../components/pitch.js';
 import { resultCard } from '../components/resultCard.js';
 import { myAttendance, rsvpControls } from '../components/rsvp.js';
 import { teamComparison } from '../components/teamComparison.js';
-import { errorBox, roleChip } from '../components/ui.js';
+import { errorBox, options, roleChip } from '../components/ui.js';
 
 const ROW_ACTIONS = {
   confirmed: [['demote', 'In attesa'], ['remove', 'Rimuovi']],
@@ -47,6 +48,10 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
   const summary = match.result_at ? await getMatchSummary(supabase, match.id) : null;
   const groups = groupAttendances(match.attendances);
   const manager = canManage(match, profile);
+  const isAdmin = profile.app_role === 'admin';
+  // L'elenco dei giocatori serve solo agli admin, per iscriverli (prima del risultato).
+  const canSignUp = isAdmin && manager && match.status === 'scheduled' && !match.result_at;
+  const everyone = canSignUp ? await listPlayers(supabase) : [];
   const error = errorBox();
   const flash = peekFlash();
 
@@ -116,8 +121,9 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
       ),
       !match.result_at && rsvpControls({ supabase, match, userId: profile.id, onChange: refresh }),
     ),
-    manager && organizerPanel({ supabase, match, groups, act }),
+    manager && organizerPanel({ supabase, match, groups, act, everyone: canSignUp ? everyone : null }),
     videoCard({ supabase, match, highlights, isAdmin: profile.app_role === 'admin', act }),
+    isAdmin && adminTools({ supabase, match, act }),
     error,
     match.status === 'scheduled' && teamsSection({ match, attributes, manager }),
     section(`Confermati (${groups.confirmed.length}/${capacity(match.players_per_team)})`, groups.confirmed, 'Ancora nessuno.'),
@@ -145,6 +151,34 @@ function videoCard({ supabase, match, highlights, isAdmin, act }) {
     highlights.length > 0 && highlightGrid(highlights),
     !folder && highlights.length === 0 && h('p', { class: 'muted' }, 'Nessun video per questa partita.'),
     isAdmin && h('div', { class: 'video-link' }, input, save));
+}
+
+// Strumenti riservati agli admin: riaprire una partita chiusa (per correggerla) o eliminarla.
+function adminTools({ supabase, match, act }) {
+  const closed = Boolean(match.finalized_at);
+  const reopen = closed ? h('button', { type: 'button', class: 'btn' }, '🔓 Riapri la partita') : null;
+  reopen?.addEventListener('click', () => {
+    if (window.confirm('Riaprire la partita?\n\nLe caratteristiche dei giocatori tornano com\'erano prima di questa partita, MVP e Match Quality vengono tolti, le votazioni si riaprono per 48 ore e potrai correggere il risultato. I voti già dati restano.\n\nSe dopo questa partita le caratteristiche sono cambiate di nuovo, l\'operazione viene rifiutata.')) {
+      act(() => adminReopenMatch(supabase, match.id), reopen);
+    }
+  });
+
+  const remove = h('button', { type: 'button', class: 'btn btn--danger' }, '🗑️ Elimina la partita');
+  remove.addEventListener('click', () => {
+    if (window.confirm('Eliminare definitivamente la partita?\n\nSi cancellano presenze, squadre, risultato e voti. Gli highlights restano. Non si può annullare.')) {
+      act(async () => {
+        await adminDeleteMatch(supabase, match.id);
+        window.location.hash = '#/matches';
+      }, remove);
+    }
+  });
+
+  return h('div', { class: 'card' },
+    h('h2', {}, 'Strumenti admin'),
+    closed
+      ? h('p', { class: 'muted small' }, 'Partita chiusa: puoi riaprirla per correggere il risultato. Per eliminarla va prima riaperta.')
+      : h('p', { class: 'muted small' }, "L'eliminazione è definitiva (a differenza di \"Annulla partita\", che la lascia visibile)."),
+    h('div', { class: 'btn-row' }, reopen, !closed && remove));
 }
 
 function teamsSection({ match, attributes, manager }) {
@@ -175,7 +209,7 @@ function teamsSection({ match, attributes, manager }) {
   );
 }
 
-function organizerPanel({ supabase, match, groups, act }) {
+function organizerPanel({ supabase, match, groups, act, everyone }) {
   const next = upgradeSuggestion(match.players_per_team, groups.confirmed.length, groups.waitlist.length);
 
   const upgrade = next && h('button', { type: 'button', class: 'btn btn--primary' }, `Passa a ${modeLabel(next)}`);
@@ -186,11 +220,24 @@ function organizerPanel({ supabase, match, groups, act }) {
     if (window.confirm('Annullare la partita? L\'operazione non si può annullare.')) act(() => cancelMatch(supabase, match.id), cancel);
   });
 
+  // Iscrive subito (confermato) un giocatore che non è ancora tra i confermati.
+  const confirmed = new Set(groups.confirmed.map((a) => a.player_id));
+  const candidates = (everyone || []).filter((p) => !confirmed.has(p.id));
+  const picker = candidates.length > 0
+    ? h('select', { 'aria-label': 'Giocatore da iscrivere' },
+      options([['', 'Iscrivi un giocatore…'], ...candidates.map((p) => [p.id, displayName(p)])], ''))
+    : null;
+  const signUp = picker ? h('button', { type: 'button', class: 'btn btn--sm btn--primary' }, 'Iscrivi') : null;
+  signUp?.addEventListener('click', () => {
+    if (picker.value) act(() => organizerAction(supabase, match.id, picker.value, 'add'), signUp);
+  });
+
   return h('div', { class: 'card card--accent' },
     h('h2', {}, 'Gestione organizzatore'),
     next && h('p', { class: 'notice' },
       `Ci sono ${groups.waitlist.length} giocatori in lista d'attesa: potete passare a ${modeLabel(next)}. `,
       'Dopo il cambio, promuovi tu chi entra.'),
+    picker && h('div', { class: 'video-link' }, picker, signUp),
     h('div', { class: 'btn-row' },
       upgrade,
       h('a', { class: 'btn', href: `#/matches/${match.id}/edit` }, 'Modifica'),

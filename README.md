@@ -17,6 +17,17 @@ Piattaforma web per organizzare le partite di calcetto tra colleghi Agic.
 - **Step 4.6** – a fine partita contano anche i gol fatti e subiti, oltre ai voti (anche per il portiere a turno).
 - **Step 4.8** – crescita più rapida (voti più pesanti) e bonus per chi gioca.
 - **Step 5** – highlights: video di gol, giocate e parate su Google Drive, taggati ai giocatori; cartella Drive con la registrazione completa di ogni partita.
+- **Step 5.2** – altri poteri degli admin: iscrivere un giocatore a una partita, riaprire una partita chiusa per correggerla, eliminare una partita, nominare un admin.
+
+## Poteri degli admin
+
+Un admin può fare tutto, tranne leggere i voti singoli e votare al posto di altri (per scelta). Oltre alla gestione di membri, elenco colleghi, valutazioni e highlights:
+
+- **Modificare il profilo di chiunque**: scheda del giocatore → "Modifica profilo" (nome, nickname, frase, ruoli, piede).
+- **Iscrivere un giocatore** a una partita (solo admin): nel pannello "Gestione organizzatore", prima del risultato. Viene confermato subito se c'è posto, anche se aveva risposto "Non partecipo" o la scadenza è passata. Un organizzatore non admin non può farlo (nessuno può essere iscritto contro la sua volontà da chi crea una partita).
+- **Riaprire una partita chiusa** (admin): le caratteristiche tornano esattamente com'erano prima di quella partita, si tolgono MVP e Match Quality, le votazioni si riaprono per 48 ore e il risultato si può correggere (i voti già dati restano). Si può fare solo se nessuno dei giocatori di quella partita ha avuto dopo altre partite chiuse o modifiche di un admin: altrimenti viene rifiutato per non cancellarle.
+- **Eliminare una partita** (admin): cancella presenze, squadre, risultato e voti (gli highlights restano). Una partita chiusa va prima riaperta.
+- **Nominare un admin** (admin): da Admin → "Rendi admin". Togliere i permessi a un admin si fa solo sul database, di proposito: così un account compromesso non può declassare l'altro admin.
 
 ## Highlights (video)
 
@@ -194,5 +205,6 @@ select
   exists (select 1 from pg_proc where proname = 'finalize_match'
           and prosrc like '%participation%')                                          as m0012,
   to_regclass('public.highlights') is not null                                        as m0013,
-  exists (select 1 from pg_proc where proname = 'admin_update_profile')               as m0014;
+  exists (select 1 from pg_proc where proname = 'admin_update_profile')               as m0014,
+  exists (select 1 from pg_proc where proname = 'admin_reopen_match')                 as m0015;
 ```
