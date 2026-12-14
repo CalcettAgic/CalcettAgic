@@ -147,6 +147,15 @@ npm run dev                  # http://localhost:5173
 npm test
 npm run build
 ```
+## Dati di prova (giocatori finti)
+
+Per provare voti, gol, bonus e portiere a turno senza radunare 8 persone, in [`supabase/test-data/`](supabase/test-data) ci sono due script da lanciare a mano nel SQL Editor (non sono migrazioni):
+
+- `01_crea_partita_di_prova.sql`: crea 8 giocatori `[TEST] ...` e un admin finto (non possono fare login), una partita 4 contro 4 già giocata con risultato, voti e MVP, la chiude come fa l'app e mostra le caratteristiche. Si può rilanciare: gli effetti si sommano come nella realtà.
+- `02_pulisci_dati_di_prova.sql`: elimina solo giocatori, partite e campi di prova (email `test.agic+N@example.invalid`, campi `[TEST] ...`).
+
+Vanno eliminati prima del lancio vero.
+
 ## Quali migrazioni sono state eseguite?
 
 Query di sola lettura da lanciare nell'SQL Editor (`true` = eseguita):
