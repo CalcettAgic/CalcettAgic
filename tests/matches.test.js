@@ -27,11 +27,12 @@ describe('upgradeSuggestion', () => {
 describe('canManage', () => {
   const match = { created_by: 'org', status: 'scheduled' };
 
-  it('allows the organizer and admins on scheduled matches only', () => {
+  it('allows the organizer and admins on scheduled matches only, until the result is entered', () => {
     expect(canManage(match, { id: 'org', app_role: 'user' })).toBe(true);
     expect(canManage(match, { id: 'x', app_role: 'admin' })).toBe(true);
     expect(canManage(match, { id: 'x', app_role: 'user' })).toBe(false);
     expect(canManage({ ...match, status: 'cancelled' }, { id: 'org', app_role: 'admin' })).toBe(false);
+    expect(canManage({ ...match, result_at: '2026-12-20T20:00:00Z' }, { id: 'org', app_role: 'admin' })).toBe(false);
   });
 });
 

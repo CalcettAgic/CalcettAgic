@@ -14,6 +14,8 @@ import { playerPage, playersPage } from './pages/players.js';
 import { profilePage } from './pages/profile.js';
 import { ratingsPage } from './pages/ratings.js';
 import { teamsEditorPage } from './pages/teamsEditor.js';
+import { matchResultPage } from './pages/matchResult.js';
+import { matchVotePage } from './pages/matchVote.js';
 
 const PAGES = {
   login: loginPage,
@@ -26,6 +28,8 @@ const PAGES = {
   match: matchDetailPage,
   'match-edit': matchFormPage,
   'match-teams': teamsEditorPage,
+  'match-result': matchResultPage,
+  'match-vote': matchVotePage,
   players: playersPage,
   player: playerPage,
   'player-ratings': ratingsPage,

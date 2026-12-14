@@ -1,13 +1,17 @@
 import { h } from '../lib/dom.js';
-import { cancelMatch, getMatch, listAttributes, organizerAction, setPlayersPerTeam } from '../lib/api.js';
+import {
+  cancelMatch, finalizeMatch, getMatch, getMatchSummary, listAttributes, organizerAction, setPlayersPerTeam,
+} from '../lib/api.js';
 import { peekFlash } from '../lib/flash.js';
 import { displayName, formatDateTime, formatTime } from '../lib/labels.js';
 import { confirmedPlayers, savedLineup } from '../lib/lineup.js';
 import { canManage, capacity, groupAttendances, modeLabel, upgradeSuggestion } from '../lib/matches.js';
+import { canEnterResult, isInRoster, matchPhase } from '../lib/results.js';
 import { normalizeRotation } from '../lib/rotation.js';
 import { avatar } from '../components/avatar.js';
 import { gkRotation } from '../components/gkRotation.js';
 import { pitch } from '../components/pitch.js';
+import { resultCard } from '../components/resultCard.js';
 import { myAttendance, rsvpControls } from '../components/rsvp.js';
 import { teamComparison } from '../components/teamComparison.js';
 import { errorBox, roleChip } from '../components/ui.js';
@@ -23,6 +27,18 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
   const [match, attributes] = await Promise.all([getMatch(supabase, params.id), listAttributes(supabase)]);
   if (!match) return h('p', { class: 'alert' }, 'Partita non trovata.');
 
+  // Votazioni scadute ma partita non ancora chiusa: la chiusura (idempotente) la avvia chi apre la pagina.
+  if (matchPhase(match) === 'closing') {
+    try {
+      await finalizeMatch(supabase, match.id);
+      return matchDetailPage({ supabase, profile, params, refresh });
+    } catch {
+      // Se fallisce (es. rete), la pagina mostra comunque lo stato "in chiusura".
+    }
+  }
+
+  const phase = matchPhase(match);
+  const summary = match.result_at ? await getMatchSummary(supabase, match.id) : null;
   const groups = groupAttendances(match.attendances);
   const manager = canManage(match, profile);
   const error = errorBox();
@@ -60,10 +76,25 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
     items.length ? h('ul', { class: 'member-list' }, items.map(playerRow)) : h('p', { class: 'muted' }, empty));
 
   const mapsUrl = match.venue?.maps_url?.startsWith('https://') ? match.venue.maps_url : null;
+  const players = confirmedPlayers(match, attributes);
+  const canVote = phase === 'voting' && isInRoster(match, profile.id);
+  const resultActions = h('div', { class: 'btn-row' },
+    canVote && h('a', { class: 'btn btn--primary', href: `#/matches/${match.id}/vote` }, '🗳️ Vota giocatori e MVP'),
+    canEnterResult(match, profile) && match.result_at
+      && h('a', { class: 'btn btn--ghost', href: `#/matches/${match.id}/result` }, 'Correggi risultato'));
+
+  const awaiting = phase === 'awaiting_result' && h('div', { class: 'card card--accent' },
+    h('h2', {}, '⏱️ Partita iniziata'),
+    canEnterResult(match, profile)
+      ? [h('p', {}, 'Inserisci il risultato: si apriranno le votazioni per 48 ore.'),
+        h('a', { class: 'btn btn--primary', href: `#/matches/${match.id}/result` }, 'Inserisci risultato')]
+      : h('p', { class: 'muted' }, "In attesa del risultato dall'organizzatore."));
 
   return h('section', { class: 'stack' },
     h('a', { class: 'muted small', href: '#/matches' }, '← Partite'),
     flash && h('p', { class: 'notice', role: 'status' }, flash),
+    match.result_at && resultCard({ match, players, summary, phase, actions: resultActions }),
+    awaiting,
     h('div', { class: `card card--rsvp is-${match.status === 'cancelled' ? 'cancelled' : myAttendance(match, profile.id) || 'none'}` },
       h('h1', {}, formatDateTime(match.starts_at)),
       match.status === 'cancelled' && h('p', {}, h('span', { class: 'chip chip--declined' }, 'Partita annullata')),
@@ -77,7 +108,7 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
         h('dt', {}, 'Organizzatore'), h('dd', {}, displayName(match.creator)),
         match.notes && h('dt', {}, 'Note'), match.notes && h('dd', { class: 'pre' }, match.notes),
       ),
-      rsvpControls({ supabase, match, userId: profile.id, onChange: refresh }),
+      !match.result_at && rsvpControls({ supabase, match, userId: profile.id, onChange: refresh }),
     ),
     manager && organizerPanel({ supabase, match, groups, act }),
     error,

@@ -10,6 +10,15 @@ Piattaforma web per organizzare le partite di calcetto tra colleghi Agic.
 - **Step 0** – accesso con Google, approvazione dei membri da parte degli admin, deploy.
 - **Step 1** – profilo giocatore (ruoli, piede), anagrafica campi, partite, presenze, lista d'attesa manuale, cambio modalità.
 - **Step 2** – caratteristiche (1–99) e Overall per ruolo, carta giocatore, composizione squadre (equilibrate, casuali, manuale), moduli e campo grafico.
+- **Step 2.5** – nickname unico, stelle Skill / Piede debole, turni in porta automatici.
+- **Step 3** – risultato, marcatori e autogol, votazioni post-partita (48 ore), MVP votato, aggiornamento dell'Overall.
+
+## Risultato e votazioni
+
+- Il risultato lo inseriscono organizzatore e admin, a partita iniziata e con le squadre salvate. Da quel momento squadre e presenze sono bloccate.
+- Per 48 ore chi ha giocato vota tutti gli altri: voto generale 1–10 obbligatorio; tecnica, tattica, impegno, fair play e prestazione facoltativi (se vuoti valgono come il voto generale). MVP e "com'è stata la partita" facoltativi.
+- Privacy: i voti singoli non li vede nessuno, nemmeno gli admin. Durante la votazione si vede solo quanti hanno votato; alla chiusura medie (con almeno 3 voti) e MVP.
+- Alla chiusura l'Overall si aggiorna: servono almeno 3 voti, la media è "prudente" (pochi voti restano vicini a 6), massimo ±2 punti per caratteristica. Tecnica → tiro, passaggio, dribbling; tattica → visione, difesa.
 
 ## Overall e squadre
 
@@ -58,7 +67,7 @@ tests/               test Vitest (logica pura) e tests/db (SQL su PGlite)
 ### 1. Progetto Supabase
 
 1. Crea un progetto su [supabase.com](https://supabase.com) (piano Free).
-2. In **SQL Editor** esegui, in ordine, i file in [`supabase/migrations/`](supabase/migrations/) (`0001_...`, `0002_...`). Ogni file va eseguito una sola volta.
+2. In **SQL Editor** esegui, in ordine, i file in [`supabase/migrations/`](supabase/migrations/) (`0001_...`, `0002_...`, ...). Ogni file va eseguito una sola volta. Per sapere quali sono già stati eseguiti usa la query di controllo in fondo a questo README.
 3. In **Authentication → Sign In / Providers** disattiva **Email** (si usa solo Google).
 4. Copia la **Project URL** (pulsante **Connect** in alto, oppure `https://<Project ID>.supabase.co` con il Project ID di **Settings → General**).
 5. In **Settings → API Keys** copia la **Publishable key** (`sb_publishable_...`). La **Secret key** non va mai usata nell'app.
@@ -108,4 +117,19 @@ cp .env.example .env.local   # poi inserisci URL e publishable key
 npm run dev                  # http://localhost:5173
 npm test
 npm run build
+```
+## Quali migrazioni sono state eseguite?
+
+Query di sola lettura da lanciare nell'SQL Editor (`true` = eseguita):
+
+```sql
+select
+  to_regclass('public.profiles') is not null                                          as m0001,
+  to_regclass('public.matches') is not null                                           as m0002,
+  exists (select 1 from pg_proc where proname = 'create_match'
+          and prosrc like '%deve essere nel futuro%')                                 as m0003,
+  to_regclass('public.player_attributes') is not null                                 as m0004,
+  exists (select 1 from information_schema.columns where table_schema = 'public'
+          and table_name = 'match_teams' and column_name = 'gk_order')                as m0005,
+  to_regclass('public.ratings') is not null                                           as m0006;
 ```

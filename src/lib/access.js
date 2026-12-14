@@ -7,6 +7,8 @@ const ROUTES = [
   [new RegExp(`^matches/${UUID}$`), 'match'],
   [new RegExp(`^matches/${UUID}/edit$`), 'match-edit'],
   [new RegExp(`^matches/${UUID}/teams$`), 'match-teams'],
+  [new RegExp(`^matches/${UUID}/result$`), 'match-result'],
+  [new RegExp(`^matches/${UUID}/vote$`), 'match-vote'],
   [/^players$/, 'players'],
   [new RegExp(`^players/${UUID}$`), 'player'],
   [new RegExp(`^players/${UUID}/ratings$`), 'player-ratings'],

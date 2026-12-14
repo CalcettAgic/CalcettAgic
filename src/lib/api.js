@@ -2,6 +2,7 @@
 const PLAYER_FIELDS = 'id, full_name, nickname, avatar_url, preferred_role, secondary_roles, foot, app_role, approved_at';
 const MATCH_FIELDS = `id, starts_at, ends_at, rsvp_deadline, players_per_team, notes, status, created_by,
   formation_a, formation_b, teams_updated_at,
+  score_a, score_b, result_at, ratings_close_at, finalized_at, mvp_id,
   venue:venues(id, name, address, maps_url),
   creator:profiles!matches_created_by_fkey(id, full_name, nickname)`;
 
@@ -24,7 +25,7 @@ export const listPastMatches = (sb) => run(sb.from('matches')
 
 export const getMatch = (sb, id) => run(sb.from('matches')
   .select(`${MATCH_FIELDS}, attendances(player_id, status, waitlist_pos, player:profiles(${PLAYER_FIELDS})),
-    match_teams(player_id, team, slot, gk_order)`)
+    match_teams(player_id, team, slot, gk_order), match_player_stats(player_id, goals, own_goals)`)
   .eq('id', id)
   .maybeSingle());
 
@@ -44,6 +45,30 @@ export const saveTeams = (sb, matchId, { formationA, formationB, assignments }) 
   run(sb.rpc('save_teams', {
     p_match_id: matchId, p_formation_a: formationA, p_formation_b: formationB, p_assignments: assignments,
   }));
+
+export const setMatchResult = (sb, matchId, { teamsVersion, scoreA, scoreB, stats }) =>
+  run(sb.rpc('set_match_result', {
+    p_match_id: matchId, p_teams_version: teamsVersion, p_score_a: scoreA, p_score_b: scoreB, p_stats: stats,
+  }));
+
+export const submitRatings = (sb, matchId, { ratings, mvp, intensity, fun }) =>
+  run(sb.rpc('submit_ratings', {
+    p_match_id: matchId, p_ratings: ratings, p_mvp: mvp || null, p_intensity: intensity || null, p_fun: fun || null,
+  }));
+
+export const finalizeMatch = (sb, matchId) => run(sb.rpc('finalize_match', { p_match_id: matchId }));
+
+export const getMatchSummary = (sb, matchId) => run(sb.rpc('get_match_summary', { p_match_id: matchId }));
+
+// I voti dati dall'utente (la RLS restituisce solo i propri).
+export async function getMyVotes(sb, matchId) {
+  const [ratings, mvp, feedback] = await Promise.all([
+    run(sb.from('ratings').select('ratee_id, overall, technique, tactics, effort, fair_play, performance').eq('match_id', matchId)),
+    run(sb.from('mvp_votes').select('player_id').eq('match_id', matchId).maybeSingle()),
+    run(sb.from('match_feedback').select('intensity, fun').eq('match_id', matchId).maybeSingle()),
+  ]);
+  return { ratings, mvp: mvp?.player_id || null, feedback };
+}
 
 export const listVenues = (sb) => run(sb.from('venues').select('id, name, address, maps_url').order('name'));
 

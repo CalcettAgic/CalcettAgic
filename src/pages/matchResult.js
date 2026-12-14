@@ -1,0 +1,102 @@
+import { h } from '../lib/dom.js';
+import { getMatch, listAttributes, setMatchResult } from '../lib/api.js';
+import { setFlash } from '../lib/flash.js';
+import { confirmedPlayers, savedLineup } from '../lib/lineup.js';
+import { canEnterResult, validateResult } from '../lib/results.js';
+import { errorBox } from '../components/ui.js';
+
+function stepper(value, label, onChange) {
+  const output = h('output', { class: 'stepper__value', 'aria-live': 'polite' }, String(value));
+  const set = (v) => {
+    const next = Math.max(0, Math.min(50, v));
+    output.textContent = String(next);
+    onChange(next);
+  };
+  return h('div', { class: 'stepper', role: 'group', 'aria-label': label },
+    h('button', { type: 'button', class: 'btn btn--sm btn--ghost', 'aria-label': `${label}: meno uno`,
+      onClick: () => set(Number(output.textContent) - 1) }, '−'),
+    output,
+    h('button', { type: 'button', class: 'btn btn--sm btn--ghost', 'aria-label': `${label}: più uno`,
+      onClick: () => set(Number(output.textContent) + 1) }, '+'));
+}
+
+export async function matchResultPage({ supabase, profile, params }) {
+  const [match, attributes] = await Promise.all([getMatch(supabase, params.id), listAttributes(supabase)]);
+  if (!match) return h('p', { class: 'alert' }, 'Partita non trovata.');
+  const back = h('a', { class: 'muted small', href: `#/matches/${match.id}` }, '← Partita');
+  if (!canEnterResult(match, profile)) {
+    return h('section', { class: 'stack' }, back, h('p', { class: 'alert' },
+      'Il risultato lo inseriscono organizzatore o admin, a partita iniziata e non ancora chiusa.'));
+  }
+
+  const players = confirmedPlayers(match, attributes);
+  const lineup = match.result_at
+    ? { a: players.filter((p) => teamOf(p.id) === 'A'), b: players.filter((p) => teamOf(p.id) === 'B') }
+    : savedLineup(match, players);
+  function teamOf(id) {
+    return (match.match_teams || []).find((t) => t.player_id === id)?.team || null;
+  }
+  if (!lineup) {
+    return h('section', { class: 'stack' }, back, h('p', { class: 'notice' },
+      'Prima di inserire il risultato salva le squadre con tutti i confermati.'),
+      h('a', { class: 'btn btn--primary', href: `#/matches/${match.id}/teams` }, 'Componi squadre'));
+  }
+
+  const stats = new Map((match.match_player_stats || []).map((s) => [s.player_id, { goals: s.goals, own_goals: s.own_goals }]));
+  const statOf = (id) => stats.get(id) || stats.set(id, { goals: 0, own_goals: 0 }).get(id);
+
+  const score = (value, label) => h('input', {
+    type: 'number', min: 0, max: 99, step: 1, required: true, inputmode: 'numeric', class: 'score-input',
+    value: value ?? '', 'aria-label': label,
+  });
+  const scoreA = score(match.score_a, 'Gol squadra A');
+  const scoreB = score(match.score_b, 'Gol squadra B');
+
+  const playerRow = (p) => h('li', { class: 'result-row' },
+    h('span', { class: 'result-row__name' }, p.name),
+    h('span', { class: 'result-row__label' }, '⚽'),
+    stepper(statOf(p.id).goals, `Gol di ${p.name}`, (v) => { statOf(p.id).goals = v; }),
+    h('span', { class: 'result-row__label', title: 'Autogol' }, 'AG'),
+    stepper(statOf(p.id).own_goals, `Autogol di ${p.name}`, (v) => { statOf(p.id).own_goals = v; }));
+
+  const error = errorBox();
+  const submit = h('button', { type: 'submit', class: 'btn btn--primary' }, match.result_at ? 'Salva correzione' : 'Salva risultato');
+
+  async function onSubmit(event) {
+    event.preventDefault();
+    const a = Number(scoreA.value);
+    const b = Number(scoreB.value);
+    const list = [...stats.entries()].map(([player_id, s]) => ({ player_id, ...s }))
+      .filter((s) => s.goals > 0 || s.own_goals > 0);
+    const invalid = validateResult(a, b, list, teamOf);
+    if (invalid) return error.show(invalid);
+    submit.disabled = true;
+    error.show('');
+    try {
+      await setMatchResult(supabase, match.id, { teamsVersion: match.teams_updated_at, scoreA: a, scoreB: b, stats: list });
+    } catch (err) {
+      error.show(err.message);
+      submit.disabled = false;
+      return;
+    }
+    setFlash(match.result_at ? 'Risultato corretto.' : 'Risultato salvato: votazioni aperte per 48 ore.');
+    window.location.hash = `#/matches/${match.id}`;
+  }
+
+  return h('section', { class: 'stack' },
+    back,
+    h('h1', {}, match.result_at ? 'Correggi risultato' : 'Inserisci risultato'),
+    h('form', { class: 'card form form--wide', onSubmit },
+      h('div', { class: 'scoreboard scoreboard--edit' },
+        h('span', { class: 'scoreboard__team scoreboard__team--a' }, 'Squadra A'), scoreA,
+        h('span', { class: 'scoreboard__sep' }, '–'),
+        scoreB, h('span', { class: 'scoreboard__team scoreboard__team--b' }, 'Squadra B')),
+      h('p', { class: 'muted small' }, 'Marcatori facoltativi: i gol valgono per la propria squadra, gli autogol (AG) per gli avversari.'),
+      h('h2', {}, 'Squadra A'), h('ul', { class: 'result-list' }, lineup.a.map(playerRow)),
+      h('h2', {}, 'Squadra B'), h('ul', { class: 'result-list' }, lineup.b.map(playerRow)),
+      !match.result_at && h('p', { class: 'notice' }, 'Dopo il salvataggio squadre e presenze si bloccano e si aprono le votazioni per 48 ore.'),
+      error,
+      h('div', { class: 'btn-row' }, submit, h('a', { class: 'btn btn--ghost', href: `#/matches/${match.id}` }, 'Annulla')),
+    ),
+  );
+}

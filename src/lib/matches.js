@@ -20,7 +20,7 @@ export function upgradeSuggestion(playersPerTeam, confirmedCount, waitlistCount)
 }
 
 export function canManage(match, profile) {
-  if (!profile || match.status !== 'scheduled') return false;
+  if (!profile || match.status !== 'scheduled' || match.result_at) return false;
   return match.created_by === profile.id || profile.app_role === 'admin';
 }
 
