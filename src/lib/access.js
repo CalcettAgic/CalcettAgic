@@ -1,8 +1,24 @@
-export const ROUTES = ['home', 'admin'];
+const UUID = '([0-9a-f-]{36})';
+
+const ROUTES = [
+  [/^(home)?$/, 'home'],
+  [/^matches$/, 'matches'],
+  [/^matches\/new$/, 'match-new'],
+  [new RegExp(`^matches/${UUID}$`), 'match'],
+  [new RegExp(`^matches/${UUID}/edit$`), 'match-edit'],
+  [/^players$/, 'players'],
+  [new RegExp(`^players/${UUID}$`), 'player'],
+  [/^profile$/, 'profile'],
+  [/^admin$/, 'admin'],
+];
 
 export function parseRoute(hash) {
-  const name = (hash || '').replace(/^#\/?/, '').split(/[/?]/)[0];
-  return ROUTES.includes(name) ? name : 'home';
+  const path = (hash || '').replace(/^#\/?/, '').split('?')[0].replace(/\/$/, '');
+  for (const [pattern, name] of ROUTES) {
+    const match = path.match(pattern);
+    if (match) return { name, id: name === 'home' ? null : match[1] || null };
+  }
+  return { name: 'home', id: null };
 }
 
 // Solo UX: la sicurezza reale è nelle policy RLS e nelle RPC del database.
@@ -10,8 +26,8 @@ export function resolveView({ session, profile, route }) {
   if (!session) return 'login';
   if (!profile || profile.status === 'pending') return 'pending';
   if (profile.status !== 'active') return 'blocked';
-  if (route === 'admin' && profile.app_role !== 'admin') return 'home';
-  return route;
+  if (route.name === 'admin' && profile.app_role !== 'admin') return 'home';
+  return route.name;
 }
 
 export function safeAvatarUrl(url) {

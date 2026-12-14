@@ -3,34 +3,44 @@ import { initials, parseRoute, resolveView, safeAvatarUrl } from '../src/lib/acc
 
 const session = { user: { id: 'u1' } };
 const active = { status: 'active', app_role: 'user' };
+const route = (name) => ({ name, id: null });
 
 describe('resolveView', () => {
   it('shows login without a session', () => {
-    expect(resolveView({ session: null, profile: active, route: 'home' })).toBe('login');
+    expect(resolveView({ session: null, profile: active, route: route('home') })).toBe('login');
   });
 
   it('shows pending when the profile is pending or missing', () => {
-    expect(resolveView({ session, profile: { status: 'pending' }, route: 'home' })).toBe('pending');
-    expect(resolveView({ session, profile: null, route: 'home' })).toBe('pending');
+    expect(resolveView({ session, profile: { status: 'pending' }, route: route('home') })).toBe('pending');
+    expect(resolveView({ session, profile: null, route: route('home') })).toBe('pending');
   });
 
   it('blocks rejected and disabled members', () => {
-    expect(resolveView({ session, profile: { status: 'rejected' }, route: 'home' })).toBe('blocked');
-    expect(resolveView({ session, profile: { status: 'disabled' }, route: 'admin' })).toBe('blocked');
+    expect(resolveView({ session, profile: { status: 'rejected' }, route: route('matches') })).toBe('blocked');
+    expect(resolveView({ session, profile: { status: 'disabled' }, route: route('admin') })).toBe('blocked');
   });
 
   it('sends non-admins away from the admin page', () => {
-    expect(resolveView({ session, profile: active, route: 'admin' })).toBe('home');
-    expect(resolveView({ session, profile: { status: 'active', app_role: 'admin' }, route: 'admin' })).toBe('admin');
+    expect(resolveView({ session, profile: active, route: route('admin') })).toBe('home');
+    expect(resolveView({ session, profile: { status: 'active', app_role: 'admin' }, route: route('admin') })).toBe('admin');
   });
 });
 
 describe('parseRoute', () => {
+  const id = '0b7c1c1e-1111-4222-8333-944455556666';
+
   it('falls back to home for unknown or empty hashes', () => {
-    expect(parseRoute('')).toBe('home');
-    expect(parseRoute('#/unknown')).toBe('home');
-    expect(parseRoute('#/admin')).toBe('admin');
-    expect(parseRoute('#/admin/123')).toBe('admin');
+    expect(parseRoute('')).toEqual({ name: 'home', id: null });
+    expect(parseRoute('#/unknown')).toEqual({ name: 'home', id: null });
+    expect(parseRoute('#/matches/not-a-uuid')).toEqual({ name: 'home', id: null });
+  });
+
+  it('extracts ids from detail routes', () => {
+    expect(parseRoute('#/matches')).toEqual({ name: 'matches', id: null });
+    expect(parseRoute('#/matches/new')).toEqual({ name: 'match-new', id: null });
+    expect(parseRoute(`#/matches/${id}`)).toEqual({ name: 'match', id });
+    expect(parseRoute(`#/matches/${id}/edit`)).toEqual({ name: 'match-edit', id });
+    expect(parseRoute(`#/players/${id}/`)).toEqual({ name: 'player', id });
   });
 });
 

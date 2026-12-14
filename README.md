@@ -7,7 +7,17 @@ Piattaforma web per organizzare le partite di calcetto tra colleghi Agic.
 
 ## Stato
 
-**Step 0** – accesso con Google, approvazione dei membri da parte degli admin, deploy.
+- **Step 0** – accesso con Google, approvazione dei membri da parte degli admin, deploy.
+- **Step 1** – profilo giocatore (ruoli, piede), anagrafica campi, partite, presenze, lista d'attesa manuale, cambio modalità.
+
+## Regole partite
+
+- Ogni membro attivo può creare una partita. La gestiscono chi l'ha creata e gli admin.
+- Posti = 2 × giocatori per squadra (es. 5 vs 5 = 10 posti).
+- "Partecipo" prima della scadenza: confermato se c'è posto e nessuno è in lista d'attesa, altrimenti in coda.
+- "Forse" non occupa posto. Dopo la scadenza ci si può solo ritirare.
+- Lista d'attesa sempre manuale: l'organizzatore promuove, sposta in attesa (in testa alla coda) o rimuove.
+- Con partita piena e almeno 2 in attesa, l'app propone la modalità successiva (es. 6 vs 6).
 
 ## Struttura
 
@@ -15,13 +25,14 @@ Piattaforma web per organizzare le partite di calcetto tra colleghi Agic.
 index.html
 src/
   main.js            avvio, sessione, render delle pagine
-  lib/               client Supabase, helper DOM, logica di accesso (pura, testata)
-  components/        header, avatar, brand
-  pages/             login, attesa, home, admin
+  lib/               client Supabase, accesso dati (api.js), logica pura e testata
+  components/        header, avatar, card partita, risposte, campi form
+  pages/             login, home, partite, giocatori, profilo, admin
   styles/            tema scuro
   assets/brand/      loghi aziendali Agic
-supabase/migrations/ schema SQL con policy RLS
-tests/               test Vitest
+public/              pagine statiche (privacy)
+supabase/migrations/ schema SQL con policy RLS e RPC (eseguire in ordine)
+tests/               test Vitest (logica pura) e tests/db (SQL su PGlite)
 .github/workflows/   deploy su GitHub Pages
 ```
 
@@ -29,6 +40,7 @@ tests/               test Vitest
 
 - Il client usa SOLO la chiave **publishable** di Supabase. La chiave secret/service_role non deve mai stare nel repo o nel frontend.
 - Tutte le regole di accesso sono nel database (RLS + funzioni SQL). Il controllo nel JavaScript serve solo a mostrare la pagina giusta.
+- Le tabelle sono in sola lettura per i membri attivi: ogni scrittura passa da funzioni RPC che controllano permessi, orari e posti.
 - Un utente autenticato ma non approvato non vede nessun dato.
 
 ## Setup (una volta sola)
@@ -36,7 +48,7 @@ tests/               test Vitest
 ### 1. Progetto Supabase
 
 1. Crea un progetto su [supabase.com](https://supabase.com) (piano Free).
-2. In **SQL Editor** esegui il contenuto di [`supabase/migrations/0001_auth_profiles.sql`](supabase/migrations/0001_auth_profiles.sql).
+2. In **SQL Editor** esegui, in ordine, i file in [`supabase/migrations/`](supabase/migrations/) (`0001_...`, `0002_...`). Ogni file va eseguito una sola volta.
 3. In **Authentication → Sign In / Providers** disattiva **Email** (si usa solo Google).
 4. Copia la **Project URL** (pulsante **Connect** in alto, oppure `https://<Project ID>.supabase.co` con il Project ID di **Settings → General**).
 5. In **Settings → API Keys** copia la **Publishable key** (`sb_publishable_...`). La **Secret key** non va mai usata nell'app.

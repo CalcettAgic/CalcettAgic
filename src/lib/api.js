@@ -1,0 +1,65 @@
+// Accesso ai dati Supabase. Le scritture passano solo da RPC.
+const PLAYER_FIELDS = 'id, full_name, nickname, avatar_url, preferred_role, secondary_roles, foot, app_role, approved_at';
+const MATCH_FIELDS = `id, starts_at, ends_at, rsvp_deadline, players_per_team, notes, status, created_by,
+  venue:venues(id, name, address, maps_url),
+  creator:profiles!matches_created_by_fkey(id, full_name, nickname)`;
+
+async function run(query) {
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export const listUpcomingMatches = (sb) => run(sb.from('matches')
+  .select(`${MATCH_FIELDS}, attendances(player_id, status)`)
+  .gte('ends_at', new Date().toISOString())
+  .order('starts_at'));
+
+export const listPastMatches = (sb) => run(sb.from('matches')
+  .select(`${MATCH_FIELDS}, attendances(player_id, status)`)
+  .lt('ends_at', new Date().toISOString())
+  .order('starts_at', { ascending: false })
+  .limit(20));
+
+export const getMatch = (sb, id) => run(sb.from('matches')
+  .select(`${MATCH_FIELDS}, attendances(player_id, status, waitlist_pos, player:profiles(${PLAYER_FIELDS}))`)
+  .eq('id', id)
+  .maybeSingle());
+
+export const listVenues = (sb) => run(sb.from('venues').select('id, name, address, maps_url').order('name'));
+
+export const listPlayers = (sb) => run(sb.from('profiles').select(PLAYER_FIELDS).eq('status', 'active').order('full_name'));
+
+export const getPlayer = (sb, id) => run(sb.from('profiles').select(PLAYER_FIELDS).eq('id', id).maybeSingle());
+
+export const setAttendance = (sb, matchId, response) =>
+  run(sb.rpc('set_attendance', { p_match_id: matchId, p_response: response }));
+
+export const organizerAction = (sb, matchId, playerId, action) =>
+  run(sb.rpc('organizer_set_attendance', { p_match_id: matchId, p_player_id: playerId, p_action: action }));
+
+export const createVenue = (sb, { name, address, mapsUrl }) =>
+  run(sb.rpc('create_venue', { p_name: name, p_address: address, p_maps_url: mapsUrl }));
+
+const matchParams = (m) => ({
+  p_venue_id: m.venueId,
+  p_starts_at: m.startsAt,
+  p_ends_at: m.endsAt,
+  p_rsvp_deadline: m.rsvpDeadline,
+  p_players_per_team: m.playersPerTeam,
+  p_notes: m.notes,
+});
+
+export const createMatch = (sb, m) => run(sb.rpc('create_match', matchParams(m)));
+export const updateMatch = (sb, id, m) => run(sb.rpc('update_match', { p_match_id: id, ...matchParams(m) }));
+export const cancelMatch = (sb, id) => run(sb.rpc('cancel_match', { p_match_id: id }));
+export const setPlayersPerTeam = (sb, id, playersPerTeam) =>
+  run(sb.rpc('set_match_players_per_team', { p_match_id: id, p_players_per_team: playersPerTeam }));
+
+export const updateMyProfile = (sb, p) => run(sb.rpc('update_my_profile', {
+  p_full_name: p.fullName,
+  p_nickname: p.nickname,
+  p_preferred_role: p.preferredRole || null,
+  p_secondary_roles: p.secondaryRoles,
+  p_foot: p.foot || null,
+}));

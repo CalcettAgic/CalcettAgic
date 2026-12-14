@@ -2,11 +2,19 @@ import { h } from '../lib/dom.js';
 import { avatar } from './avatar.js';
 import { brand } from './brand.js';
 
+const NAV_GROUPS = {
+  home: ['home'],
+  matches: ['matches', 'match-new', 'match', 'match-edit'],
+  players: ['players', 'player'],
+  profile: ['profile'],
+  admin: ['admin'],
+};
+
 export function renderHeader({ supabase, profile, route }) {
   const isAdmin = profile?.status === 'active' && profile.app_role === 'admin';
   const badge = h('span', { class: 'badge', hidden: true });
   const link = (name, label, ...extra) =>
-    h('a', { href: `#/${name}`, class: route === name ? 'nav__link is-active' : 'nav__link' }, label, ...extra);
+    h('a', { href: `#/${name}`, class: NAV_GROUPS[name].includes(route) ? 'nav__link is-active' : 'nav__link' }, label, ...extra);
 
   if (isAdmin) {
     supabase.rpc('admin_list_members').then(({ data }) => {
@@ -34,6 +42,9 @@ export function renderHeader({ supabase, profile, route }) {
     brand(),
     profile?.status === 'active' && h('nav', { class: 'nav' },
       link('home', 'Home'),
+      link('matches', 'Partite'),
+      link('players', 'Giocatori'),
+      link('profile', 'Profilo'),
       isAdmin && link('admin', 'Admin', badge),
     ),
     h('div', { class: 'topbar__user' },

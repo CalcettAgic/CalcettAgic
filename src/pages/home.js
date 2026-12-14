@@ -1,11 +1,15 @@
 import { h } from '../lib/dom.js';
 import { avatar } from '../components/avatar.js';
+import { listUpcomingMatches } from '../lib/api.js';
+import { formatDateTime } from '../lib/labels.js';
+import { capacity, groupAttendances, modeLabel, myStatus } from '../lib/matches.js';
+import { rsvpControls } from '../components/rsvp.js';
+import { roleChip } from '../components/ui.js';
 
-const dateFormat = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long' });
-
-export function homePage({ profile }) {
+export async function homePage({ supabase, profile, refresh }) {
+  const upcoming = await listUpcomingMatches(supabase);
+  const next = upcoming.find((m) => m.status === 'scheduled' && new Date(m.starts_at) > new Date());
   const role = profile.app_role === 'admin' ? 'Admin' : 'Giocatore';
-  const since = profile.approved_at ? dateFormat.format(new Date(profile.approved_at)) : null;
 
   return h('section', { class: 'stack' },
     h('div', { class: 'card player-card' },
@@ -13,9 +17,32 @@ export function homePage({ profile }) {
       h('div', {},
         h('p', { class: 'muted small' }, 'Benvenuto'),
         h('h1', {}, profile.full_name || 'Giocatore'),
-        h('span', { class: 'chip' }, role),
-        since && h('p', { class: 'muted small' }, `Membro dal ${since}`),
+        h('div', { class: 'btn-row' }, h('span', { class: 'chip' }, role), roleChip(profile.preferred_role)),
+        !profile.preferred_role && h('a', { class: 'small', href: '#/profile' }, 'Completa il tuo profilo'),
       ),
     ),
+    next ? nextMatchCard({ supabase, match: next, profile, refresh }) : h('div', { class: 'card' },
+      h('h2', {}, 'Prossima partita'),
+      h('p', { class: 'muted' }, 'Nessuna partita programmata.'),
+      h('a', { class: 'btn btn--primary', href: '#/matches/new' }, '+ Organizza una partita'),
+    ),
+  );
+}
+
+function nextMatchCard({ supabase, match, profile, refresh }) {
+  const groups = groupAttendances(match.attendances);
+  const free = Math.max(0, capacity(match.players_per_team) - groups.confirmed.length);
+
+  return h('div', { class: 'card card--accent' },
+    h('p', { class: 'muted small' }, 'Prossima partita'),
+    h('h2', {}, formatDateTime(match.starts_at)),
+    h('p', {}, match.venue?.name || '', ' · ', modeLabel(match.players_per_team)),
+    h('div', { class: 'btn-row' },
+      h('span', { class: 'chip' }, `${groups.confirmed.length} confermati`),
+      h('span', { class: 'chip' }, free ? `${free} posti liberi` : 'Completa'),
+      groups.waitlist.length > 0 && h('span', { class: 'chip chip--waitlist' }, `${groups.waitlist.length} in attesa`),
+    ),
+    rsvpControls({ supabase, match, status: myStatus(match.attendances, profile.id), onChange: refresh }),
+    h('a', { class: 'small', href: `#/matches/${match.id}` }, 'Dettagli partita →'),
   );
 }

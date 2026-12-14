@@ -7,8 +7,26 @@ import { loginPage } from './pages/login.js';
 import { pendingPage, blockedPage, setupPage } from './pages/status.js';
 import { homePage } from './pages/home.js';
 import { adminPage } from './pages/admin.js';
+import { matchesPage } from './pages/matches.js';
+import { matchFormPage } from './pages/matchForm.js';
+import { matchDetailPage } from './pages/matchDetail.js';
+import { playerPage, playersPage } from './pages/players.js';
+import { profilePage } from './pages/profile.js';
 
-const PAGES = { login: loginPage, pending: pendingPage, blocked: blockedPage, home: homePage, admin: adminPage };
+const PAGES = {
+  login: loginPage,
+  pending: pendingPage,
+  blocked: blockedPage,
+  home: homePage,
+  admin: adminPage,
+  matches: matchesPage,
+  'match-new': matchFormPage,
+  match: matchDetailPage,
+  'match-edit': matchFormPage,
+  players: playersPage,
+  player: playerPage,
+  profile: profilePage,
+};
 
 const app = document.getElementById('app');
 const state = { session: null, profile: null, authError: null };
@@ -19,7 +37,7 @@ async function fetchProfile(session) {
   if (!session) return null;
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, full_name, avatar_url, status, app_role, approved_at')
+    .select('id, full_name, avatar_url, status, app_role, approved_at, nickname, preferred_role, secondary_roles, foot')
     .eq('id', session.user.id)
     .maybeSingle();
   if (error) throw error;
@@ -30,7 +48,7 @@ async function render() {
   const id = ++renderId;
   const route = parseRoute(window.location.hash);
   const view = resolveView({ session: state.session, profile: state.profile, route });
-  const ctx = { supabase, profile: state.profile, route: view, refresh, authError: state.authError };
+  const ctx = { supabase, profile: state.profile, route: view, params: { id: route.id }, refresh, authError: state.authError };
   const content = await PAGES[view](ctx);
   if (id !== renderId) return;
   app.replaceChildren(...(view === 'login' ? [] : [renderHeader(ctx)]), h('div', { class: 'content' }, content));
@@ -76,9 +94,12 @@ async function start() {
   state.session = data.session;
 
   // Callback non async (come da documentazione supabase-js); il lavoro asincrono è rinviato.
+  // SIGNED_IN per lo stesso utente (es. ritorno sulla scheda) non ridisegna: si perderebbero i form.
   supabase.auth.onAuthStateChange((event, session) => {
+    const sameUser = state.session?.user?.id === session?.user?.id;
     state.session = session;
     if (event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') return;
+    if (event === 'SIGNED_IN' && sameUser) return;
     state.authError = null;
     setTimeout(refresh, 0);
   });
