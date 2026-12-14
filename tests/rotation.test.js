@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyRotation, moveInRotation, normalizeRotation, rotationSchedule } from '../src/lib/rotation.js';
+import { applyRotation, moveInRotation, normalizeRotation } from '../src/lib/rotation.js';
 
 const team = (...ids) => ids.map((id) => ({ id }));
 
@@ -22,14 +22,5 @@ describe('goalkeeper rotation', () => {
   it('moves entries up and down within bounds', () => {
     expect(moveInRotation(['a', 'b', 'c'], 1, -1)).toEqual(['b', 'a', 'c']);
     expect(moveInRotation(['a', 'b', 'c'], 0, -1)).toEqual(['a', 'b', 'c']);
-  });
-
-  it('splits the match duration into equal turns covering every minute', () => {
-    expect(rotationSchedule(['a', 'b', 'c', 'd', 'e'], 60).map((t) => [t.from, t.to]))
-      .toEqual([[0, 12], [12, 24], [24, 36], [36, 48], [48, 60]]);
-    const odd = rotationSchedule(['a', 'b', 'c'], 50);
-    expect(odd[0].from).toBe(0);
-    expect(odd.at(-1).to).toBe(50);
-    expect(rotationSchedule([], 60)).toEqual([]);
   });
 });

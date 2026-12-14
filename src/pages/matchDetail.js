@@ -136,7 +136,6 @@ function teamsSection({ match, attributes, manager }) {
       compose);
   }
 
-  const durationMinutes = Math.round((new Date(match.ends_at) - new Date(match.starts_at)) / 60000);
   return h('div', { class: 'card' },
     h('div', { class: 'page-head' }, h('h2', {}, 'Squadre'), compose),
     h('div', { class: 'teams-layout' },
@@ -144,8 +143,8 @@ function teamsSection({ match, attributes, manager }) {
       h('div', { class: 'stack' },
         teamComparison(lineup.a, lineup.b),
         h('div', { class: 'grid grid--2' },
-          gkRotation({ side: 'A', team: lineup.a, rotation: normalizeRotation(lineup.a, lineup.rotationA), durationMinutes }),
-          gkRotation({ side: 'B', team: lineup.b, rotation: normalizeRotation(lineup.b, lineup.rotationB), durationMinutes })))),
+          gkRotation({ side: 'A', team: lineup.a, rotation: normalizeRotation(lineup.a, lineup.rotationA) }),
+          gkRotation({ side: 'B', team: lineup.b, rotation: normalizeRotation(lineup.b, lineup.rotationB) })))),
   );
 }
 

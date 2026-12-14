@@ -27,14 +27,3 @@ export function moveInRotation(rotation, index, delta) {
   [next[index], next[target]] = [next[target], next[index]];
   return next;
 }
-
-// Minuti di ogni turno: la durata è divisa equamente (gli arrotondamenti si distribuiscono).
-export function rotationSchedule(rotation, durationMinutes) {
-  const n = rotation.length;
-  if (!n || !(durationMinutes > 0)) return [];
-  return rotation.map((id, i) => ({
-    id,
-    from: Math.round((i * durationMinutes) / n),
-    to: Math.round(((i + 1) * durationMinutes) / n),
-  }));
-}

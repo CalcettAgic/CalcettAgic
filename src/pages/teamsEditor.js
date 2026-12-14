@@ -27,7 +27,6 @@ export async function teamsEditorPage({ supabase, profile, params }) {
     a: [], b: [], formationA: null, formationB: null, rotationA: [], rotationB: [],
     locks: {}, selected: null, dirty: false,
   };
-  const durationMinutes = Math.round((new Date(match.ends_at) - new Date(match.starts_at)) / 60000);
   const error = errorBox();
   const view = h('div', { class: 'stack' });
 
@@ -206,7 +205,6 @@ export async function teamsEditorPage({ supabase, profile, params }) {
                 side,
                 team: side === 'A' ? state.a : state.b,
                 rotation,
-                durationMinutes,
                 onMove: (i, delta) => {
                   setRotation(side, moveInRotation(rotation, i, delta));
                   restoreFocus(rotation[i], delta < 0 ? 'up' : 'down');
