@@ -1,0 +1,44 @@
+import { h } from '../lib/dom.js';
+import { avatar } from './avatar.js';
+import { brand } from './brand.js';
+
+export function renderHeader({ supabase, profile, route }) {
+  const isAdmin = profile?.status === 'active' && profile.app_role === 'admin';
+  const badge = h('span', { class: 'badge', hidden: true });
+  const link = (name, label, ...extra) =>
+    h('a', { href: `#/${name}`, class: route === name ? 'nav__link is-active' : 'nav__link' }, label, ...extra);
+
+  if (isAdmin) {
+    supabase.rpc('admin_list_members').then(({ data }) => {
+      const pending = (data || []).filter((m) => m.status === 'pending').length;
+      if (pending > 0) {
+        badge.textContent = String(pending);
+        badge.hidden = false;
+        badge.setAttribute('aria-label', `${pending} richieste in attesa`);
+      }
+    });
+  }
+
+  async function signOut(event) {
+    const button = event.currentTarget;
+    button.disabled = true;
+    // scope 'local': esce da questo dispositivo anche se la revoca sul server fallisce.
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
+    if (error) {
+      button.disabled = false;
+      window.alert(`Uscita non riuscita: ${error.message}`);
+    }
+  }
+
+  return h('header', { class: 'topbar' },
+    brand(),
+    profile?.status === 'active' && h('nav', { class: 'nav' },
+      link('home', 'Home'),
+      isAdmin && link('admin', 'Admin', badge),
+    ),
+    h('div', { class: 'topbar__user' },
+      avatar(profile, 32),
+      h('button', { class: 'btn btn--ghost', type: 'button', onClick: signOut }, 'Esci'),
+    ),
+  );
+}

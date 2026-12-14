@@ -1,0 +1,90 @@
+import './styles/main.css';
+import { supabase, isConfigured } from './lib/supabase.js';
+import { h } from './lib/dom.js';
+import { parseRoute, resolveView } from './lib/access.js';
+import { renderHeader } from './components/header.js';
+import { loginPage } from './pages/login.js';
+import { pendingPage, blockedPage, setupPage } from './pages/status.js';
+import { homePage } from './pages/home.js';
+import { adminPage } from './pages/admin.js';
+
+const PAGES = { login: loginPage, pending: pendingPage, blocked: blockedPage, home: homePage, admin: adminPage };
+
+const app = document.getElementById('app');
+const state = { session: null, profile: null, authError: null };
+let renderId = 0;
+let loadId = 0;
+
+async function fetchProfile(session) {
+  if (!session) return null;
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, full_name, avatar_url, status, app_role, approved_at')
+    .eq('id', session.user.id)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+async function render() {
+  const id = ++renderId;
+  const route = parseRoute(window.location.hash);
+  const view = resolveView({ session: state.session, profile: state.profile, route });
+  const ctx = { supabase, profile: state.profile, route: view, refresh, authError: state.authError };
+  const content = await PAGES[view](ctx);
+  if (id !== renderId) return;
+  app.replaceChildren(...(view === 'login' ? [] : [renderHeader(ctx)]), h('div', { class: 'content' }, content));
+}
+
+function showError(err) {
+  app.replaceChildren(h('section', { class: 'center' },
+    h('p', { class: 'alert', role: 'alert' }, `Errore: ${err.message || err}`)));
+}
+
+// Solo l'ultima richiesta conta: evita che il profilo di una sessione precedente sovrascriva quello attuale.
+async function refresh() {
+  const id = ++loadId;
+  try {
+    const profile = await fetchProfile(state.session);
+    if (id !== loadId) return;
+    state.profile = profile;
+    await render();
+  } catch (err) {
+    if (id === loadId) showError(err);
+  }
+}
+
+const OAUTH_PARAMS = ['code', 'error', 'error_code', 'error_description', 'sb_flow_id'];
+
+async function start() {
+  if (!isConfigured) {
+    app.replaceChildren(setupPage());
+    return;
+  }
+
+  // initialize() completa lo scambio del ?code= OAuth (PKCE) e ne restituisce l'eventuale errore.
+  const { error: initError } = await supabase.auth.initialize();
+  const params = new URLSearchParams(window.location.search);
+  state.authError = initError?.message || params.get('error_description') || null;
+  if (OAUTH_PARAMS.some((p) => params.has(p))) {
+    OAUTH_PARAMS.forEach((p) => params.delete(p));
+    const query = params.toString();
+    window.history.replaceState(null, '', window.location.pathname + (query ? `?${query}` : '') + window.location.hash);
+  }
+
+  const { data } = await supabase.auth.getSession();
+  state.session = data.session;
+
+  // Callback non async (come da documentazione supabase-js); il lavoro asincrono è rinviato.
+  supabase.auth.onAuthStateChange((event, session) => {
+    state.session = session;
+    if (event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') return;
+    state.authError = null;
+    setTimeout(refresh, 0);
+  });
+
+  window.addEventListener('hashchange', () => render().catch(showError));
+  await refresh();
+}
+
+start().catch(showError);
