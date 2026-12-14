@@ -17,21 +17,21 @@ beforeAll(async () => {
 });
 
 // Partita 3 vs 3 con squadre salvate, già iniziata.
-async function playedMatch(formation = '2') {
-  const { id } = await createMatch(db, organizer, { playersPerTeam: 3 });
+async function playedMatch(formation = '2', size = 3) {
+  const { id } = await createMatch(db, organizer, { playersPerTeam: size });
   const players = [];
-  for (let i = 0; i < 6; i += 1) {
+  for (let i = 0; i < size * 2; i += 1) {
     const u = await createUser(db);
     await rpc(db, u, `select public.set_attendance($1, 'yes')`, [id]);
     players.push(u);
   }
   const assignments = players.map((p, i) => ({
-    player_id: p, team: i < 3 ? 'A' : 'B', slot: i % 3, gk_order: (i % 3) + 1,
+    player_id: p, team: i < size ? 'A' : 'B', slot: i % size, gk_order: (i % size) + 1,
   }));
   await rpc(db, organizer, `select public.save_teams($1, $3, $3, $2::jsonb)`, [id, JSON.stringify(assignments), formation]);
   await db.query(`update public.matches set starts_at = now() - interval '2 hours', ends_at = now() - interval '1 hour',
                   rsvp_deadline = now() - interval '3 hours' where id = $1`, [id]);
-  return { id, a: players.slice(0, 3), b: players.slice(3), all: players };
+  return { id, a: players.slice(0, size), b: players.slice(size), all: players };
 }
 
 const teamsVersion = async (id) =>
@@ -159,47 +159,98 @@ describe('finalize_match', () => {
     await expect(setResult(organizer, id, 1, 1)).rejects.toThrow(/chiusa/);
   });
 
-  it('goals scored and conceded move shooting and defending by position once 3 players have voted', async () => {
+  it('goals scored and conceded always count a little, by position, and goalkeeping follows the goals conceded', async () => {
     const { id, a, b, all } = await playedMatch('1-1');
     for (const p of all) {
       await rpc(db, admin, `select public.admin_set_attributes($1, $2::jsonb)`, [p, JSON.stringify(BASE)]);
     }
     // Slot 0 = porta, slot 1 = difensore, slot 2 = attaccante. A vince 4-0 e il suo attaccante ne fa 3.
     await setResult(organizer, id, 4, 0, [{ player_id: a[2], goals: 3, own_goals: 0 }, { player_id: a[1], goals: 1, own_goals: 0 }]);
-    // Voti tutti 6: i voti non spostano nulla, restano solo gol e gol subiti.
-    for (const voter of all) await vote(voter, id, ballot(voter, all, () => 6));
+    // Nessun voto: restano solo gol e gol subiti, a metà peso.
     await closeVoting(id);
     await rpc(db, a[0], `select public.finalize_match($1)`, [id]);
 
     const attrs = async (p) => (await db.query(
-      `select shooting::float, dribbling::float, defending::float from public.player_attributes where player_id = $1`, [p])).rows[0];
-    // Attaccante: tiro +1 (limite), dribbling +0.3, difesa +0.07 (peso 0.1) -> 60.1.
-    expect(await attrs(a[2])).toEqual({ shooting: 61, dribbling: 60.3, defending: 60.1 });
-    // Difensore: porta inviolata e 4 gol di media 2: (2 - 0) * 0.2 + 0.3 = 0.7; 1 gol su 0.15 previsti: tiro +0.425.
-    expect(await attrs(a[1])).toEqual({ shooting: 60.4, dribbling: 60.1, defending: 60.7 });
-    // Difensore avversario: subisce 4 contro una media di 2 -> -0.4.
-    expect(await attrs(b[1])).toEqual({ shooting: 60, dribbling: 60, defending: 59.6 });
-    // Portieri di partenza: niente bonus.
-    expect(await attrs(a[0])).toEqual({ shooting: 60, dribbling: 60, defending: 60 });
+      `select shooting::float, dribbling::float, defending::float, gk_reflexes::float as gk, gk_kicking::float as kick
+       from public.player_attributes where player_id = $1`, [p])).rows[0];
+    // Attaccante: tiro +0.5 (3 gol su 0.8 previsti), dribbling +0.15, difesa +0.035 (peso 0.1), porta +0.12 (squadra senza gol subiti).
+    expect(await attrs(a[2])).toEqual({ shooting: 60.5, dribbling: 60.15, defending: 60.04, gk: 50.12, kick: 50 });
+    // Difensore: (2 - 0) * 0.2 + 0.3 = 0.7 -> difesa +0.35; 1 gol su 0.15 previsti: tiro +0.21, dribbling +0.06.
+    expect(await attrs(a[1])).toEqual({ shooting: 60.21, dribbling: 60.06, defending: 60.35, gk: 50.12, kick: 50 });
+    // Difensore avversario: subisce 4 contro una media di 2 -> difesa -0.2, porta -0.12 (specchio del vincitore).
+    expect(await attrs(b[1])).toEqual({ shooting: 60, dribbling: 60, defending: 59.8, gk: 49.88, kick: 50 });
+    // Portiere di partenza: niente bonus da giocatore di movimento, ma ha comunque il suo turno in porta.
+    expect(await attrs(a[0])).toEqual({ shooting: 60, dribbling: 60, defending: 60, gk: 50.12, kick: 50 });
   });
 
-  it('goals alone (fewer than 3 voters) change nothing, and the result is frozen once voting closes', async () => {
+  it('votes stay the main driver: goals are added on top of the votes, and the total never passes +/-2', async () => {
+    const { id, a, b, all } = await playedMatch('1-1');
+    for (const p of all) {
+      await rpc(db, admin, `select public.admin_set_attributes($1, $2::jsonb)`, [p, JSON.stringify(BASE)]);
+    }
+    await setResult(organizer, id, 4, 0, [{ player_id: a[2], goals: 3, own_goals: 0 }]);
+    // Tre soli votanti danno 9 all'attaccante: (27 + 30) / 8 - 6 = +1.125 dai voti, +0.5 dai gol.
+    for (const voter of [a[0], a[1], b[0]]) await vote(voter, id, ballot(voter, all, (p) => (p === a[2] ? 9 : 6)));
+    await closeVoting(id);
+    await rpc(db, b[0], `select public.finalize_match($1)`, [id]);
+    const { rows } = await db.query(
+      `select shooting::float as s from public.player_attributes where player_id = $1`, [a[2]]);
+    expect(rows[0].s).toBe(61.63);
+
+    // Con voti massimi la somma supera +2 e viene fermata al limite.
+    const m2 = await playedMatch('1-1');
+    for (const p of m2.all) {
+      await rpc(db, admin, `select public.admin_set_attributes($1, $2::jsonb)`, [p, JSON.stringify(BASE)]);
+    }
+    await setResult(organizer, m2.id, 4, 0, [{ player_id: m2.a[2], goals: 3, own_goals: 0 }]);
+    for (const voter of m2.all) await vote(voter, m2.id, ballot(voter, m2.all, (p) => (p === m2.a[2] ? 10 : 6)));
+    await closeVoting(m2.id);
+    await rpc(db, m2.b[0], `select public.finalize_match($1)`, [m2.id]);
+    const capped = await db.query(`select shooting::float as s from public.player_attributes where player_id = $1`, [m2.a[2]]);
+    expect(capped.rows[0].s).toBe(62);
+  });
+
+  it('goal effects have a rolling cap per player, and a 0-0 does not move goalkeeping', async () => {
     const { id, a, all } = await playedMatch('1-1');
     for (const p of all) {
       await rpc(db, admin, `select public.admin_set_attributes($1, $2::jsonb)`, [p, JSON.stringify(BASE)]);
     }
-    await setResult(organizer, id, 9, 0, [{ player_id: a[2], goals: 9, own_goals: 0 }]);
-    await vote(a[0], id, ballot(a[0], all, () => 6));
-    await vote(a[1], id, ballot(a[1], all, () => 6));
+    // Negli ultimi 30 giorni l'attaccante ha già preso +1.4 di tiro dai gol: restano solo 0.1.
+    await db.query(
+      `insert into public.attribute_history (player_id, attributes, reason, changes) values ($1, '{}', 'match', '{"goal_shooting": 1.4}')`,
+      [a[2]]);
+    await setResult(organizer, id, 4, 0, [{ player_id: a[2], goals: 3, own_goals: 0 }]);
     await closeVoting(id);
-    await expect(setResult(organizer, id, 0, 9)).rejects.toThrow(/votazioni sono chiuse/);
     await rpc(db, a[0], `select public.finalize_match($1)`, [id]);
-
     const { rows } = await db.query(
-      `select shooting::float as s, defending::float as d from public.player_attributes where player_id = $1`, [a[2]]);
-    expect(rows[0]).toEqual({ s: 60, d: 60 });
-    // 2 soli votanti: nessuno ha 3 voti, quindi nessuna riga di storia.
-    const history = await db.query(`select count(*)::int as n from public.attribute_history where match_id = $1`, [id]);
+      `select shooting::float as s, dribbling::float as d from public.player_attributes where player_id = $1`, [a[2]]);
+    expect(rows[0]).toEqual({ s: 60.1, d: 60.03 });
+
+    const zero = await playedMatch();
+    for (const p of zero.all) {
+      await rpc(db, admin, `select public.admin_set_attributes($1, $2::jsonb)`, [p, JSON.stringify(BASE)]);
+    }
+    await setResult(organizer, zero.id, 0, 0);
+    await closeVoting(zero.id);
+    await rpc(db, zero.a[0], `select public.finalize_match($1)`, [zero.id]);
+    const gk = await db.query(
+      `select gk_reflexes::float as g from public.player_attributes where player_id = any($1::uuid[])`, [zero.all]);
+    expect(gk.rows.every((row) => row.g === 50)).toBe(true);
+  });
+
+  it('a match with fewer than 6 players ignores goals, and the result is frozen once voting closes', async () => {
+    const small = await playedMatch('1', 2);
+    for (const p of small.all) {
+      await rpc(db, admin, `select public.admin_set_attributes($1, $2::jsonb)`, [p, JSON.stringify(BASE)]);
+    }
+    await setResult(organizer, small.id, 9, 0, [{ player_id: small.a[1], goals: 9, own_goals: 0 }]);
+    await closeVoting(small.id);
+    await expect(setResult(organizer, small.id, 0, 9)).rejects.toThrow(/votazioni sono chiuse/);
+    await rpc(db, small.a[0], `select public.finalize_match($1)`, [small.id]);
+    const { rows } = await db.query(
+      `select shooting::float as s, gk_reflexes::float as g from public.player_attributes where player_id = $1`, [small.a[1]]);
+    expect(rows[0]).toEqual({ s: 60, g: 50 });
+    const history = await db.query(`select count(*)::int as n from public.attribute_history where match_id = $1`, [small.id]);
     expect(history.rows[0].n).toBe(0);
   });
 
