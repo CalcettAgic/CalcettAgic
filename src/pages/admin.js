@@ -1,7 +1,18 @@
 import { h } from '../lib/dom.js';
+import {
+  adminAddRosterEntry, adminClearClaim, adminDeleteRosterEntry, adminListRoster, adminReleaseRosterEntry,
+  adminSetMemberName, adminSetMemberStatus, adminUpdateRosterEntry,
+} from '../lib/api.js';
+import { FOOT_LABELS, ROLE_LABELS } from '../lib/labels.js';
 import { avatar } from '../components/avatar.js';
+import { errorBox, options, roleChip } from '../components/ui.js';
 
 const STATUS_LABELS = { pending: 'In attesa', active: 'Attivo', rejected: 'Rifiutato', disabled: 'Disattivato' };
+const ROSTER_STATES = {
+  free: ['Libero', 'chip--waitlist'],
+  requested: ['Richiesto', 'chip--maybe'],
+  claimed: ['Preso', 'chip--confirmed'],
+};
 
 const ACTIONS = {
   pending: [['active', 'Approva', 'btn--primary'], ['rejected', 'Rifiuta', 'btn--danger']],
@@ -13,20 +24,31 @@ const ACTIONS = {
 export async function adminPage({ supabase, refresh }) {
   const { data, error } = await supabase.rpc('admin_list_members');
   if (error) return h('p', { class: 'alert', role: 'alert' }, `Errore: ${error.message}`);
+  const roster = await adminListRoster(supabase).catch((err) => ({ error: err.message }));
 
-  const message = h('p', { class: 'alert', hidden: true, role: 'alert' });
+  const message = errorBox();
 
-  async function setStatus(member, status, button) {
-    button.disabled = true;
-    const { error: err } = await supabase.rpc('admin_set_member_status', { target: member.id, new_status: status });
-    if (err) {
-      message.textContent = `Errore: ${err.message}`;
-      message.hidden = false;
-      button.disabled = false;
-      return;
+  // Esegue un'azione, poi ricarica la pagina; mostra l'errore in alto se fallisce.
+  async function act(button, action) {
+    if (button) button.disabled = true;
+    message.show('');
+    try {
+      await action();
+      refresh();
+    } catch (err) {
+      message.show(err.message);
+      if (button) button.disabled = false;
     }
-    refresh();
   }
+
+  const setStatus = (member, status, button) => act(button, () =>
+    adminSetMemberStatus(supabase, member.id, status, member.claim_entry_id || null));
+
+  const button = (label, variant, onClick) => {
+    const el = h('button', { class: `btn btn--sm ${variant}`, type: 'button' }, label);
+    el.addEventListener('click', () => onClick(el));
+    return el;
+  };
 
   const row = (member) =>
     h('li', { class: 'member' },
@@ -34,17 +56,22 @@ export async function adminPage({ supabase, refresh }) {
       h('div', { class: 'member__info' },
         h('strong', {}, member.full_name || '(senza nome)'),
         h('span', { class: 'muted small' }, member.email),
+        member.status === 'pending' && member.claim_name
+          && h('span', { class: 'claim-note' }, `🙋 Dice di essere: ${member.claim_name}`),
       ),
       h('span', { class: `chip chip--${member.status}` }, STATUS_LABELS[member.status]),
-      member.app_role === 'admin'
-        ? h('span', { class: 'chip' }, 'Admin')
-        : h('div', { class: 'member__actions' },
-            ACTIONS[member.status].map(([status, label, variant]) => {
-              const button = h('button', { class: `btn ${variant}`, type: 'button' }, label);
-              button.addEventListener('click', () => setStatus(member, status, button));
-              return button;
-            }),
-          ),
+      h('div', { class: 'member__actions' },
+        button('Nome', 'btn--ghost', (el) => {
+          const name = window.prompt('Nome e cognome:', member.full_name || '');
+          if (name != null && name.trim() && name.trim() !== member.full_name) {
+            act(el, () => adminSetMemberName(supabase, member.id, name));
+          }
+        }),
+        member.status === 'pending' && member.claim_entry_id
+          && button('Togli richiesta', 'btn--ghost', (el) => act(el, () => adminClearClaim(supabase, member.id))),
+        member.app_role === 'admin'
+          ? h('span', { class: 'chip' }, 'Admin')
+          : ACTIONS[member.status].map(([status, label, variant]) => button(label, variant, (el) => setStatus(member, status, el)))),
     );
 
   const section = (title, members) =>
@@ -61,8 +88,87 @@ export async function adminPage({ supabase, refresh }) {
     h('h1', {}, 'Gestione membri'),
     message,
     section('Richieste in attesa', by('pending')),
+    rosterCard({ supabase, roster, act, button }),
     section('Membri attivi', by('active')),
     section('Disattivati', by('disabled')),
     section('Rifiutati', by('rejected')),
   );
+}
+
+// La pagina si ricarica dopo ogni azione: la bozza del form vive fuori, così non si perde per azioni non correlate.
+const EMPTY_DRAFT = { editing: null, name: '', role: '', foot: '' };
+let draft = { ...EMPTY_DRAFT };
+
+// Elenco dei colleghi creati in anticipo: al primo accesso ognuno sceglie il proprio nome e un admin conferma.
+function rosterCard({ supabase, roster, act, button }) {
+  if (roster?.error) return h('p', { class: 'alert' }, `Elenco colleghi non disponibile: ${roster.error}`);
+
+  const name = h('input', { type: 'text', maxlength: 100, placeholder: 'Nome e cognome', 'aria-label': 'Nome e cognome', required: true });
+  const role = h('select', { 'aria-label': 'Ruolo preferito' }, options([['', 'Ruolo (facoltativo)'], ...Object.entries(ROLE_LABELS)], ''));
+  const foot = h('select', { 'aria-label': 'Piede preferito' }, options([['', 'Piede (facoltativo)'], ...Object.entries(FOOT_LABELS)], ''));
+  const submit = h('button', { class: 'btn btn--primary', type: 'submit' }, 'Aggiungi');
+  const cancel = h('button', { class: 'btn btn--ghost', type: 'button', hidden: true }, 'Annulla modifica');
+
+  function show() {
+    name.value = draft.name;
+    role.value = draft.role;
+    foot.value = draft.foot;
+    submit.textContent = draft.editing ? 'Salva modifica' : 'Aggiungi';
+    cancel.hidden = !draft.editing;
+  }
+  const remember = () => { draft = { ...draft, name: name.value, role: role.value, foot: foot.value }; };
+  for (const field of [name, role, foot]) field.addEventListener('input', remember);
+
+  function reset() {
+    draft = { ...EMPTY_DRAFT };
+    show();
+  }
+  cancel.addEventListener('click', reset);
+  show();
+
+  const form = h('form', { class: 'roster-form', onSubmit: (event) => {
+    event.preventDefault();
+    const values = { fullName: name.value, role: role.value, foot: foot.value };
+    const editing = draft.editing;
+    act(submit, async () => {
+      await (editing ? adminUpdateRosterEntry(supabase, editing, values) : adminAddRosterEntry(supabase, values));
+      draft = { ...EMPTY_DRAFT };
+    });
+  } }, name, role, foot, h('div', { class: 'btn-row' }, submit, cancel));
+
+  const item = (entry) => {
+    const [label, tone] = ROSTER_STATES[entry.state];
+    return h('li', { class: 'member' },
+      h('div', { class: 'member__info' },
+        h('strong', {}, entry.full_name),
+        entry.member?.email && h('span', { class: 'muted small' }, entry.member.email)),
+      roleChip(entry.preferred_role),
+      h('span', { class: `chip ${tone}` }, label),
+      h('div', { class: 'member__actions' },
+        entry.state === 'free' && button('Modifica', 'btn--ghost', () => {
+          draft = { editing: entry.id, name: entry.full_name, role: entry.preferred_role || '', foot: entry.foot || '' };
+          show();
+          name.focus();
+        }),
+        entry.state === 'free' && button('Elimina', 'btn--danger', (el) => {
+          if (window.confirm(`Eliminare ${entry.full_name} dall'elenco?`)) act(el, () => adminDeleteRosterEntry(supabase, entry.id));
+        }),
+        entry.state === 'claimed' && button('Scollega', 'btn--danger', (el) => {
+          if (window.confirm(`${entry.full_name} è stato preso da ${entry.member?.email || 'un account'}. Scollegarlo? Quell'account tornerà in attesa e dovrà scegliere di nuovo.`)) {
+            act(el, () => adminReleaseRosterEntry(supabase, entry.id, entry.member?.id));
+          }
+        })),
+    );
+  };
+
+  const free = roster.filter((e) => e.state === 'free').length;
+  return h('div', { class: 'card' },
+    h('h2', {}, `Elenco colleghi (${roster.length})`),
+    h('p', { class: 'muted small' },
+      'Crea qui i colleghi in anticipo. Al primo accesso ognuno sceglie il proprio nome e voi confermate; poi il suo account resta legato a quel profilo. Nome e cognome li cambiano solo gli admin.'),
+    form,
+    roster.length
+      ? h('ul', { class: 'member-list' }, roster.map(item))
+      : h('p', { class: 'muted' }, 'Nessun collega in elenco.'),
+    roster.length > 0 && h('p', { class: 'muted small' }, `${free} ancora liberi.`));
 }

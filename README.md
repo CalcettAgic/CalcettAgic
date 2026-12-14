@@ -13,6 +13,15 @@ Piattaforma web per organizzare le partite di calcetto tra colleghi Agic.
 - **Step 2.5** – nickname unico, stelle Skill / Piede debole, turni in porta automatici.
 - **Step 3** – risultato, marcatori e autogol, votazioni post-partita (48 ore), MVP votato, aggiornamento dell'Overall.
 - **Step 4** – Match Quality, statistiche del giocatore con andamento dell'Overall, classifiche (e riconoscimenti scherzosi), home con ultima partita, MVP e mini classifica.
+- **Step 4.5** – elenco colleghi creato in anticipo dagli admin ("Chi sei?" al primo accesso, conferma admin) e nome e cognome modificabili solo dagli admin.
+
+## Elenco colleghi e identità
+
+- Gli admin creano i colleghi in anticipo (nome, ruolo, piede) dalla pagina Admin. Non sono profili veri: un profilo nasce solo con il login Google.
+- Al primo accesso chi è in attesa sceglie il proprio nome tra quelli liberi; l'admin vede "Dice di essere: X" e approva. L'approvazione copia nome, ruolo e piede sul profilo e l'account resta legato per sempre a quella persona.
+- Se l'admin ha davanti una richiesta vecchia (l'utente nel frattempo ha cambiato scelta) l'approvazione viene rifiutata e va ricaricata la pagina.
+- Scelta sbagliata: "Scollega" riporta il profilo in attesa (nome Google ripristinato, iscrizioni future liberate) e può scegliere di nuovo.
+- Nome e cognome li cambiano solo gli admin ("Nome" nella lista membri); tutto il resto lo modifica ognuno dal proprio profilo.
 
 ## Statistiche e classifiche
 
@@ -143,5 +152,6 @@ select
   exists (select 1 from information_schema.columns where table_schema = 'public'
           and table_name = 'profiles' and column_name = 'tagline')                    as m0007,
   exists (select 1 from information_schema.columns where table_schema = 'public'
-          and table_name = 'matches' and column_name = 'match_quality')               as m0008;
+          and table_name = 'matches' and column_name = 'match_quality')               as m0008,
+  to_regclass('public.roster_entries') is not null                                    as m0009;
 ```

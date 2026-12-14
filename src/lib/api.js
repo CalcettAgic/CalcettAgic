@@ -139,3 +139,21 @@ export const listRecentResults = (sb, limit = 5) => run(sb.from('matches')
   .not('result_at', 'is', null)
   .order('starts_at', { ascending: false })
   .limit(limit));
+
+// ---- Step 4.5: elenco colleghi e scelta di "chi sei"
+export const getFreeRoster = (sb) => run(sb.rpc('get_free_roster'));
+export const claimRosterEntry = (sb, entryId) => run(sb.rpc('claim_roster_entry', { p_entry_id: entryId }));
+export const cancelRosterClaim = (sb) => run(sb.rpc('cancel_roster_claim'));
+
+export const adminListRoster = (sb) => run(sb.rpc('admin_list_roster'));
+export const adminAddRosterEntry = (sb, { fullName, role, foot }) =>
+  run(sb.rpc('admin_add_roster_entry', { p_full_name: fullName, p_role: role || null, p_foot: foot || null }));
+export const adminUpdateRosterEntry = (sb, entryId, { fullName, role, foot }) =>
+  run(sb.rpc('admin_update_roster_entry', { p_entry_id: entryId, p_full_name: fullName, p_role: role || null, p_foot: foot || null }));
+export const adminDeleteRosterEntry = (sb, entryId) => run(sb.rpc('admin_delete_roster_entry', { p_entry_id: entryId }));
+export const adminReleaseRosterEntry = (sb, entryId, expectedMember = null) =>
+  run(sb.rpc('admin_release_roster_entry', { p_entry_id: entryId, p_expected_member: expectedMember }));
+export const adminSetMemberStatus = (sb, target, status, expectedClaim = null) =>
+  run(sb.rpc('admin_set_member_status', { target, new_status: status, p_expected_claim: expectedClaim }));
+export const adminClearClaim = (sb, target) => run(sb.rpc('admin_clear_claim', { target }));
+export const adminSetMemberName = (sb, target, fullName) => run(sb.rpc('admin_set_member_name', { target, p_full_name: fullName }));

@@ -39,6 +39,8 @@ a { color: inherit; }
 .app { max-width: 960px; margin: 0 auto; padding: 0 1rem 2rem; }
 .content { padding-top: 1.25rem; }
 .stack { display: grid; gap: 1rem; }
+/* Senza questo un figlio con contenuto largo (es. una riga di pulsanti) allarga tutta la colonna oltre lo schermo. */
+.stack > * { min-width: 0; }
 .center { min-height: 80vh; display: grid; place-items: center; }
 
 .muted { color: var(--muted); }
@@ -120,7 +122,7 @@ a { color: inherit; }
   padding: 0.6rem; border-radius: 10px; background: var(--surface);
 }
 .member__info { display: grid; flex: 1; min-width: 160px; overflow-wrap: anywhere; }
-.member__actions { display: flex; gap: 0.4rem; }
+.member__actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
@@ -527,3 +529,12 @@ button.token { cursor: pointer; }
 .last-match__team { font-weight: 900; font-size: 1.2rem; color: var(--muted); }
 .last-match__team.is-winner { color: var(--primary); }
 .last-match__mvp { display: flex; align-items: center; gap: 0.5rem; justify-content: center; font-weight: 700; }
+
+/* ---------- Step 4.5: elenco colleghi e scelta di "chi sei" ---------- */
+input.is-locked { opacity: 0.75; cursor: not-allowed; background: var(--surface); }
+.claim-note { color: var(--gold); font-weight: 700; font-size: 0.85rem; }
+.roster-form { display: grid; gap: 0.5rem; grid-template-columns: 1fr 1fr 1fr; align-items: start; margin-bottom: 0.75rem; }
+.roster-form input { grid-column: 1 / -1; }
+.roster-form .btn-row { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 560px) { .roster-form { grid-template-columns: 1fr; } }
+.card--hero select { margin: 0.25rem 0 0.5rem; }

@@ -175,7 +175,7 @@ describe('member lifecycle', () => {
   });
 
   it('update_my_profile cleans secondary roles', async () => {
-    const u = await createUser(db);
+    const u = await createUser(db, { name: 'Mario Rossi' });
     await rpc(db, u, `select public.update_my_profile('Mario Rossi', ' Super ', 'MID', '{MID,FWD,FWD,DEF}', 'left')`);
     const rows = await as(db, u, async () =>
       (await db.query(`select full_name, nickname, preferred_role, secondary_roles::text as secondary, foot
@@ -201,7 +201,8 @@ describe('member lifecycle', () => {
   });
 
   it('nicknames are unique ignoring case and spaces', async () => {
-    const [u1, u2] = await users(2);
+    const u1 = await createUser(db, { name: 'Nome Cognome' });
+    const u2 = await createUser(db, { name: 'Nome Cognome' });
     const save = (u, nick) => rpc(db, u, `select public.update_my_profile('Nome Cognome', $1, 'MID', '{}', 'right')`, [nick]);
     await save(u1, 'Bomber');
     await expect(save(u2, ' bomber ')).rejects.toThrow(/già usato/);

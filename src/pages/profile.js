@@ -5,7 +5,7 @@ import { FOOT_LABELS, ROLE_LABELS } from '../lib/labels.js';
 import { errorBox, field, options } from '../components/ui.js';
 
 export function profilePage({ supabase, profile, refresh }) {
-  const fullName = h('input', { type: 'text', required: true, minlength: 2, maxlength: 100, value: profile.full_name });
+  const fullName = h('input', { type: 'text', value: profile.full_name, readonly: true, 'aria-readonly': 'true', class: 'is-locked' });
   const nickname = h('input', { type: 'text', maxlength: 30, value: profile.nickname || '' });
   const tagline = h('input', { type: 'text', maxlength: 40, placeholder: 'Es. Il muro di Agic', value: profile.tagline || '' });
   const role = h('select', {}, options([['', '-'], ...Object.entries(ROLE_LABELS)], profile.preferred_role));
@@ -54,7 +54,7 @@ export function profilePage({ supabase, profile, refresh }) {
   return h('section', { class: 'stack' },
     h('h1', {}, 'Modifica profilo'),
     h('form', { class: 'card form', onSubmit },
-      field('Nome e cognome', fullName),
+      field('Nome e cognome', fullName, '🔒 Lo può cambiare solo un admin. Se è sbagliato, chiedi a Gabriel o Federico.'),
       field('Nickname', nickname, 'Deve essere unico: due giocatori non possono averlo uguale.'),
       field('La tua frase', tagline, 'Facoltativa, 2-40 caratteri. Compare sulla tua carta e nella tua scheda.'),
       field('Ruolo preferito', role),
