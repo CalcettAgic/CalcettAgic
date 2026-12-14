@@ -571,3 +571,50 @@ input.is-locked { opacity: 0.75; cursor: not-allowed; background: var(--surface)
 .check input { width: auto; }
 .video-link { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.5rem; }
 .video-link input { flex: 1; min-width: 0; }
+
+/* ---------- Campioncini ---------- */
+/* Il volto: la zona dell'immagine (circa x 19-81%, y 6-53%) ingrandita per riempire il cerchio. Su un contenitore quadrato di lato S
+   l'immagine è larga 160% S, spostata di -30,4% S a sinistra e -12,8% S in alto. */
+.avatar--champion { position: relative; display: inline-block; overflow: hidden; background: #12306d; }
+.avatar--champion img { position: absolute; width: 160%; max-width: none; height: auto; left: -30.4%; top: -12.8%; }
+.champion {
+  position: relative; isolation: isolate; width: 100%; max-width: 320px; aspect-ratio: 3 / 4; overflow: hidden;
+  border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+.champion__bg { position: absolute; inset: 0; z-index: -2; }
+.champion::after { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse at 50% 30%, transparent 40%, rgba(0, 0, 0, 0.45) 100%); }
+.champion__logo { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; object-fit: contain; z-index: 2; opacity: 0.95; }
+.champion__figure {
+  position: absolute; left: 0; right: 0; bottom: 52px; width: 100%; height: calc(100% - 52px); object-fit: contain; object-position: 50% 100%;
+  z-index: 1; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.5));
+}
+.champion__info {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.75rem;
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.45));
+}
+.champion__who { display: grid; min-width: 0; line-height: 1.15; }
+.champion__name { text-transform: uppercase; letter-spacing: 0.04em; font-size: 1.05rem; overflow-wrap: anywhere; }
+.champion__role { color: var(--muted); font-weight: 800; font-size: 0.75rem; letter-spacing: 0.1em; }
+.champion--nerazzurro .champion__bg {
+  background: radial-gradient(circle at 50% 38%, rgba(104, 150, 255, 0.55), transparent 62%), repeating-linear-gradient(90deg, #0a3fd1 0 34px, #06102e 34px 68px);
+}
+.champion--rossonero .champion__bg {
+  background: radial-gradient(circle at 50% 38%, rgba(255, 120, 120, 0.5), transparent 62%), repeating-linear-gradient(90deg, #d4152f 0 34px, #0b0b0b 34px 68px);
+}
+.champion--azzurro .champion__bg {
+  background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.55), transparent 55%), repeating-conic-gradient(from 0deg at 50% 45%, #3a97f5 0 12deg, #1d62c8 12deg 24deg);
+}
+.champion--campo .champion__bg {
+  background: radial-gradient(circle at 50% 62%, transparent 0 58px, rgba(255, 255, 255, 0.4) 58px 60px, transparent 60px), repeating-linear-gradient(0deg, #21a24f 0 34px, #178b41 34px 68px);
+}
+.fut-wrap { width: 100%; max-width: 320px; justify-self: start; }
+.theme-picker p { margin: 0 0 0.3rem; }
+.theme-chip { cursor: pointer; font: inherit; font-weight: 700; color: #fff; padding: 0.3rem 0.8rem; border-radius: 999px; border: 2px solid transparent; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+.theme-chip.is-active { border-color: var(--gold); }
+.theme-chip--nerazzurro { background: repeating-linear-gradient(90deg, #0a3fd1 0 8px, #06102e 8px 16px); }
+.theme-chip--rossonero { background: repeating-linear-gradient(90deg, #d4152f 0 8px, #0b0b0b 8px 16px); }
+.theme-chip--azzurro { background: repeating-conic-gradient(from 0deg, #3a97f5 0 12deg, #1d62c8 12deg 24deg); }
+.theme-chip--campo { background: repeating-linear-gradient(0deg, #21a24f 0 8px, #178b41 8px 16px); }
+.champion-admin { display: grid; gap: 0.6rem; }
+.champion-admin h2, .champion-admin p { margin: 0; }
+.champion-admin__preview { width: 120px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }

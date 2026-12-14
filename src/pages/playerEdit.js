@@ -3,6 +3,7 @@ import { adminUpdateProfile, getPlayer } from '../lib/api.js';
 import { setFlash } from '../lib/flash.js';
 import { displayName } from '../lib/labels.js';
 import { profileForm } from '../components/profileForm.js';
+import { championUploader } from '../components/championAdmin.js';
 
 // Solo admin: modifica del profilo di un altro giocatore (nome, nickname, frase, ruoli, piede).
 export async function playerEditPage({ supabase, profile, params, refresh }) {
@@ -29,5 +30,6 @@ export async function playerEditPage({ supabase, profile, params, refresh }) {
       cancelHref: back,
       save,
     }),
+    championUploader({ supabase, player, refresh }),
   );
 }

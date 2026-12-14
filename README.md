@@ -18,6 +18,16 @@ Piattaforma web per organizzare le partite di calcetto tra colleghi Agic.
 - **Step 4.8** – crescita più rapida (voti più pesanti) e bonus per chi gioca.
 - **Step 5** – highlights: video di gol, giocate e parate su Google Drive, taggati ai giocatori; cartella Drive con la registrazione completa di ogni partita.
 - **Step 5.2** – altri poteri degli admin: iscrivere un giocatore a una partita, riaprire una partita chiusa per correggerla, eliminare una partita, nominare un admin.
+- **Step 5.3** – campioncini: la caricatura di ogni giocatore su una carta con sfondo originale, caricata da un admin.
+
+## Campioncini
+
+Ogni giocatore può avere una caricatura (PNG con sfondo trasparente, senza testo né loghi di terzi) che compare su una carta con sfondo originale e nel cerchio dell'avatar (ritaglio del volto).
+
+- **Chi carica**: solo gli admin, dalla scheda del giocatore → "Modifica profilo" → "Campioncino" (si può anche sostituire o rimuovere). Il PNG viene ridotto automaticamente nel browser (larghezza massima 700 px, massimo 2 MB) e va su Supabase Storage, bucket `champions`: solo PNG, solo gli admin scrivono, i file hanno nomi UUID.
+- **Sfondo**: ogni giocatore sceglie il tema della propria carta dal proprio profilo (Nerazzurro, Rossonero, Azzurro, Campo); un admin lo può cambiare per chiunque. Sono disegni originali: niente loghi, stemmi o grafiche di terzi.
+- **Dove si vede**: scheda del giocatore (la carta tecnica con le caratteristiche resta sotto), liste, partite e classifiche (come avatar).
+- **Privacy**: le immagini del bucket si aprono con il loro indirizzo (che non è indovinabile) e sono disegni, non foto. Prima di caricare il disegno di un collega serve il suo consenso.
 
 ## Poteri degli admin
 
@@ -206,5 +216,7 @@ select
           and prosrc like '%participation%')                                          as m0012,
   to_regclass('public.highlights') is not null                                        as m0013,
   exists (select 1 from pg_proc where proname = 'admin_update_profile')               as m0014,
-  exists (select 1 from pg_proc where proname = 'admin_reopen_match')                 as m0015;
+  exists (select 1 from pg_proc where proname = 'admin_reopen_match')                 as m0015,
+  exists (select 1 from information_schema.columns where table_schema = 'public'
+          and table_name = 'profiles' and column_name = 'champion_path')              as m0016;
 ```

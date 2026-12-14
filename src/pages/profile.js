@@ -2,6 +2,7 @@ import { h } from '../lib/dom.js';
 import { adminUpdateProfile, setMyTagline, updateMyProfile } from '../lib/api.js';
 import { setFlash } from '../lib/flash.js';
 import { profileForm } from '../components/profileForm.js';
+import { championUploader, themePicker } from '../components/championAdmin.js';
 
 export function profilePage({ supabase, profile, refresh }) {
   // Il nome lo cambiano solo gli admin: per gli altri il campo è bloccato.
@@ -39,5 +40,8 @@ export function profilePage({ supabase, profile, refresh }) {
       cancelHref: myCard,
       save,
     }),
+    // Il campioncino lo carica un admin; il giocatore sceglie solo lo sfondo della propria carta.
+    isAdmin ? championUploader({ supabase, player: profile, refresh })
+      : profile.champion_path && h('div', { class: 'card' }, h('h2', {}, 'La tua carta'), themePicker({ supabase, player: profile, refresh })),
   );
 }

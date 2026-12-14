@@ -1,11 +1,12 @@
 // Accesso ai dati Supabase. Le scritture passano solo da RPC.
-const PLAYER_FIELDS = 'id, full_name, nickname, tagline, avatar_url, preferred_role, secondary_roles, foot, app_role, approved_at';
+import { newChampionPath } from './champion.js';
+const PLAYER_FIELDS = 'id, full_name, nickname, tagline, avatar_url, preferred_role, secondary_roles, foot, app_role, approved_at, champion_path, champion_theme';
 const MATCH_FIELDS = `id, starts_at, ends_at, rsvp_deadline, players_per_team, notes, status, created_by,
   formation_a, formation_b, teams_updated_at,
   score_a, score_b, result_at, ratings_close_at, finalized_at, mvp_id, match_quality, video_folder_id,
   venue:venues(id, name, address, maps_url),
   creator:profiles!matches_created_by_fkey(id, full_name, nickname),
-  mvp:profiles!matches_mvp_id_fkey(id, full_name, nickname, avatar_url)`;
+  mvp:profiles!matches_mvp_id_fkey(id, full_name, nickname, avatar_url, champion_path)`;
 
 async function run(query) {
   const { data, error } = await query;
@@ -171,6 +172,49 @@ export const adminSetMemberStatus = (sb, target, status, expectedClaim = null) =
   run(sb.rpc('admin_set_member_status', { target, new_status: status, p_expected_claim: expectedClaim }));
 export const adminClearClaim = (sb, target) => run(sb.rpc('admin_clear_claim', { target }));
 export const adminSetMemberName = (sb, target, fullName) => run(sb.rpc('admin_set_member_name', { target, p_full_name: fullName }));
+
+// Campioncini (caricature). Il file va su Storage solo se un admin: lo impone la policy del bucket.
+export const adminSetChampion = (sb, target, path) => run(sb.rpc('admin_set_champion', { p_target: target, p_path: path || null }));
+export const setChampionTheme = (sb, target, theme) => run(sb.rpc('set_champion_theme', { p_target: target, p_theme: theme }));
+
+// Percorso salvato ora nel database (non quello visto quando si è aperta la pagina: un altro admin può averlo cambiato).
+const currentChampionPath = async (sb, playerId) =>
+  (await run(sb.from('profiles').select('champion_path').eq('id', playerId).maybeSingle()))?.champion_path ?? null;
+
+// Cancella dei file dal bucket. Restituisce il messaggio d'errore, oppure null se è andato tutto bene.
+async function removeFiles(bucket, paths) {
+  const list = paths.filter(Boolean);
+  if (!list.length) return null;
+  const { error } = await bucket.remove(list);
+  return error ? error.message : null;
+}
+
+const leftover = (failure) => (failure ? `Salvato, ma il vecchio file non è stato eliminato dall'archivio (${failure}).` : null);
+
+// Carica il PNG (già ridotto), lo collega al giocatore e toglie il file precedente. Restituisce { path, warning }.
+export async function replaceChampion(sb, playerId, blob) {
+  const path = newChampionPath(playerId);
+  const bucket = sb.storage.from('champions');
+  const { error } = await bucket.upload(path, blob, { contentType: 'image/png', upsert: false });
+  if (error) throw new Error(error.message);
+  const previous = await currentChampionPath(sb, playerId).catch(() => null);
+  try {
+    await adminSetChampion(sb, playerId, path);
+  } catch (err) {
+    // Se la risposta è andata persa ma il database ha già salvato il nuovo file, cancellarlo lascerebbe il profilo senza immagine:
+    // si cancella solo se il profilo non lo usa (e nel dubbio si tiene).
+    const saved = await currentChampionPath(sb, playerId).catch(() => path);
+    if (saved !== path) await removeFiles(bucket, [path]);
+    throw err;
+  }
+  return { path, warning: leftover(await removeFiles(bucket, [previous !== path ? previous : null])) };
+}
+
+export async function removeChampion(sb, playerId) {
+  const previous = await currentChampionPath(sb, playerId).catch(() => null);
+  await adminSetChampion(sb, playerId, null);
+  return { warning: leftover(await removeFiles(sb.storage.from('champions'), [previous])) };
+}
 
 // Highlights (video su Google Drive: nel database solo l'ID del file).
 const HIGHLIGHT_FIELDS = 'id, kind, title, drive_file_id, match_id, created_at, players:highlight_players(player:profiles(id, full_name, nickname))';

@@ -14,6 +14,17 @@ const SUPABASE_STUB = `
   create role authenticated nologin;
   grant usage on schema public, auth to anon, authenticated;
   grant execute on function auth.uid() to anon, authenticated;
+
+  -- Storage di Supabase (solo la parte che usano le migrazioni): bucket e oggetti, con RLS attiva come nel servizio vero.
+  create schema storage;
+  create table storage.buckets (
+    id text primary key, name text not null, public boolean not null default false,
+    file_size_limit bigint, allowed_mime_types text[]);
+  create table storage.objects (
+    id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets (id), name text, owner uuid);
+  alter table storage.objects enable row level security;
+  grant usage on schema storage to anon, authenticated;
+  grant select, insert, update, delete on storage.objects to authenticated;
 `;
 
 // stopBefore: nome del primo file di migrazione da NON applicare (per testare dati esistenti).

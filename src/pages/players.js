@@ -6,6 +6,8 @@ import { peekFlash } from '../lib/flash.js';
 import { FOOT_LABELS, ROLE_LABELS, displayName } from '../lib/labels.js';
 import { hasAttributes, overall } from '../lib/ratings.js';
 import { formString, overallSeries } from '../lib/stats.js';
+import { championCard } from '../components/championCard.js';
+import { championUrl } from '../lib/champion.js';
 import { avatar } from '../components/avatar.js';
 import { highlightGrid } from '../components/highlights.js';
 import { overallChart } from '../components/overallChart.js';
@@ -53,11 +55,12 @@ export async function playerPage({ supabase, profile, params }) {
   const fact = (label, value) => [h('dt', {}, label), h('dd', {}, value || '-')];
   const isMe = p.id === profile.id;
   const flash = peekFlash();
+  const hasChampion = Boolean(championUrl(p.champion_path));
   return h('section', { class: 'stack' },
     h('a', { class: 'muted small', href: '#/players' }, '← Giocatori'),
     flash && h('p', { class: 'notice', role: 'status' }, flash),
     h('div', { class: 'player-layout' },
-      playerCard(p, attrs),
+      hasChampion ? championCard(p, attrs) : playerCard(p, attrs),
       h('div', { class: 'card' },
         h('h1', {}, p.full_name),
         p.nickname && h('p', { class: 'muted' }, `"${p.nickname}"`),
@@ -76,6 +79,7 @@ export async function playerPage({ supabase, profile, params }) {
           profile.app_role === 'admin' && h('a', { class: 'btn btn--primary', href: `#/players/${p.id}/ratings` }, 'Modifica valutazioni')),
       ),
     ),
+    hasChampion && h('div', { class: 'fut-wrap' }, playerCard(p, attrs)),
     h('div', { class: 'card' }, h('h2', {}, 'Andamento dell\'Overall'), overallChart(series)),
     (highlights.length > 0 || profile.app_role === 'admin') && h('div', { class: 'card' },
       h('h2', {}, '🎬 Highlights'),

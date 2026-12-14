@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { adminPage } from '../../src/pages/admin.js';
 import { adminRatingsPage } from '../../src/pages/adminRatings.js';
 import { highlightsPage } from '../../src/pages/highlights.js';
@@ -147,5 +147,48 @@ describe('adminRatingsPage', () => {
     const root = await show(adminRatingsPage({ supabase: fakeSupabase({ tables: { profiles: [MEMBER], player_attributes: [] } }), refresh() {} }));
     expect(root.textContent).toContain('Da valutare (1)');
     expect(buttonsOf(root)).toContain('Compila i vuoti');
+  });
+});
+
+describe('campioncini', () => {
+  const PATH = '0a1b2c3d-1111-4222-8333-444455556666/0a1b2c3d-1111-4222-8333-444455556667.png';
+  const withChampion = { ...MEMBER, champion_path: PATH, champion_theme: 'campo' };
+  const URL = `https://abc.supabase.co/storage/v1/object/public/champions/${PATH}`;
+
+  beforeAll(() => vi.stubEnv('VITE_SUPABASE_URL', 'https://abc.supabase.co'));
+  afterAll(() => vi.unstubAllEnvs());
+
+  it('shows the champion card with the chosen theme on the player page, and the plain card without one', async () => {
+    const withIt = await show(playerPage({ supabase: fakeSupabase({ tables: { profiles: [withChampion] } }), profile: ADMIN, params: { id: 'u2' }, refresh() {} }));
+    expect(withIt.querySelector('.champion--campo .champion__figure').getAttribute('src')).toBe(URL);
+    // La carta tecnica con le caratteristiche resta, sotto.
+    expect(withIt.querySelector('.fut-wrap .fut')).not.toBeNull();
+
+    const without = await show(playerPage({ supabase: fakeSupabase({ tables: { profiles: [MEMBER] } }), profile: ADMIN, params: { id: 'u2' }, refresh() {} }));
+    expect(without.querySelector('.champion')).toBeNull();
+    expect(without.querySelector('.fut')).not.toBeNull();
+  });
+
+  it('uses the champion face as avatar in lists, and ignores a path that is not valid', async () => {
+    const list = await show(playersPage({ supabase: fakeSupabase({ tables: { profiles: [withChampion] } }), profile: ADMIN }));
+    expect(list.querySelector('.avatar--champion img').getAttribute('src')).toBe(URL);
+    const broken = await show(playersPage({ supabase: fakeSupabase({ tables: { profiles: [{ ...MEMBER, champion_path: 'https://evil.example.com/x.png' }] } }), profile: ADMIN }));
+    expect(broken.querySelector('.avatar--champion')).toBeNull();
+  });
+
+  it('gives admins the uploader on the edit page and members only the theme picker', async () => {
+    const supabase = fakeSupabase({ tables: { profiles: [withChampion] } });
+    const admin = await show(playerEditPage({ supabase, profile: ADMIN, params: { id: 'u2' }, refresh() {} }));
+    expect(buttonsOf(admin)).toEqual(expect.arrayContaining(['Sostituisci', 'Rimuovi', 'Nerazzurro', 'Campo']));
+    expect(admin.querySelector('input[type="file"]').getAttribute('accept')).toBe('image/png');
+
+    const member = await show(profilePage({ supabase, profile: withChampion, refresh() {} }));
+    expect(buttonsOf(member)).toEqual(expect.arrayContaining(['Nerazzurro', 'Rossonero', 'Azzurro', 'Campo']));
+    expect(member.querySelector('input[type="file"]')).toBeNull();
+    expect(buttonsOf(member)).not.toContain('Sostituisci');
+
+    // Senza campioncino il giocatore non vede nulla di nuovo.
+    const plain = await show(profilePage({ supabase, profile: MEMBER, refresh() {} }));
+    expect(buttonsOf(plain)).not.toContain('Campo');
   });
 });
