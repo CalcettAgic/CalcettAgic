@@ -2,9 +2,10 @@
 const PLAYER_FIELDS = 'id, full_name, nickname, tagline, avatar_url, preferred_role, secondary_roles, foot, app_role, approved_at';
 const MATCH_FIELDS = `id, starts_at, ends_at, rsvp_deadline, players_per_team, notes, status, created_by,
   formation_a, formation_b, teams_updated_at,
-  score_a, score_b, result_at, ratings_close_at, finalized_at, mvp_id,
+  score_a, score_b, result_at, ratings_close_at, finalized_at, mvp_id, match_quality,
   venue:venues(id, name, address, maps_url),
-  creator:profiles!matches_created_by_fkey(id, full_name, nickname)`;
+  creator:profiles!matches_created_by_fkey(id, full_name, nickname),
+  mvp:profiles!matches_mvp_id_fkey(id, full_name, nickname, avatar_url)`;
 
 async function run(query) {
   const { data, error } = await query;
@@ -109,3 +110,32 @@ export const updateMyProfile = (sb, p) => run(sb.rpc('update_my_profile', {
 }));
 
 export const setMyTagline = (sb, tagline) => run(sb.rpc('set_my_tagline', { p_tagline: tagline }));
+
+// ---- Step 4: statistiche e classifiche
+export const getLeaderboard = (sb) => run(sb.rpc('get_leaderboard'));
+export const getPlayerHistory = (sb, playerId) => run(sb.rpc('get_player_history', { p_player_id: playerId }));
+
+// Fotografie delle caratteristiche di UN giocatore (grafico dell'Overall), dalla più vecchia alla più recente.
+// Si leggono le più recenti, così un tetto di righe non taglia mai le ultime.
+export async function listAttributeHistory(sb, playerId) {
+  const rows = await run(sb.from('attribute_history')
+    .select('player_id, changed_at, attributes, reason')
+    .eq('player_id', playerId)
+    .order('changed_at', { ascending: false })
+    .limit(200));
+  return rows.reverse();
+}
+
+// Prima e ultima fotografia di ogni giocatore attivo, mappate per giocatore (per "Più migliorato").
+export async function getAttributeExtremes(sb) {
+  const rows = await run(sb.rpc('get_attribute_extremes'));
+  return Object.fromEntries(rows.map((r) => [r.player_id, r]));
+}
+
+// Ultime partite con risultato, più recenti per prime. Le squadre servono per calcolare l'esito di chi guarda.
+export const listRecentResults = (sb, limit = 5) => run(sb.from('matches')
+  .select(`${MATCH_FIELDS}, match_teams(player_id, team)`)
+  .eq('status', 'scheduled')
+  .not('result_at', 'is', null)
+  .order('starts_at', { ascending: false })
+  .limit(limit));

@@ -1,10 +1,15 @@
 import { h } from '../lib/dom.js';
-import { getAttributes, getPlayer, listAttributes, listPlayers } from '../lib/api.js';
+import {
+  getAttributes, getLeaderboard, getPlayer, getPlayerHistory, listAttributeHistory, listAttributes, listPlayers,
+} from '../lib/api.js';
 import { peekFlash } from '../lib/flash.js';
 import { FOOT_LABELS, ROLE_LABELS, displayName } from '../lib/labels.js';
 import { hasAttributes, overall } from '../lib/ratings.js';
+import { formString, overallSeries } from '../lib/stats.js';
 import { avatar } from '../components/avatar.js';
+import { overallChart } from '../components/overallChart.js';
 import { overallBadge, playerCard } from '../components/playerCard.js';
+import { playerStats } from '../components/playerStats.js';
 import { roleChip } from '../components/ui.js';
 
 export async function playersPage({ supabase, profile }) {
@@ -32,8 +37,16 @@ export async function playersPage({ supabase, profile }) {
 }
 
 export async function playerPage({ supabase, profile, params }) {
-  const [p, attrs] = await Promise.all([getPlayer(supabase, params.id), getAttributes(supabase, params.id)]);
+  const [p, attrs, board, history, attrHistory] = await Promise.all([
+    getPlayer(supabase, params.id), getAttributes(supabase, params.id),
+    getLeaderboard(supabase), getPlayerHistory(supabase, params.id), listAttributeHistory(supabase, params.id),
+  ]);
   if (!p) return h('p', { class: 'alert' }, 'Giocatore non trovato.');
+
+  // Le statistiche aggregate esistono solo per i giocatori attivi (un ex membro non compare nelle classifiche).
+  const stats = board.find((s) => s.player_id === p.id) || null;
+  const series = overallSeries(attrHistory, p.preferred_role || 'MID');
+  const form = formString(history);
 
   const fact = (label, value) => [h('dt', {}, label), h('dd', {}, value || '-')];
   const isMe = p.id === profile.id;
@@ -47,6 +60,8 @@ export async function playerPage({ supabase, profile, params }) {
         h('h1', {}, p.full_name),
         p.nickname && h('p', { class: 'muted' }, `"${p.nickname}"`),
         p.tagline && h('p', { class: 'tagline' }, `“${p.tagline}”`),
+        form.length > 0 && h('p', { class: 'form-strip', 'aria-label': 'Forma recente' },
+          h('span', { class: 'muted small' }, 'Forma '), form.map((l) => h('span', { class: `result-badge result-badge--${l}` }, l))),
         h('dl', { class: 'facts' },
           fact('Ruolo preferito', ROLE_LABELS[p.preferred_role]),
           fact('Ruoli secondari', (p.secondary_roles || []).map((r) => ROLE_LABELS[r]).join(', ')),
@@ -58,5 +73,9 @@ export async function playerPage({ supabase, profile, params }) {
           profile.app_role === 'admin' && h('a', { class: 'btn btn--primary', href: `#/players/${p.id}/ratings` }, 'Modifica valutazioni')),
       ),
     ),
+    h('div', { class: 'card' }, h('h2', {}, 'Andamento dell\'Overall'), overallChart(series)),
+    stats
+      ? h('div', { class: 'card' }, h('h2', {}, 'Statistiche'), playerStats(stats, history))
+      : h('div', { class: 'card' }, h('h2', {}, 'Statistiche'), h('p', { class: 'muted' }, 'Non disponibili: il giocatore non è più attivo.')),
   );
 }

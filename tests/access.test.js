@@ -45,6 +45,7 @@ describe('parseRoute', () => {
     expect(parseRoute(`#/matches/${id}/teams`)).toEqual({ name: 'match-teams', id });
     expect(parseRoute(`#/matches/${id}/result`)).toEqual({ name: 'match-result', id });
     expect(parseRoute(`#/matches/${id}/vote`)).toEqual({ name: 'match-vote', id });
+    expect(parseRoute('#/leaderboards')).toEqual({ name: 'leaderboards', id: null });
   });
 
   it('only admins reach the ratings editor', () => {

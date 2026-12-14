@@ -1,15 +1,41 @@
 import { h } from '../lib/dom.js';
 import { avatar } from '../components/avatar.js';
-import { listUpcomingMatches } from '../lib/api.js';
-import { formatDateTime } from '../lib/labels.js';
-import { capacity, groupAttendances, modeLabel } from '../lib/matches.js';
-import { myAttendance, rsvpControls } from '../components/rsvp.js';
+import { qualityMeter } from '../components/qualityMeter.js';
+import { listRecentResults, listUpcomingMatches, finalizeMatch } from '../lib/api.js';
+import { loadEntries } from '../lib/entries.js';
+import { displayName, formatDateTime } from '../lib/labels.js';
+import { capacity, groupAttendances, modeLabel, myStatus } from '../lib/matches.js';
+import { matchPhase } from '../lib/results.js';
+import { BOARDS, buildBoards, winRate } from '../lib/stats.js';
+import { boardCard } from './leaderboards.js';
+import { rsvpControls } from '../components/rsvp.js';
 import { roleChip } from '../components/ui.js';
 
+const HOME_BOARDS = ['overall', 'scorer', 'mvp'];
+
+// Esito per chi guarda: V / P / S, oppure null se non ha giocato.
+function outcomeFor(match, userId) {
+  const team = (match.match_teams || []).find((t) => t.player_id === userId)?.team;
+  if (!team) return null;
+  const diff = team === 'A' ? match.score_a - match.score_b : match.score_b - match.score_a;
+  return diff > 0 ? 'V' : diff < 0 ? 'S' : 'P';
+}
+
 export async function homePage({ supabase, profile, refresh }) {
-  const upcoming = await listUpcomingMatches(supabase);
+  // Le partite con votazioni scadute si chiudono qui (operazione idempotente), così MVP e medie compaiono subito.
+  let recent = await listRecentResults(supabase, 5);
+  const closing = recent.filter((m) => matchPhase(m) === 'closing');
+  if (closing.length) {
+    await Promise.allSettled(closing.map((m) => finalizeMatch(supabase, m.id)));
+    recent = await listRecentResults(supabase, 5);
+  }
+  const [upcoming, entries] = await Promise.all([
+    listUpcomingMatches(supabase), loadEntries(supabase, { withImprovement: false }),
+  ]);
   const next = upcoming.find((m) => m.status === 'scheduled' && new Date(m.starts_at) > new Date());
+  const mine = entries.find((e) => e.profile.id === profile.id);
   const role = profile.app_role === 'admin' ? 'Admin' : 'Giocatore';
+  const boards = buildBoards(entries, BOARDS.filter((b) => HOME_BOARDS.includes(b.id)), 3);
 
   return h('section', { class: 'stack' },
     h('div', { class: 'card player-card' },
@@ -17,6 +43,7 @@ export async function homePage({ supabase, profile, refresh }) {
       h('div', {},
         h('p', { class: 'muted small' }, 'Benvenuto'),
         h('h1', {}, profile.full_name || 'Giocatore'),
+        profile.tagline && h('p', { class: 'tagline' }, `“${profile.tagline}”`),
         h('div', { class: 'btn-row' }, h('span', { class: 'chip' }, role), roleChip(profile.preferred_role)),
         !profile.preferred_role && h('a', { class: 'small', href: '#/profile' }, 'Completa il tuo profilo'),
       ),
@@ -26,13 +53,30 @@ export async function homePage({ supabase, profile, refresh }) {
       h('p', { class: 'muted' }, 'Nessuna partita programmata.'),
       h('a', { class: 'btn btn--primary', href: '#/matches/new' }, '+ Organizza una partita'),
     ),
+    recent.length > 0 && lastMatchCard(recent[0]),
+    mine && mine.stats.games > 0 && myStats(mine),
+    h('div', { class: 'grid grid--boards' }, boards.map((b) => boardCard(b, { me: profile.id }))),
+    h('p', {}, h('a', { href: '#/leaderboards' }, 'Tutte le classifiche →')),
+    recent.length > 0 && recentResults(recent, profile.id),
   );
+}
+
+function myStats(mine) {
+  const s = mine.stats;
+  const box = (label, value) => h('div', { class: 'stat' },
+    h('strong', { class: 'stat__value' }, String(value)), h('span', { class: 'stat__label' }, label));
+  return h('div', { class: 'card' },
+    h('h2', {}, 'Le tue statistiche'),
+    h('div', { class: 'stats-grid' },
+      box('Partite', s.games), box('Vittorie', s.wins), box('% vittorie', `${winRate(s)}%`),
+      box('Gol', s.goals), box('MVP', s.mvps), box('Overall', mine.overall ?? '–')),
+    h('a', { class: 'small', href: `#/players/${mine.profile.id}` }, 'Vedi la tua scheda completa →'));
 }
 
 function nextMatchCard({ supabase, match, profile, refresh }) {
   const groups = groupAttendances(match.attendances);
   const free = Math.max(0, capacity(match.players_per_team) - groups.confirmed.length);
-  const status = myAttendance(match, profile.id) || 'none';
+  const status = myStatus(match.attendances, profile.id) || 'none';
 
   return h('div', { class: `card card--rsvp is-${status}` },
     h('p', { class: 'muted small' }, 'Prossima partita'),
@@ -46,4 +90,31 @@ function nextMatchCard({ supabase, match, profile, refresh }) {
     rsvpControls({ supabase, match, userId: profile.id, onChange: refresh }),
     h('a', { class: 'small', href: `#/matches/${match.id}` }, 'Dettagli partita →'),
   );
+}
+
+function lastMatchCard(match) {
+  const winner = match.score_a > match.score_b ? 'A' : match.score_b > match.score_a ? 'B' : null;
+  return h('a', { class: 'card last-match', href: `#/matches/${match.id}` },
+    h('p', { class: 'muted small' }, `Ultima partita · ${formatDateTime(match.starts_at)}`),
+    h('div', { class: 'last-match__score' },
+      h('span', { class: `last-match__team ${winner === 'A' ? 'is-winner' : ''}` }, 'A'),
+      h('strong', {}, `${match.score_a} – ${match.score_b}`),
+      h('span', { class: `last-match__team ${winner === 'B' ? 'is-winner' : ''}` }, 'B')),
+    match.mvp && h('div', { class: 'last-match__mvp' }, avatar(match.mvp, 32), h('span', {}, `🏆 MVP ${displayName(match.mvp)}`)),
+    matchPhase(match) === 'voting' && h('p', { class: 'muted small' }, 'Votazioni in corso: MVP e medie alla chiusura.'),
+    matchPhase(match) === 'closing' && h('p', { class: 'muted small' }, 'Votazioni chiuse: apri la partita per vedere MVP e medie.'),
+    match.finalized_at && qualityMeter(match.match_quality));
+}
+
+function recentResults(matches, userId) {
+  return h('div', { class: 'card' },
+    h('h2', {}, 'Risultati recenti'),
+    h('ul', { class: 'history' }, matches.map((m) => {
+      const letter = outcomeFor(m, userId);
+      return h('li', { class: 'history__item' },
+        letter ? h('span', { class: `result-badge result-badge--${letter}`, title: 'Il tuo risultato' }, letter) : h('span', { class: 'result-badge result-badge--none' }, '–'),
+        h('a', { href: `#/matches/${m.id}` }, formatDateTime(m.starts_at)),
+        h('span', { class: 'history__score' }, `${m.score_a}–${m.score_b}`),
+        m.match_quality != null && h('span', { class: 'muted small' }, `Match Quality ${m.match_quality}`));
+    })));
 }

@@ -12,6 +12,14 @@ Piattaforma web per organizzare le partite di calcetto tra colleghi Agic.
 - **Step 2** – caratteristiche (1–99) e Overall per ruolo, carta giocatore, composizione squadre (equilibrate, casuali, manuale), moduli e campo grafico.
 - **Step 2.5** – nickname unico, stelle Skill / Piede debole, turni in porta automatici.
 - **Step 3** – risultato, marcatori e autogol, votazioni post-partita (48 ore), MVP votato, aggiornamento dell'Overall.
+- **Step 4** – Match Quality, statistiche del giocatore con andamento dell'Overall, classifiche (e riconoscimenti scherzosi), home con ultima partita, MVP e mini classifica.
+
+## Statistiche e classifiche
+
+- **Match Quality (1-100)**: calcolato una sola volta alla chiusura della partita. Pesi: equilibrio del risultato 20, gol 15, voti 25, fair play 10, intensità 15, divertimento 15. Le voci senza dati sufficienti (voti: almeno 3 per giocatore; feedback: almeno 3 risposte) si escludono e i pesi si ridistribuiscono.
+- **Classifiche** di sempre (le stagioni arriveranno dopo): Overall, ruoli, media voto, fair play, presenze, vittorie, capocannoniere, MVP, più migliorato. Niente assist.
+- **Riconoscimenti scherzosi**: Re dell'autogol, Il Pareggiatore, Mister Sconfitta, Il Fantasma (risposte "Non partecipo" date dal giocatore).
+- Le medie voto contano solo da partite chiuse e con almeno 3 voti per giocatore: i voti singoli restano segreti.
 
 ## Risultato e votazioni
 
@@ -133,5 +141,7 @@ select
           and table_name = 'match_teams' and column_name = 'gk_order')                as m0005,
   to_regclass('public.ratings') is not null                                           as m0006,
   exists (select 1 from information_schema.columns where table_schema = 'public'
-          and table_name = 'profiles' and column_name = 'tagline')                    as m0007;
+          and table_name = 'profiles' and column_name = 'tagline')                    as m0007,
+  exists (select 1 from information_schema.columns where table_schema = 'public'
+          and table_name = 'matches' and column_name = 'match_quality')               as m0008;
 ```

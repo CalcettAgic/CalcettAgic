@@ -1,6 +1,7 @@
 import { h } from '../lib/dom.js';
 import { MIN_RATINGS_FOR_AVERAGE, timeLeft } from '../lib/results.js';
 import { avatar } from './avatar.js';
+import { qualityMeter } from './qualityMeter.js';
 
 // Tabellone con marcatori, MVP e medie voto (solo aggregati).
 export function resultCard({ match, players, summary, phase, actions }) {
@@ -47,6 +48,7 @@ export function resultCard({ match, players, summary, phase, actions }) {
           h('strong', { class: 'mvp-banner__name' }, mvp.name),
           h('span', { class: 'muted small' }, `${stats.get(mvp.id)?.mvp_votes ?? 0} voti`))]
         : h('span', { class: 'muted' }, '🏆 Nessun MVP (nessun voto o parità perfetta)')),
+    phase === 'finalized' && qualityMeter(match.match_quality),
     phase === 'finalized' && (summary?.feedback?.intensity != null || summary?.feedback?.fun != null) && h('p', { class: 'muted' },
       [summary.feedback.intensity != null && `Intensità ${summary.feedback.intensity}/5 (${summary.feedback.intensity_count})`,
         summary.feedback.fun != null && `Divertimento ${summary.feedback.fun}/5 (${summary.feedback.fun_count})`]

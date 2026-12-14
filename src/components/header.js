@@ -6,6 +6,7 @@ const NAV_GROUPS = {
   home: ['home'],
   matches: ['matches', 'match-new', 'match', 'match-edit', 'match-teams', 'match-result', 'match-vote'],
   players: ['players', 'player', 'player-ratings'],
+  leaderboards: ['leaderboards'],
   profile: ['profile'],
   admin: ['admin'],
 };
@@ -45,6 +46,7 @@ export function renderHeader({ supabase, profile, route, params }) {
     profile?.status === 'active' && h('nav', { class: 'nav' },
       link('home', 'Home'),
       link('matches', 'Partite'),
+      link('leaderboards', 'Classifiche'),
       link('players', 'Giocatori'),
       link('profile', 'Profilo'),
       isAdmin && link('admin', 'Admin', badge),

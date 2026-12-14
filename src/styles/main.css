@@ -471,3 +471,59 @@ button.token { cursor: pointer; }
   .card { animation: none; }
   .btn { transition: none; }
 }
+
+/* ---------- Step 4: classifiche, statistiche, grafico, Match Quality ---------- */
+.grid--boards { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.board__title { font-size: 1rem; margin-bottom: 0.6rem; }
+.board__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+.board__row { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.5rem; border-radius: 8px; background: var(--surface); }
+.board__row--1 { background: linear-gradient(90deg, rgba(245, 200, 76, 0.22), var(--surface)); }
+.board__row.is-me { outline: 1px solid var(--primary); }
+.board__rank { min-width: 1.9rem; text-align: center; font-weight: 800; }
+.board__name { flex: 1; text-decoration: none; overflow-wrap: anywhere; }
+.board__name:hover { text-decoration: underline; }
+.board__value { font-variant-numeric: tabular-nums; }
+
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 0.5rem; }
+.stat { display: grid; justify-items: center; padding: 0.6rem 0.3rem; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); }
+.stat__value { font-size: 1.4rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.stat__label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; text-align: center; }
+
+.history { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.history__item { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 0.4rem 0.5rem; border-radius: 8px; background: var(--surface); }
+.history__score { font-weight: 900; font-variant-numeric: tabular-nums; }
+.result-badge { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 6px; font-weight: 900; font-size: 0.8rem; color: var(--bg); background: var(--muted); }
+.result-badge--V { background: var(--primary); }
+.result-badge--P { background: var(--gold); }
+.result-badge--S { background: var(--danger); color: #fff; }
+.result-badge--none { background: var(--surface-2); color: var(--muted); }
+.form-strip { display: flex; align-items: center; gap: 0.25rem; margin: 0 0 0.5rem; }
+
+.chart-wrap { display: grid; gap: 0.4rem; }
+.chart { width: 100%; max-width: 560px; height: auto; }
+.chart__grid { stroke: var(--border); stroke-dasharray: 3 4; }
+.chart__line { stroke: var(--primary); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.chart__dot { fill: var(--bg); stroke: var(--primary); stroke-width: 2; }
+.chart__label { fill: var(--muted); font-size: 10px; }
+.chart__summary { margin: 0; }
+.chart__summary strong { font-size: 1.6rem; }
+.chart__up { color: var(--primary); font-weight: 800; }
+.chart__down { color: var(--danger); font-weight: 800; }
+
+.quality { display: grid; gap: 0.35rem; --c: var(--primary); }
+.quality--mid { --c: var(--gold); }
+.quality--low { --c: var(--danger); }
+.quality__head { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; }
+.quality__title { font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.8rem; color: var(--muted); }
+.quality__value { font-size: 2rem; font-weight: 900; color: var(--c); line-height: 1; }
+.quality__label { font-weight: 700; color: var(--c); }
+.quality__bar { height: 10px; border-radius: 99px; background: var(--surface); overflow: hidden; }
+.quality__fill { display: block; height: 100%; background: var(--c); border-radius: 99px; }
+
+.last-match { text-decoration: none; display: grid; gap: 0.5rem; border-color: var(--gold); }
+.last-match:hover { border-color: var(--primary); }
+.last-match__score { display: flex; align-items: center; justify-content: center; gap: 1rem; }
+.last-match__score strong { font-size: 2.4rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.last-match__team { font-weight: 900; font-size: 1.2rem; color: var(--muted); }
+.last-match__team.is-winner { color: var(--primary); }
+.last-match__mvp { display: flex; align-items: center; gap: 0.5rem; justify-content: center; font-weight: 700; }
