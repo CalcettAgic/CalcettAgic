@@ -27,6 +27,8 @@ const ROW_ACTIONS = {
 
 export async function matchDetailPage({ supabase, profile, params, refresh }) {
   const [match, attributes, highlights] = await Promise.all([
+    getMatch(supabase, params.id),
+    listAttributes(supabase),
     listHighlights(supabase, { matchId: params.id }).catch(() => []),
   ]);
   if (!match) return h('p', { class: 'alert' }, 'Partita non trovata.');
