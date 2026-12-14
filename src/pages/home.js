@@ -2,8 +2,8 @@ import { h } from '../lib/dom.js';
 import { avatar } from '../components/avatar.js';
 import { listUpcomingMatches } from '../lib/api.js';
 import { formatDateTime } from '../lib/labels.js';
-import { capacity, groupAttendances, modeLabel, myStatus } from '../lib/matches.js';
-import { rsvpControls } from '../components/rsvp.js';
+import { capacity, groupAttendances, modeLabel } from '../lib/matches.js';
+import { myAttendance, rsvpControls } from '../components/rsvp.js';
 import { roleChip } from '../components/ui.js';
 
 export async function homePage({ supabase, profile, refresh }) {
@@ -32,8 +32,9 @@ export async function homePage({ supabase, profile, refresh }) {
 function nextMatchCard({ supabase, match, profile, refresh }) {
   const groups = groupAttendances(match.attendances);
   const free = Math.max(0, capacity(match.players_per_team) - groups.confirmed.length);
+  const status = myAttendance(match, profile.id) || 'none';
 
-  return h('div', { class: 'card card--accent' },
+  return h('div', { class: `card card--rsvp is-${status}` },
     h('p', { class: 'muted small' }, 'Prossima partita'),
     h('h2', {}, formatDateTime(match.starts_at)),
     h('p', {}, match.venue?.name || '', ' · ', modeLabel(match.players_per_team)),
@@ -42,7 +43,7 @@ function nextMatchCard({ supabase, match, profile, refresh }) {
       h('span', { class: 'chip' }, free ? `${free} posti liberi` : 'Completa'),
       groups.waitlist.length > 0 && h('span', { class: 'chip chip--waitlist' }, `${groups.waitlist.length} in attesa`),
     ),
-    rsvpControls({ supabase, match, status: myStatus(match.attendances, profile.id), onChange: refresh }),
+    rsvpControls({ supabase, match, userId: profile.id, onChange: refresh }),
     h('a', { class: 'small', href: `#/matches/${match.id}` }, 'Dettagli partita →'),
   );
 }

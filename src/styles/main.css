@@ -182,6 +182,72 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
 .check { display: inline-flex; align-items: center; gap: 0.4rem; }
 .check input { width: auto; }
 
+/* Stato di partecipazione: banner + selettore */
+:root { --st-confirmed: var(--primary); --st-waitlist: var(--gold); --st-maybe: #5aa9ff; --st-declined: var(--danger); --st-none: var(--accent); }
+
+.card--rsvp { border-width: 2px; }
+.card--rsvp.is-confirmed { border-color: var(--st-confirmed); box-shadow: 0 0 0 1px var(--st-confirmed), 0 10px 40px rgba(31, 209, 122, 0.25); }
+.card--rsvp.is-waitlist { border-color: var(--st-waitlist); }
+.card--rsvp.is-maybe { border-color: var(--st-maybe); }
+.card--rsvp.is-declined { border-color: var(--border); }
+.card--rsvp.is-none { border-color: var(--st-none); }
+
+.rsvp { display: grid; gap: 0.75rem; margin-top: 0.75rem; }
+.rsvp-banner {
+  --c: var(--st-none);
+  display: flex; align-items: center; gap: 0.9rem;
+  padding: 0.9rem 1rem; border-radius: 12px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 28%, transparent), color-mix(in srgb, var(--c) 6%, transparent));
+  border: 1px solid var(--c);
+  animation: pop 0.35s ease-out;
+}
+.rsvp-banner--confirmed { --c: var(--st-confirmed); }
+.rsvp-banner--waitlist { --c: var(--st-waitlist); }
+.rsvp-banner--maybe { --c: var(--st-maybe); }
+.rsvp-banner--declined { --c: var(--st-declined); }
+.rsvp-banner__icon {
+  flex-shrink: 0; width: 2.6rem; height: 2.6rem; border-radius: 50%;
+  display: grid; place-items: center; font-size: 1.3rem; font-weight: 900;
+  background: var(--c); color: var(--bg);
+}
+.rsvp-banner--confirmed .rsvp-banner__icon { animation: pulse 2s ease-out infinite; }
+.rsvp-banner__title { display: block; font-size: 1.15rem; letter-spacing: 0.06em; color: var(--c); }
+.rsvp-banner__text { color: var(--text); font-size: 0.9rem; }
+
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.3rem;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 0.3rem; }
+.seg__btn {
+  --c: var(--muted);
+  border: 1px solid transparent; background: transparent; color: var(--muted);
+  border-radius: 9px; padding: 0.6rem 0.4rem; font: inherit; font-weight: 700; cursor: pointer; line-height: 1.2;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+@media (max-width: 420px) { .seg__btn { font-size: 0.85rem; } }
+.seg__btn--yes { --c: var(--st-confirmed); }
+.seg__btn--yes.is-waitlist { --c: var(--st-waitlist); }
+.seg__btn--maybe { --c: var(--st-maybe); }
+.seg__btn--no { --c: var(--st-declined); }
+.seg__btn:hover { color: var(--c); border-color: var(--c); }
+.seg__btn:active { transform: scale(0.97); }
+.seg__btn.is-selected { background: var(--c); color: var(--bg); border-color: var(--c); cursor: default; }
+.seg__btn:disabled { opacity: 0.6; }
+
+.match-card { border-left-width: 5px; }
+.match-card.is-confirmed { border-left-color: var(--st-confirmed); }
+.match-card.is-waitlist { border-left-color: var(--st-waitlist); }
+.match-card.is-maybe { border-left-color: var(--st-maybe); }
+.match-card.is-none { border-left-color: var(--st-none); }
+
+@keyframes pop { 0% { transform: scale(0.97); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c) 60%, transparent); }
+  70% { box-shadow: 0 0 0 12px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rsvp-banner, .rsvp-banner__icon { animation: none !important; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .card { animation: none; }
   .btn { transition: none; }

@@ -7,7 +7,7 @@ export function matchCard(match, userId) {
   const status = myStatus(match.attendances, userId);
   const cancelled = match.status === 'cancelled';
 
-  return h('a', { class: `card match-card ${cancelled ? 'is-cancelled' : ''}`, href: `#/matches/${match.id}` },
+  return h('a', { class: `card match-card ${cancelled ? 'is-cancelled' : `is-${status || 'none'}`}`, href: `#/matches/${match.id}` },
     h('div', { class: 'match-card__when' }, formatDateTime(match.starts_at)),
     h('div', { class: 'match-card__where' }, match.venue?.name || 'Campo'),
     h('div', { class: 'match-card__meta' },

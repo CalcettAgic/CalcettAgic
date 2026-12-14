@@ -11,7 +11,7 @@ async function run(query) {
 }
 
 export const listUpcomingMatches = (sb) => run(sb.from('matches')
-  .select(`${MATCH_FIELDS}, attendances(player_id, status)`)
+  .select(`${MATCH_FIELDS}, attendances(player_id, status, waitlist_pos)`)
   .gte('ends_at', new Date().toISOString())
   .order('starts_at'));
 

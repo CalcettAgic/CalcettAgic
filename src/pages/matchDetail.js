@@ -1,9 +1,9 @@
 import { h } from '../lib/dom.js';
 import { cancelMatch, getMatch, organizerAction, setPlayersPerTeam } from '../lib/api.js';
 import { displayName, formatDateTime, formatTime } from '../lib/labels.js';
-import { canManage, capacity, groupAttendances, modeLabel, myStatus, upgradeSuggestion } from '../lib/matches.js';
+import { canManage, capacity, groupAttendances, modeLabel, upgradeSuggestion } from '../lib/matches.js';
 import { avatar } from '../components/avatar.js';
-import { rsvpControls } from '../components/rsvp.js';
+import { myAttendance, rsvpControls } from '../components/rsvp.js';
 import { errorBox, roleChip } from '../components/ui.js';
 
 const ROW_ACTIONS = {
@@ -56,7 +56,7 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
 
   return h('section', { class: 'stack' },
     h('a', { class: 'muted small', href: '#/matches' }, '← Partite'),
-    h('div', { class: 'card' },
+    h('div', { class: `card card--rsvp is-${match.status === 'cancelled' ? 'cancelled' : myAttendance(match, profile.id) || 'none'}` },
       h('h1', {}, formatDateTime(match.starts_at)),
       match.status === 'cancelled' && h('p', {}, h('span', { class: 'chip chip--declined' }, 'Partita annullata')),
       h('dl', { class: 'facts' },
@@ -69,7 +69,7 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
         h('dt', {}, 'Organizzatore'), h('dd', {}, displayName(match.creator)),
         match.notes && h('dt', {}, 'Note'), match.notes && h('dd', { class: 'pre' }, match.notes),
       ),
-      rsvpControls({ supabase, match, status: myStatus(match.attendances, profile.id), onChange: refresh }),
+      rsvpControls({ supabase, match, userId: profile.id, onChange: refresh }),
     ),
     manager && organizerPanel({ supabase, match, groups, act }),
     error,
