@@ -16,6 +16,18 @@ Piattaforma web per organizzare le partite di calcetto tra colleghi Agic.
 - **Step 4.5** – elenco colleghi creato in anticipo dagli admin ("Chi sei?" al primo accesso, conferma admin) e nome e cognome modificabili solo dagli admin.
 - **Step 4.6** – a fine partita contano anche i gol fatti e subiti, oltre ai voti (anche per il portiere a turno).
 - **Step 4.8** – crescita più rapida (voti più pesanti) e bonus per chi gioca.
+- **Step 5** – highlights: video di gol, giocate e parate su Google Drive, taggati ai giocatori; cartella Drive con la registrazione completa di ogni partita.
+
+## Highlights (video)
+
+I video non stanno sul sito: restano su Google Drive. Il database salva solo l'ID del file (estratto dal link incollato), mai l'URL, quindi nessun altro dominio può finire nelle pagine.
+
+- **Chi aggiunge**: solo gli admin, da `#/highlights` (Admin → 🎬 Highlights): tipo (gol, giocata, parata), titolo, link del file di Drive, partita (facoltativa) e giocatori nel clip. Si può anche modificare ed eliminare (il file su Drive non si tocca).
+- **Link accettati**: `https://drive.google.com/file/d/ID/...` e `.../open?id=ID` per i clip; `https://drive.google.com/drive/folders/ID` per la cartella di una partita.
+- **Dove si vedono**: scheda del giocatore, pagina della partita, riquadro "Ultimi highlights" in home, pagina `#/highlights` con filtro per tipo. Il video si carica solo al click, così le pagine restano leggere.
+- **Partita intera**: ogni partita può avere il link alla cartella Drive con la registrazione completa (campo nella pagina della partita, solo admin).
+- **Condivisione**: su Drive condividi i file/la cartella con "persone dell'organizzazione", così li vedono solo i colleghi con account aziendale.
+- **Privacy**: riprendere i colleghi richiede il loro consenso: aggiungete una riga all'informativa.
 
 ## Elenco colleghi e identità
 
@@ -179,5 +191,6 @@ select
   exists (select 1 from pg_proc where proname = 'finalize_match'
           and prosrc like '%goal_keeping%')                                           as m0011,
   exists (select 1 from pg_proc where proname = 'finalize_match'
-          and prosrc like '%participation%')                                          as m0012;
+          and prosrc like '%participation%')                                          as m0012,
+  to_regclass('public.highlights') is not null                                        as m0013;
 ```

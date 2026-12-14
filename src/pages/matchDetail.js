@@ -1,7 +1,8 @@
 import { h } from '../lib/dom.js';
 import {
-  cancelMatch, finalizeMatch, getMatch, getMatchSummary, listAttributes, organizerAction, setPlayersPerTeam,
+  adminSetMatchVideo, cancelMatch, finalizeMatch, getMatch, getMatchSummary, listAttributes, listHighlights, organizerAction, setPlayersPerTeam,
 } from '../lib/api.js';
+import { driveFolderUrl } from '../lib/drive.js';
 import { peekFlash } from '../lib/flash.js';
 import { displayName, formatDateTime, formatTime } from '../lib/labels.js';
 import { confirmedPlayers, savedLineup } from '../lib/lineup.js';
@@ -10,6 +11,7 @@ import { canEnterResult, isInRoster, matchPhase } from '../lib/results.js';
 import { normalizeRotation } from '../lib/rotation.js';
 import { avatar } from '../components/avatar.js';
 import { gkRotation } from '../components/gkRotation.js';
+import { highlightGrid } from '../components/highlights.js';
 import { pitch } from '../components/pitch.js';
 import { resultCard } from '../components/resultCard.js';
 import { myAttendance, rsvpControls } from '../components/rsvp.js';
@@ -24,7 +26,9 @@ const ROW_ACTIONS = {
 };
 
 export async function matchDetailPage({ supabase, profile, params, refresh }) {
-  const [match, attributes] = await Promise.all([getMatch(supabase, params.id), listAttributes(supabase)]);
+  const [match, attributes, highlights] = await Promise.all([
+    listHighlights(supabase, { matchId: params.id }).catch(() => []),
+  ]);
   if (!match) return h('p', { class: 'alert' }, 'Partita non trovata.');
 
   // Votazioni scadute ma partita non ancora chiusa: la chiusura (idempotente) la avvia chi apre la pagina.
@@ -111,6 +115,7 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
       !match.result_at && rsvpControls({ supabase, match, userId: profile.id, onChange: refresh }),
     ),
     manager && organizerPanel({ supabase, match, groups, act }),
+    videoCard({ supabase, match, highlights, isAdmin: profile.app_role === 'admin', act }),
     error,
     match.status === 'scheduled' && teamsSection({ match, attributes, manager }),
     section(`Confermati (${groups.confirmed.length}/${capacity(match.players_per_team)})`, groups.confirmed, 'Ancora nessuno.'),
@@ -118,6 +123,26 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
     section(`Forse (${groups.maybe.length})`, groups.maybe, 'Nessuno.'),
     section(`Non partecipano (${groups.declined.length})`, groups.declined, 'Nessuno.'),
   );
+}
+
+// Video della partita: cartella Drive con la registrazione completa + gli highlights collegati. Il link lo imposta solo un admin.
+function videoCard({ supabase, match, highlights, isAdmin, act }) {
+  const folder = driveFolderUrl(match.video_folder_id);
+  if (!folder && highlights.length === 0 && !isAdmin) return null;
+
+  const input = h('input', {
+    type: 'text', placeholder: 'Link della cartella Drive con la registrazione', 'aria-label': 'Link cartella Drive',
+    value: folder || '',
+  });
+  const save = h('button', { type: 'button', class: 'btn btn--sm' }, 'Salva link');
+  save.addEventListener('click', () => act(() => adminSetMatchVideo(supabase, match.id, input.value), save));
+
+  return h('div', { class: 'card' },
+    h('h2', {}, '🎬 Video'),
+    folder && h('p', {}, h('a', { class: 'btn btn--primary', href: folder, target: '_blank', rel: 'noopener noreferrer' }, 'Guarda la partita intera su Drive')),
+    highlights.length > 0 && highlightGrid(highlights),
+    !folder && highlights.length === 0 && h('p', { class: 'muted' }, 'Nessun video per questa partita.'),
+    isAdmin && h('div', { class: 'video-link' }, input, save));
 }
 
 function teamsSection({ match, attributes, manager }) {

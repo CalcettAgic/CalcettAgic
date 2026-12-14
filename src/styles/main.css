@@ -544,3 +544,30 @@ input.is-locked { opacity: 0.75; cursor: not-allowed; background: var(--surface)
 .bulk-tools { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.75rem; }
 .bulk-tools input { width: 5rem; text-align: center; }
 .bulk-ovr { min-width: 2.2rem; text-align: center; color: var(--gold); font-size: 1.1rem; }
+
+/* ---------- Highlights (video su Google Drive) ---------- */
+.highlight-grid { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.highlight { display: grid; gap: 0.5rem; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; min-width: 0; }
+.highlight__media { position: relative; aspect-ratio: 16 / 9; background: #05080f; display: grid; place-items: center; }
+.highlight__media iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.highlight__play {
+  width: 3.6rem; height: 3.6rem; border-radius: 50%; border: 2px solid var(--primary); background: rgba(31, 209, 122, 0.15);
+  color: var(--primary); font-size: 1.4rem; cursor: pointer; display: grid; place-items: center; padding-left: 0.2rem;
+}
+.highlight__play:hover { background: rgba(31, 209, 122, 0.3); }
+.highlight__info { display: grid; gap: 0.3rem; padding: 0 0.7rem 0.7rem; }
+.highlight__title { overflow-wrap: break-word; }
+.highlight__info p { margin: 0; }
+.highlight__links { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.highlight__kind { justify-self: start; }
+.chip-button { cursor: pointer; font: inherit; color: var(--muted); }
+.chip-button.is-active { color: var(--bg); background: var(--primary); border-color: var(--primary); font-weight: 800; }
+.highlight-form { display: grid; gap: 0.6rem; }
+.highlight-form h2, .highlight-form p { margin: 0; }
+.highlight-form__row { display: grid; gap: 0.5rem; grid-template-columns: 9rem 1fr; }
+@media (max-width: 560px) { .highlight-form__row { grid-template-columns: 1fr; } }
+.checks { display: grid; gap: 0.3rem 0.75rem; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); max-height: 14rem; overflow: auto; }
+.check { display: flex; align-items: center; gap: 0.4rem; }
+.check input { width: auto; }
+.video-link { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.5rem; }
+.video-link input { flex: 1; min-width: 0; }

@@ -1,7 +1,8 @@
 import { h } from '../lib/dom.js';
 import { avatar } from '../components/avatar.js';
+import { highlightGrid } from '../components/highlights.js';
 import { qualityMeter } from '../components/qualityMeter.js';
-import { listRecentResults, listUpcomingMatches, finalizeMatch } from '../lib/api.js';
+import { listHighlights, listRecentResults, listUpcomingMatches, finalizeMatch } from '../lib/api.js';
 import { loadEntries } from '../lib/entries.js';
 import { displayName, formatDateTime } from '../lib/labels.js';
 import { capacity, groupAttendances, modeLabel, myStatus } from '../lib/matches.js';
@@ -29,8 +30,9 @@ export async function homePage({ supabase, profile, refresh }) {
     await Promise.allSettled(closing.map((m) => finalizeMatch(supabase, m.id)));
     recent = await listRecentResults(supabase, 5);
   }
-  const [upcoming, entries] = await Promise.all([
+  const [upcoming, entries, highlights] = await Promise.all([
     listUpcomingMatches(supabase), loadEntries(supabase, { withImprovement: false }),
+    listHighlights(supabase, { limit: 2 }).catch(() => []),
   ]);
   const next = upcoming.find((m) => m.status === 'scheduled' && new Date(m.starts_at) > new Date());
   const mine = entries.find((e) => e.profile.id === profile.id);
@@ -54,6 +56,10 @@ export async function homePage({ supabase, profile, refresh }) {
       h('a', { class: 'btn btn--primary', href: '#/matches/new' }, '+ Organizza una partita'),
     ),
     recent.length > 0 && lastMatchCard(recent[0]),
+    highlights.length > 0 && h('div', { class: 'card' },
+      h('h2', {}, '🎬 Ultimi highlights'),
+      highlightGrid(highlights),
+      h('a', { class: 'small', href: '#/highlights' }, 'Tutti gli highlights →')),
     mine && mine.stats.games > 0 && myStats(mine),
     h('div', { class: 'grid grid--boards' }, boards.map((b) => boardCard(b, { me: profile.id }))),
     h('p', {}, h('a', { href: '#/leaderboards' }, 'Tutte le classifiche →')),

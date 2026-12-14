@@ -1,12 +1,13 @@
 import { h } from '../lib/dom.js';
 import {
-  getAttributes, getLeaderboard, getPlayer, getPlayerHistory, listAttributeHistory, listAttributes, listPlayers,
+  getAttributes, getLeaderboard, getPlayer, getPlayerHistory, listAttributeHistory, listAttributes, listPlayerHighlights, listPlayers,
 } from '../lib/api.js';
 import { peekFlash } from '../lib/flash.js';
 import { FOOT_LABELS, ROLE_LABELS, displayName } from '../lib/labels.js';
 import { hasAttributes, overall } from '../lib/ratings.js';
 import { formString, overallSeries } from '../lib/stats.js';
 import { avatar } from '../components/avatar.js';
+import { highlightGrid } from '../components/highlights.js';
 import { overallChart } from '../components/overallChart.js';
 import { overallBadge, playerCard } from '../components/playerCard.js';
 import { playerStats } from '../components/playerStats.js';
@@ -37,9 +38,10 @@ export async function playersPage({ supabase, profile }) {
 }
 
 export async function playerPage({ supabase, profile, params }) {
-  const [p, attrs, board, history, attrHistory] = await Promise.all([
+  const [p, attrs, board, history, attrHistory, highlights] = await Promise.all([
     getPlayer(supabase, params.id), getAttributes(supabase, params.id),
     getLeaderboard(supabase), getPlayerHistory(supabase, params.id), listAttributeHistory(supabase, params.id),
+    listPlayerHighlights(supabase, params.id).catch(() => []),
   ]);
   if (!p) return h('p', { class: 'alert' }, 'Giocatore non trovato.');
 
@@ -74,6 +76,12 @@ export async function playerPage({ supabase, profile, params }) {
       ),
     ),
     h('div', { class: 'card' }, h('h2', {}, 'Andamento dell\'Overall'), overallChart(series)),
+    (highlights.length > 0 || profile.app_role === 'admin') && h('div', { class: 'card' },
+      h('h2', {}, '🎬 Highlights'),
+      highlights.length
+        ? highlightGrid(highlights, { showPlayers: false })
+        : h('p', { class: 'muted' }, 'Ancora nessun highlight per questo giocatore.'),
+      profile.app_role === 'admin' && h('a', { class: 'small', href: '#/highlights' }, 'Aggiungi un highlight →')),
     stats
       ? h('div', { class: 'card' }, h('h2', {}, 'Statistiche'), playerStats(stats, history))
       : h('div', { class: 'card' }, h('h2', {}, 'Statistiche'), h('p', { class: 'muted' }, 'Non disponibili: il giocatore non è più attivo.')),

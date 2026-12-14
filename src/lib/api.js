@@ -2,7 +2,7 @@
 const PLAYER_FIELDS = 'id, full_name, nickname, tagline, avatar_url, preferred_role, secondary_roles, foot, app_role, approved_at';
 const MATCH_FIELDS = `id, starts_at, ends_at, rsvp_deadline, players_per_team, notes, status, created_by,
   formation_a, formation_b, teams_updated_at,
-  score_a, score_b, result_at, ratings_close_at, finalized_at, mvp_id, match_quality,
+  score_a, score_b, result_at, ratings_close_at, finalized_at, mvp_id, match_quality, video_folder_id,
   venue:venues(id, name, address, maps_url),
   creator:profiles!matches_created_by_fkey(id, full_name, nickname),
   mvp:profiles!matches_mvp_id_fkey(id, full_name, nickname, avatar_url)`;
@@ -157,3 +157,29 @@ export const adminSetMemberStatus = (sb, target, status, expectedClaim = null) =
   run(sb.rpc('admin_set_member_status', { target, new_status: status, p_expected_claim: expectedClaim }));
 export const adminClearClaim = (sb, target) => run(sb.rpc('admin_clear_claim', { target }));
 export const adminSetMemberName = (sb, target, fullName) => run(sb.rpc('admin_set_member_name', { target, p_full_name: fullName }));
+
+// Highlights (video su Google Drive: nel database solo l'ID del file).
+const HIGHLIGHT_FIELDS = 'id, kind, title, drive_file_id, match_id, created_at, players:highlight_players(player:profiles(id, full_name, nickname))';
+
+export const listHighlights = (sb, { matchId, kind, limit, offset = 0 } = {}) => {
+  let query = sb.from('highlights').select(HIGHLIGHT_FIELDS).order('created_at', { ascending: false }).order('id');
+  if (matchId) query = query.eq('match_id', matchId);
+  if (kind) query = query.eq('kind', kind);
+  if (limit) query = query.range(offset, offset + limit - 1);
+  return run(query);
+};
+
+// Join lato server: niente liste di ID nell'URL, e la richiesta resta piccola anche con molti clip.
+export const listPlayerHighlights = (sb, playerId, limit = 50) => run(sb.from('highlights')
+  .select(`${HIGHLIGHT_FIELDS}, mine:highlight_players!inner(player_id)`)
+  .eq('mine.player_id', playerId)
+  .order('created_at', { ascending: false })
+  .limit(limit));
+
+const highlightArgs = ({ kind, title, url, matchId, playerIds }) => ({
+  p_kind: kind, p_title: title, p_url: url, p_match_id: matchId || null, p_player_ids: playerIds || [],
+});
+export const adminAddHighlight = (sb, values) => run(sb.rpc('admin_add_highlight', highlightArgs(values)));
+export const adminUpdateHighlight = (sb, id, values) => run(sb.rpc('admin_update_highlight', { p_id: id, ...highlightArgs(values) }));
+export const adminDeleteHighlight = (sb, id) => run(sb.rpc('admin_delete_highlight', { p_id: id }));
+export const adminSetMatchVideo = (sb, matchId, url) => run(sb.rpc('admin_set_match_video', { p_match_id: matchId, p_url: url || '' }));
