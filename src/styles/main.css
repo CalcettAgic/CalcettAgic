@@ -573,10 +573,10 @@ input.is-locked { opacity: 0.75; cursor: not-allowed; background: var(--surface)
 .video-link input { flex: 1; min-width: 0; }
 
 /* ---------- Campioncini ---------- */
-/* Il volto: la zona dell'immagine (circa x 19-81%, y 6-53%) ingrandita per riempire il cerchio. Su un contenitore quadrato di lato S
-   l'immagine è larga 160% S, spostata di -30,4% S a sinistra e -12,8% S in alto. */
+/* Il volto con un po' di margine: l'immagine è larga 130% del cerchio (S), spostata di -15% S a sinistra e -2% S in alto.
+   Così la testa (circa y 6-50% dell'immagine) occupa da circa 10% a 85% S: resta aria sopra la testa e ai lati. */
 .avatar--champion { position: relative; display: inline-block; overflow: hidden; background: #12306d; }
-.avatar--champion img { position: absolute; width: 160%; max-width: none; height: auto; left: -30.4%; top: -12.8%; }
+.avatar--champion img { position: absolute; width: 130%; max-width: none; height: auto; left: -15%; top: -2%; }
 .champion {
   position: relative; isolation: isolate; width: 100%; max-width: 320px; aspect-ratio: 3 / 4; overflow: hidden;
   border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
