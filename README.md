@@ -14,6 +14,7 @@ Piattaforma web per organizzare le partite di calcetto tra colleghi Agic.
 - **Step 3** – risultato, marcatori e autogol, votazioni post-partita (48 ore), MVP votato, aggiornamento dell'Overall.
 - **Step 4** – Match Quality, statistiche del giocatore con andamento dell'Overall, classifiche (e riconoscimenti scherzosi), home con ultima partita, MVP e mini classifica.
 - **Step 4.5** – elenco colleghi creato in anticipo dagli admin ("Chi sei?" al primo accesso, conferma admin) e nome e cognome modificabili solo dagli admin.
+- **Step 4.6** – a fine partita contano anche i gol fatti e subiti, oltre ai voti.
 
 ## Elenco colleghi e identità
 
@@ -37,6 +38,12 @@ Piattaforma web per organizzare le partite di calcetto tra colleghi Agic.
 - Per 48 ore chi ha giocato vota tutti gli altri: voto generale 1–10 obbligatorio; tecnica, tattica, impegno, fair play e prestazione facoltativi (se vuoti valgono come il voto generale). MVP e "com'è stata la partita" facoltativi.
 - Privacy: i voti singoli non li vede nessuno, nemmeno gli admin. Durante la votazione si vede solo quanti hanno votato; alla chiusura medie (con almeno 3 voti) e MVP.
 - Alla chiusura l'Overall si aggiorna: servono almeno 3 voti, la media è "prudente" (pochi voti restano vicini a 6), massimo ±2 punti per caratteristica. Tecnica → tiro, passaggio, dribbling; tattica → visione, difesa.
+- Oltre ai voti contano un po' anche i gol, in base alla posizione in campo (slot del modulo, non il ruolo preferito) e scalati come i voti (meno peso a chi ha già molte partite):
+  - **Tiro**: gol sopra al previsto (attaccante 0,8, centrocampista 0,4, difensore 0,15), solo in positivo, massimo +1; il dribbling segue al 30%.
+  - **Difesa**: gol subiti dalla squadra rispetto alla media della partita (difensore peso 1, centrocampista 0,4, attaccante 0,1), +0,3 con porta inviolata; ogni autogol −0,3.
+  - Il portiere di partenza (porta a turno) non prende bonus di tiro e difesa. Velocità, fisico e resistenza restano agli admin.
+  - Gol e marcatori li inserisce una sola persona, quindi contano solo se almeno 3 giocatori hanno votato la partita; il risultato non si corregge più dopo la scadenza delle votazioni.
+  - Vale per le partite chiuse dopo la migrazione 0010; le precedenti non si ricalcolano.
 
 ## Overall e squadre
 
@@ -154,5 +161,6 @@ select
           and table_name = 'profiles' and column_name = 'tagline')                    as m0007,
   exists (select 1 from information_schema.columns where table_schema = 'public'
           and table_name = 'matches' and column_name = 'match_quality')               as m0008,
-  to_regclass('public.roster_entries') is not null                                    as m0009;
+  to_regclass('public.roster_entries') is not null                                    as m0009,
+  exists (select 1 from pg_proc where proname = 'slot_sector')                        as m0010;
 ```
