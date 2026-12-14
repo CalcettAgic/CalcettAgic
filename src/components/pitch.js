@@ -1,0 +1,42 @@
+import { h } from '../lib/dom.js';
+import { formationSlots } from '../lib/formations.js';
+import { initials } from '../lib/access.js';
+
+const SECTOR_LABEL = { GK: 'POR', DEF: 'DIF', MID: 'CEN', FWD: 'ATT' };
+
+function token(player, slot, side, { selectedId, locks = {}, onSelect }) {
+  const selected = selectedId === player.id;
+  // Margine dal bordo: la pedina (con nome e valore) non deve uscire dal campo.
+  const fromGoal = 7 + slot.y * 0.4;
+  const top = side === 'A' ? 100 - fromGoal : fromGoal;
+  const attrs = {
+    class: `token token--${side} ${selected ? 'is-selected' : ''} ${player.rated ? '' : 'is-unrated'}`,
+    style: `left:${slot.x}%;top:${top}%`,
+    title: `${player.name} – ${SECTOR_LABEL[slot.sector]}`,
+  };
+  const content = [
+    h('span', { class: 'token__dot' }, initials(player.name)),
+    h('span', { class: 'token__name' }, player.shortName, locks[player.id] ? ' 📌' : ''),
+    h('span', { class: 'token__meta' }, `${SECTOR_LABEL[slot.sector]} ${Math.round(slot.sector === 'GK' ? player.gk : player.overall)}`),
+  ];
+  return onSelect
+    ? h('button', { ...attrs, type: 'button', 'aria-pressed': String(selected), onClick: () => onSelect(player.id) }, content)
+    : h('div', attrs, content);
+}
+
+// Campo verticale: squadra B nella metà alta, squadra A nella metà bassa.
+// Con squadre numerose (8+) il campo si allunga e le pedine si rimpiccioliscono per non sovrapporsi.
+export function pitch({ a, b, formationA, formationB, selectedId, locks, onSelect }) {
+  const slotsA = formationSlots(formationA);
+  const slotsB = formationSlots(formationB);
+  const dense = Math.max(a.length, b.length) >= 8;
+  return h('div', { class: `pitch ${dense ? 'pitch--dense' : ''}`, role: 'group', 'aria-label': 'Campo con le formazioni' },
+    h('div', { class: 'pitch__lines', 'aria-hidden': 'true' },
+      h('span', { class: 'pitch__half' }), h('span', { class: 'pitch__circle' }),
+      h('span', { class: 'pitch__box pitch__box--top' }), h('span', { class: 'pitch__box pitch__box--bottom' })),
+    h('span', { class: 'pitch__label pitch__label--top' }, `Squadra B · ${formationB}`),
+    h('span', { class: 'pitch__label pitch__label--bottom' }, `Squadra A · ${formationA}`),
+    b.map((p, i) => token(p, slotsB[i], 'B', { selectedId, locks, onSelect })),
+    a.map((p, i) => token(p, slotsA[i], 'A', { selectedId, locks, onSelect })),
+  );
+}

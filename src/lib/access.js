@@ -6,8 +6,10 @@ const ROUTES = [
   [/^matches\/new$/, 'match-new'],
   [new RegExp(`^matches/${UUID}$`), 'match'],
   [new RegExp(`^matches/${UUID}/edit$`), 'match-edit'],
+  [new RegExp(`^matches/${UUID}/teams$`), 'match-teams'],
   [/^players$/, 'players'],
   [new RegExp(`^players/${UUID}$`), 'player'],
+  [new RegExp(`^players/${UUID}/ratings$`), 'player-ratings'],
   [/^profile$/, 'profile'],
   [/^admin$/, 'admin'],
 ];
@@ -27,6 +29,7 @@ export function resolveView({ session, profile, route }) {
   if (!profile || profile.status === 'pending') return 'pending';
   if (profile.status !== 'active') return 'blocked';
   if (route.name === 'admin' && profile.app_role !== 'admin') return 'home';
+  if (route.name === 'player-ratings' && profile.app_role !== 'admin') return 'player';
   return route.name;
 }
 

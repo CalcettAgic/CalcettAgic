@@ -1,0 +1,36 @@
+import { h } from '../lib/dom.js';
+import { GK_ATTRIBUTES, OUTFIELD_ATTRIBUTES, hasAttributes, overall, overallTier } from '../lib/ratings.js';
+import { ROLE_SHORT } from '../lib/labels.js';
+import { avatar } from './avatar.js';
+
+export function overallBadge(attrs, role, size = 'sm') {
+  const value = hasAttributes(attrs) ? overall(attrs, role) : null;
+  return h('span', { class: `ovr ovr--${size} ovr--${overallTier(value)}`, title: value == null ? 'Non ancora valutato' : 'Overall' },
+    value == null ? '–' : String(value));
+}
+
+const statRow = ([key, , short], attrs) =>
+  h('div', { class: 'fut__stat' },
+    h('span', { class: 'fut__stat-value' }, String(Math.round(Number(attrs[key])))),
+    h('span', { class: 'fut__stat-label' }, short));
+
+// Carta giocatore in stile EA FC (design originale).
+export function playerCard(player, attrs) {
+  const rated = hasAttributes(attrs);
+  const value = rated ? overall(attrs, player.preferred_role) : null;
+  return h('div', { class: `fut fut--${overallTier(value)}` },
+    h('div', { class: 'fut__top' },
+      h('div', { class: 'fut__ovr' },
+        h('span', { class: 'fut__ovr-value' }, value == null ? '–' : String(value)),
+        h('span', { class: 'fut__ovr-role' }, ROLE_SHORT[player.preferred_role] || 'CEN')),
+      avatar(player, 84)),
+    h('div', { class: 'fut__name' }, player.nickname || player.full_name),
+    rated
+      ? [
+        h('div', { class: 'fut__stats' }, OUTFIELD_ATTRIBUTES.map((a) => statRow(a, attrs))),
+        h('div', { class: 'fut__gk' }, h('span', { class: 'fut__gk-title' }, 'Porta'),
+          h('div', { class: 'fut__stats fut__stats--gk' }, GK_ATTRIBUTES.map((a) => statRow(a, attrs)))),
+      ]
+      : h('p', { class: 'fut__empty' }, 'Non ancora valutato'),
+  );
+}

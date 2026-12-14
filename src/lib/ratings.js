@@ -1,0 +1,56 @@
+// Caratteristiche e calcolo Overall (stile EA FC). Valori 1-99.
+export const OUTFIELD_ATTRIBUTES = [
+  ['pace', 'Velocità', 'VEL'],
+  ['shooting', 'Tiro', 'TIR'],
+  ['passing', 'Passaggio', 'PAS'],
+  ['dribbling', 'Dribbling', 'DRI'],
+  ['defending', 'Difesa', 'DIF'],
+  ['physical', 'Fisico', 'FIS'],
+  ['stamina', 'Resistenza', 'RES'],
+  ['vision', 'Visione di gioco', 'VIS'],
+];
+
+export const GK_ATTRIBUTES = [
+  ['gk_reflexes', 'Riflessi', 'RIF'],
+  ['gk_positioning', 'Posizionamento', 'POS'],
+  ['gk_handling', 'Presa', 'PRE'],
+  ['gk_diving', 'Tuffo', 'TUF'],
+  ['gk_kicking', 'Rinvio', 'RIN'],
+];
+
+export const ALL_ATTRIBUTES = [...OUTFIELD_ATTRIBUTES, ...GK_ATTRIBUTES];
+
+// Pesi per ruolo (somma = 1).
+export const ROLE_WEIGHTS = {
+  FWD: { shooting: 0.25, dribbling: 0.2, pace: 0.15, passing: 0.1, vision: 0.1, physical: 0.1, stamina: 0.05, defending: 0.05 },
+  MID: { passing: 0.25, vision: 0.2, dribbling: 0.15, stamina: 0.15, shooting: 0.1, defending: 0.05, pace: 0.05, physical: 0.05 },
+  DEF: { defending: 0.35, physical: 0.2, pace: 0.15, stamina: 0.1, passing: 0.1, vision: 0.05, dribbling: 0.05 },
+  GK: { gk_reflexes: 0.25, gk_positioning: 0.2, gk_handling: 0.2, gk_diving: 0.2, gk_kicking: 0.15 },
+};
+
+// Valore usato nel bilanciamento per chi non è ancora stato valutato.
+export const DEFAULT_RATING = 50;
+
+export function hasAttributes(attrs) {
+  return Boolean(attrs) && ALL_ATTRIBUTES.every(([key]) => Number.isFinite(Number(attrs[key])));
+}
+
+// Valutazione (non arrotondata) di un giocatore in un ruolo.
+export function roleRating(attrs, role) {
+  if (!hasAttributes(attrs)) return null;
+  const weights = ROLE_WEIGHTS[role] || ROLE_WEIGHTS.MID;
+  return Object.entries(weights).reduce((sum, [key, w]) => sum + Number(attrs[key]) * w, 0);
+}
+
+// Overall mostrato: ruolo preferito (centrocampo se non indicato), arrotondato.
+export function overall(attrs, preferredRole) {
+  const value = roleRating(attrs, preferredRole || 'MID');
+  return value == null ? null : Math.round(value);
+}
+
+export function overallTier(value) {
+  if (value == null) return 'none';
+  if (value >= 80) return 'gold';
+  if (value >= 65) return 'silver';
+  return 'bronze';
+}

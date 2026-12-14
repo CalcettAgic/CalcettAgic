@@ -1,0 +1,79 @@
+import { h } from '../lib/dom.js';
+import { adminSetAttributes, getAttributes, getPlayer } from '../lib/api.js';
+import { setFlash } from '../lib/flash.js';
+import { ROLE_LABELS } from '../lib/labels.js';
+import { GK_ATTRIBUTES, OUTFIELD_ATTRIBUTES, overall } from '../lib/ratings.js';
+import { errorBox } from '../components/ui.js';
+
+const START_VALUE = 50;
+
+export async function ratingsPage({ supabase, profile, params }) {
+  if (profile.app_role !== 'admin') return h('p', { class: 'alert' }, 'Solo gli admin possono modificare le valutazioni.');
+  const [player, current] = await Promise.all([getPlayer(supabase, params.id), getAttributes(supabase, params.id)]);
+  if (!player) return h('p', { class: 'alert' }, 'Giocatore non trovato.');
+
+  const values = {};
+  const touched = new Set();
+  const preview = h('div', { class: 'ovr-preview' });
+  // I valori salvati possono avere decimali: quelli non toccati si reinviano identici.
+  const valueOf = (key) => (touched.has(key) || !current ? Number(values[key].value) : Number(current[key]));
+
+  function updatePreview() {
+    const attrs = Object.fromEntries(Object.keys(values).map((k) => [k, valueOf(k)]));
+    preview.replaceChildren(...Object.entries(ROLE_LABELS).map(([role, label]) =>
+      h('div', { class: `ovr-preview__item ${role === (player.preferred_role || 'MID') ? 'is-main' : ''}` },
+        h('strong', {}, String(overall(attrs, role))), h('span', {}, label))));
+  }
+
+  const slider = ([key, label]) => {
+    const start = current ? Math.round(Number(current[key])) : START_VALUE;
+    const output = h('output', { class: 'slider__value' }, String(start));
+    const input = h('input', { type: 'range', min: 1, max: 99, step: 1, value: start, 'aria-label': label });
+    input.addEventListener('input', () => {
+      touched.add(key);
+      output.textContent = input.value;
+      updatePreview();
+    });
+    values[key] = input;
+    return h('label', { class: 'slider' }, h('span', { class: 'slider__label' }, label), input, output);
+  };
+
+  const outfield = OUTFIELD_ATTRIBUTES.map(slider);
+  const gk = GK_ATTRIBUTES.map(slider);
+  updatePreview();
+
+  const error = errorBox();
+  const submit = h('button', { class: 'btn btn--primary', type: 'submit' }, 'Salva valutazioni');
+
+  async function onSubmit(event) {
+    event.preventDefault();
+    submit.disabled = true;
+    error.show('');
+    try {
+      await adminSetAttributes(supabase, player.id,
+        Object.fromEntries(Object.keys(values).map((k) => [k, valueOf(k)])));
+    } catch (err) {
+      error.show(err.message);
+      submit.disabled = false;
+      return;
+    }
+    setFlash('Valutazioni salvate.');
+    window.location.hash = `#/players/${player.id}`;
+  }
+
+  return h('section', { class: 'stack' },
+    h('a', { class: 'muted small', href: `#/players/${player.id}` }, `← ${player.full_name}`),
+    h('h1', {}, `Valutazioni di ${player.full_name}`),
+    !current && h('p', { class: 'notice' }, 'Giocatore non ancora valutato: i valori partono da 50.'),
+    h('form', { class: 'card form form--wide', onSubmit },
+      h('h2', {}, 'Overall per ruolo'),
+      preview,
+      h('h2', {}, 'Caratteristiche'),
+      h('div', { class: 'sliders' }, outfield),
+      h('h2', {}, 'Porta (a turno)'),
+      h('div', { class: 'sliders' }, gk),
+      error,
+      h('div', { class: 'btn-row' }, submit, h('a', { class: 'btn btn--ghost', href: `#/players/${player.id}` }, 'Annulla')),
+    ),
+  );
+}

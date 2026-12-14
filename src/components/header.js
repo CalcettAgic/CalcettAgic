@@ -4,8 +4,8 @@ import { brand } from './brand.js';
 
 const NAV_GROUPS = {
   home: ['home'],
-  matches: ['matches', 'match-new', 'match', 'match-edit'],
-  players: ['players', 'player'],
+  matches: ['matches', 'match-new', 'match', 'match-edit', 'match-teams'],
+  players: ['players', 'player', 'player-ratings'],
   profile: ['profile'],
   admin: ['admin'],
 };

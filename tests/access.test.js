@@ -41,6 +41,14 @@ describe('parseRoute', () => {
     expect(parseRoute(`#/matches/${id}`)).toEqual({ name: 'match', id });
     expect(parseRoute(`#/matches/${id}/edit`)).toEqual({ name: 'match-edit', id });
     expect(parseRoute(`#/players/${id}/`)).toEqual({ name: 'player', id });
+    expect(parseRoute(`#/players/${id}/ratings`)).toEqual({ name: 'player-ratings', id });
+    expect(parseRoute(`#/matches/${id}/teams`)).toEqual({ name: 'match-teams', id });
+  });
+
+  it('only admins reach the ratings editor', () => {
+    const r = { name: 'player-ratings', id };
+    expect(resolveView({ session, profile: active, route: r })).toBe('player');
+    expect(resolveView({ session, profile: { status: 'active', app_role: 'admin' }, route: r })).toBe('player-ratings');
   });
 });
 

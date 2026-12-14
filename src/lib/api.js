@@ -1,6 +1,7 @@
 // Accesso ai dati Supabase. Le scritture passano solo da RPC.
 const PLAYER_FIELDS = 'id, full_name, nickname, avatar_url, preferred_role, secondary_roles, foot, app_role, approved_at';
 const MATCH_FIELDS = `id, starts_at, ends_at, rsvp_deadline, players_per_team, notes, status, created_by,
+  formation_a, formation_b, teams_updated_at,
   venue:venues(id, name, address, maps_url),
   creator:profiles!matches_created_by_fkey(id, full_name, nickname)`;
 
@@ -22,9 +23,27 @@ export const listPastMatches = (sb) => run(sb.from('matches')
   .limit(20));
 
 export const getMatch = (sb, id) => run(sb.from('matches')
-  .select(`${MATCH_FIELDS}, attendances(player_id, status, waitlist_pos, player:profiles(${PLAYER_FIELDS}))`)
+  .select(`${MATCH_FIELDS}, attendances(player_id, status, waitlist_pos, player:profiles(${PLAYER_FIELDS})),
+    match_teams(player_id, team, slot)`)
   .eq('id', id)
   .maybeSingle());
+
+// Caratteristiche di tutti i giocatori, come mappa playerId -> attributi.
+export async function listAttributes(sb) {
+  const rows = await run(sb.from('player_attributes').select('*'));
+  return Object.fromEntries(rows.map((r) => [r.player_id, r]));
+}
+
+export const getAttributes = (sb, playerId) =>
+  run(sb.from('player_attributes').select('*').eq('player_id', playerId).maybeSingle());
+
+export const adminSetAttributes = (sb, playerId, attributes) =>
+  run(sb.rpc('admin_set_attributes', { p_player_id: playerId, p_attributes: attributes }));
+
+export const saveTeams = (sb, matchId, { formationA, formationB, assignments }) =>
+  run(sb.rpc('save_teams', {
+    p_match_id: matchId, p_formation_a: formationA, p_formation_b: formationB, p_assignments: assignments,
+  }));
 
 export const listVenues = (sb) => run(sb.from('venues').select('id, name, address, maps_url').order('name'));
 

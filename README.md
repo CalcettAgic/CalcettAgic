@@ -9,6 +9,16 @@ Piattaforma web per organizzare le partite di calcetto tra colleghi Agic.
 
 - **Step 0** – accesso con Google, approvazione dei membri da parte degli admin, deploy.
 - **Step 1** – profilo giocatore (ruoli, piede), anagrafica campi, partite, presenze, lista d'attesa manuale, cambio modalità.
+- **Step 2** – caratteristiche (1–99) e Overall per ruolo, carta giocatore, composizione squadre (equilibrate, casuali, manuale), moduli e campo grafico.
+
+## Overall e squadre
+
+- Caratteristiche: velocità, tiro, passaggio, dribbling, difesa, fisico, resistenza, visione + 5 da portiere. Le imposta un admin.
+- Overall = media pesata per ruolo preferito (pesi in [`src/lib/ratings.js`](src/lib/ratings.js)).
+- Portiere a turno: lo slot "porta" del modulo è coperto a turno; "Porta (a turno)" è la media della squadra nelle doti da portiere.
+- Attacco, centrocampo e difesa = media della squadra nelle rispettive doti (nel calcetto tutti attaccano e difendono).
+- Squadre equilibrate: ricerca esaustiva della divisione migliore fino a 16 giocatori, ricerca locale oltre. I giocatori "bloccati" restano nella loro squadra.
+- Chi esce dai confermati viene tolto automaticamente dalle squadre salvate.
 
 ## Regole partite
 

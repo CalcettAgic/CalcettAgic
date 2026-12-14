@@ -1,9 +1,13 @@
 import { h } from '../lib/dom.js';
-import { cancelMatch, getMatch, organizerAction, setPlayersPerTeam } from '../lib/api.js';
+import { cancelMatch, getMatch, listAttributes, organizerAction, setPlayersPerTeam } from '../lib/api.js';
+import { peekFlash } from '../lib/flash.js';
 import { displayName, formatDateTime, formatTime } from '../lib/labels.js';
+import { confirmedPlayers, savedLineup } from '../lib/lineup.js';
 import { canManage, capacity, groupAttendances, modeLabel, upgradeSuggestion } from '../lib/matches.js';
 import { avatar } from '../components/avatar.js';
+import { pitch } from '../components/pitch.js';
 import { myAttendance, rsvpControls } from '../components/rsvp.js';
+import { teamComparison } from '../components/teamComparison.js';
 import { errorBox, roleChip } from '../components/ui.js';
 
 const ROW_ACTIONS = {
@@ -14,12 +18,13 @@ const ROW_ACTIONS = {
 };
 
 export async function matchDetailPage({ supabase, profile, params, refresh }) {
-  const match = await getMatch(supabase, params.id);
+  const [match, attributes] = await Promise.all([getMatch(supabase, params.id), listAttributes(supabase)]);
   if (!match) return h('p', { class: 'alert' }, 'Partita non trovata.');
 
   const groups = groupAttendances(match.attendances);
   const manager = canManage(match, profile);
   const error = errorBox();
+  const flash = peekFlash();
 
   async function act(fn, button) {
     button.disabled = true;
@@ -56,6 +61,7 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
 
   return h('section', { class: 'stack' },
     h('a', { class: 'muted small', href: '#/matches' }, '← Partite'),
+    flash && h('p', { class: 'notice', role: 'status' }, flash),
     h('div', { class: `card card--rsvp is-${match.status === 'cancelled' ? 'cancelled' : myAttendance(match, profile.id) || 'none'}` },
       h('h1', {}, formatDateTime(match.starts_at)),
       match.status === 'cancelled' && h('p', {}, h('span', { class: 'chip chip--declined' }, 'Partita annullata')),
@@ -73,10 +79,35 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
     ),
     manager && organizerPanel({ supabase, match, groups, act }),
     error,
+    match.status === 'scheduled' && teamsSection({ match, attributes, manager }),
     section(`Confermati (${groups.confirmed.length}/${capacity(match.players_per_team)})`, groups.confirmed, 'Ancora nessuno.'),
     section(`Lista d'attesa (${groups.waitlist.length})`, groups.waitlist, 'Nessuno in attesa.'),
     section(`Forse (${groups.maybe.length})`, groups.maybe, 'Nessuno.'),
     section(`Non partecipano (${groups.declined.length})`, groups.declined, 'Nessuno.'),
+  );
+}
+
+function teamsSection({ match, attributes, manager }) {
+  const players = confirmedPlayers(match, attributes);
+  const lineup = savedLineup(match, players);
+  const stale = !lineup && (match.match_teams || []).length > 0;
+  const compose = manager && players.length >= 4
+    && h('a', { class: 'btn btn--primary', href: `#/matches/${match.id}/teams` }, lineup ? 'Modifica squadre' : 'Componi squadre');
+
+  if (!lineup) {
+    return h('div', { class: 'card' },
+      h('h2', {}, 'Squadre'),
+      h('p', { class: 'muted' }, stale
+        ? 'I confermati sono cambiati: le squadre vanno ricomposte.'
+        : players.length >= 4 ? 'Squadre non ancora composte.' : 'Servono almeno 4 confermati per comporre le squadre.'),
+      compose);
+  }
+
+  return h('div', { class: 'card' },
+    h('div', { class: 'page-head' }, h('h2', {}, 'Squadre'), compose),
+    h('div', { class: 'teams-layout' },
+      pitch({ a: lineup.a, b: lineup.b, formationA: lineup.formationA, formationB: lineup.formationB }),
+      teamComparison(lineup.a, lineup.b)),
   );
 }
 
