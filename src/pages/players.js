@@ -72,6 +72,7 @@ export async function playerPage({ supabase, profile, params }) {
         ),
         h('div', { class: 'btn-row' },
           isMe && h('a', { class: 'btn', href: '#/profile' }, 'Modifica il mio profilo'),
+          profile.app_role === 'admin' && !isMe && h('a', { class: 'btn', href: `#/players/${p.id}/edit` }, 'Modifica profilo'),
           profile.app_role === 'admin' && h('a', { class: 'btn btn--primary', href: `#/players/${p.id}/ratings` }, 'Modifica valutazioni')),
       ),
     ),

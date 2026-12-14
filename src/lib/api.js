@@ -111,6 +111,17 @@ export const updateMyProfile = (sb, p) => run(sb.rpc('update_my_profile', {
 
 export const setMyTagline = (sb, tagline) => run(sb.rpc('set_my_tagline', { p_tagline: tagline }));
 
+// Solo admin: modifica tutti i campi del profilo di un giocatore (anche il proprio), nome compreso.
+export const adminUpdateProfile = (sb, target, p) => run(sb.rpc('admin_update_profile', {
+  p_target: target,
+  p_full_name: p.fullName,
+  p_nickname: p.nickname,
+  p_tagline: p.tagline,
+  p_preferred_role: p.preferredRole || null,
+  p_secondary_roles: p.secondaryRoles,
+  p_foot: p.foot || null,
+}));
+
 // ---- Step 4: statistiche e classifiche
 export const getLeaderboard = (sb) => run(sb.rpc('get_leaderboard'));
 export const getPlayerHistory = (sb, playerId) => run(sb.rpc('get_player_history', { p_player_id: playerId }));

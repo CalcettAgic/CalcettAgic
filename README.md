@@ -35,7 +35,8 @@ I video non stanno sul sito: restano su Google Drive. Il database salva solo l'I
 - Al primo accesso chi è in attesa sceglie il proprio nome tra quelli liberi; l'admin vede "Dice di essere: X" e approva. L'approvazione copia nome, ruolo e piede sul profilo e l'account resta legato per sempre a quella persona.
 - Se l'admin ha davanti una richiesta vecchia (l'utente nel frattempo ha cambiato scelta) l'approvazione viene rifiutata e va ricaricata la pagina.
 - Scelta sbagliata: "Scollega" riporta il profilo in attesa (nome Google ripristinato, iscrizioni future liberate) e può scegliere di nuovo.
-- Nome e cognome li cambiano solo gli admin ("Nome" nella lista membri); tutto il resto lo modifica ognuno dal proprio profilo.
+- Nome e cognome li cambiano solo gli admin ("Nome" nella lista membri, oppure "Modifica profilo" nella scheda del giocatore); tutto il resto lo modifica ognuno dal proprio profilo.
+- **Modifica profilo da admin**: dalla scheda di un giocatore, "Modifica profilo" (`#/players/ID/edit`) permette a un admin di cambiare nome, nickname, frase, ruoli e piede di chiunque, con le stesse regole del profilo normale (nickname unico, frase 2-40 caratteri). Un admin modifica il proprio profilo con la stessa funzione.
 - **Valutazione base** (Admin → ⭐): un solo numero per giocatore non ancora valutato (tutte le caratteristiche uguali, stelle a 3, quindi Overall uguale in ogni ruolo). Si compilano tutti i vuoti con un valore e si salva in blocco; poi si affina dal "Dettaglio".
 
 ## Statistiche e classifiche
@@ -192,5 +193,6 @@ select
           and prosrc like '%goal_keeping%')                                           as m0011,
   exists (select 1 from pg_proc where proname = 'finalize_match'
           and prosrc like '%participation%')                                          as m0012,
-  to_regclass('public.highlights') is not null                                        as m0013;
+  to_regclass('public.highlights') is not null                                        as m0013,
+  exists (select 1 from pg_proc where proname = 'admin_update_profile')               as m0014;
 ```

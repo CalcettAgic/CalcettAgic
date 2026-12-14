@@ -14,6 +14,7 @@ const ROUTES = [
   [/^highlights$/, 'highlights'],
   [new RegExp(`^players/${UUID}$`), 'player'],
   [new RegExp(`^players/${UUID}/ratings$`), 'player-ratings'],
+  [new RegExp(`^players/${UUID}/edit$`), 'player-edit'],
   [/^profile$/, 'profile'],
   [/^admin$/, 'admin'],
   [/^admin\/ratings$/, 'admin-ratings'],
@@ -36,6 +37,7 @@ export function resolveView({ session, profile, route }) {
   if (route.name === 'admin' && profile.app_role !== 'admin') return 'home';
   if (route.name === 'admin-ratings' && profile.app_role !== 'admin') return 'home';
   if (route.name === 'player-ratings' && profile.app_role !== 'admin') return 'player';
+  if (route.name === 'player-edit' && profile.app_role !== 'admin') return 'player';
   return route.name;
 }
 
