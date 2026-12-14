@@ -15,6 +15,7 @@ Piattaforma web per organizzare le partite di calcetto tra colleghi Agic.
 - **Step 4** – Match Quality, statistiche del giocatore con andamento dell'Overall, classifiche (e riconoscimenti scherzosi), home con ultima partita, MVP e mini classifica.
 - **Step 4.5** – elenco colleghi creato in anticipo dagli admin ("Chi sei?" al primo accesso, conferma admin) e nome e cognome modificabili solo dagli admin.
 - **Step 4.6** – a fine partita contano anche i gol fatti e subiti, oltre ai voti (anche per il portiere a turno).
+- **Step 4.8** – crescita più rapida (voti più pesanti) e bonus per chi gioca.
 
 ## Elenco colleghi e identità
 
@@ -37,15 +38,16 @@ Piattaforma web per organizzare le partite di calcetto tra colleghi Agic.
 - Il risultato lo inseriscono organizzatore e admin, a partita iniziata e con le squadre salvate. Da quel momento squadre e presenze sono bloccate.
 - Per 48 ore chi ha giocato vota tutti gli altri: voto generale 1–10 obbligatorio; tecnica, tattica, impegno, fair play e prestazione facoltativi (se vuoti valgono come il voto generale). MVP e "com'è stata la partita" facoltativi.
 - Privacy: i voti singoli non li vede nessuno, nemmeno gli admin. Durante la votazione si vede solo quanti hanno votato; alla chiusura medie (con almeno 3 voti) e MVP.
-- Alla chiusura l'Overall si aggiorna: servono almeno 3 voti, la media è "prudente" (pochi voti restano vicini a 6), massimo ±2 punti per caratteristica. Tecnica → tiro, passaggio, dribbling; tattica → visione, difesa.
-- Oltre ai voti contano sempre un po' anche i gol, a metà peso: i voti restano il motore principale (fino a ±2 a partita contro circa +0,5 di tiro e +0,4 di difesa). Conta la posizione in campo (slot del modulo, non il ruolo preferito) e tutto è scalato come i voti (meno peso a chi ha già molte partite):
+- Alla chiusura l'Overall si aggiorna: servono almeno 3 voti, la media è "prudente" (pochi voti restano vicini a 6). Tecnica → tiro, passaggio, dribbling; tattica → visione, difesa. La spinta dei voti è ×1,5 e cala lentamente con le partite giocate (K = 30 / (30 + partite)); massimo ±3 punti per caratteristica a partita e ±4 ogni 30 giorni (contro partite finte). Ogni aumento si riduce man mano che la caratteristica sale sopra 60 (a 80 vale circa la metà, a 90 circa un quarto), così nessuno arriva a 99 solo con voti buoni. Esempio con una partita ogni due settimane partendo da 60: un voto medio di 7 porta a circa 76 dopo un anno e 89 dopo cinque, un 8 a circa 85 e 96, un 6 (neutro) a circa 62 per il solo bonus di presenza.
+- **Bonus per chi gioca**: +0,1 a ogni partita (anch'esso calante) su tiro, passaggio, dribbling, visione e difesa, per le partite con almeno 6 giocatori; massimo +0,4 ogni 30 giorni. Gol, gol subiti e portiere mantengono il calo con le partite di prima (K = 10 / (10 + partite)).
+- Oltre ai voti contano sempre un po' anche i gol, a metà peso: i voti restano il motore principale (fino a ±3 a partita contro circa +0,5 di tiro e +0,4 di difesa). Conta la posizione in campo (slot del modulo, non il ruolo preferito) e tutto è scalato come i voti (meno peso a chi ha già molte partite):
   - **Tiro**: gol sopra al previsto (attaccante 0,8, centrocampista 0,4, difensore 0,15), solo in positivo, massimo +0,5; il dribbling segue al 30%.
   - **Difesa**: gol subiti dalla squadra rispetto alla media della partita (difensore peso 1, centrocampista 0,4, attaccante 0,1), +0,3 con porta inviolata (poi dimezzato); ogni autogol −0,15.
   - **Portiere a turno**: siccome tutti fanno lo stesso tempo in porta, i gol subiti dalla squadra rispetto alla media della partita spostano un po' riflessi, posizionamento, presa e tuffo di tutti i suoi giocatori (al massimo ±0,15 a partita, nessun bonus per la porta inviolata: uno 0-0 non sposta nulla). Il portiere di partenza non ha invece bonus di tiro e difesa da giocatore di movimento.
   - Velocità, fisico e resistenza restano agli admin.
   - Protezioni: gol e marcatori li inserisce una sola persona, quindi si ignorano nelle partite con meno di 6 giocatori, il risultato non si corregge più dopo la scadenza delle votazioni e gli effetti dei soli gol su un giocatore non superano ±1,5 per caratteristica ogni 30 giorni (i voti non hanno questo tetto).
   - Le caratteristiche ora hanno 2 decimali, così le variazioni piccole non si perdono; l'app mostra comunque numeri interi.
-  - Vale per le partite chiuse dopo le migrazioni 0010 e 0011; le precedenti non si ricalcolano.
+  - Vale per le partite chiuse dopo le migrazioni 0010, 0011 e 0012; le precedenti non si ricalcolano.
 
 ## Overall e squadre
 
@@ -166,5 +168,7 @@ select
   to_regclass('public.roster_entries') is not null                                    as m0009,
   exists (select 1 from pg_proc where proname = 'slot_sector')                        as m0010,
   exists (select 1 from pg_proc where proname = 'finalize_match'
-          and prosrc like '%goal_keeping%')                                           as m0011;
+          and prosrc like '%goal_keeping%')                                           as m0011,
+  exists (select 1 from pg_proc where proname = 'finalize_match'
+          and prosrc like '%participation%')                                          as m0012;
 ```
