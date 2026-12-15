@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { adminPage } from '../../src/pages/admin.js';
 import { adminRatingsPage } from '../../src/pages/adminRatings.js';
+import { renderHeader } from '../../src/components/header.js';
 import { highlightsPage } from '../../src/pages/highlights.js';
 import { matchDetailPage } from '../../src/pages/matchDetail.js';
 import { matchVotePage } from '../../src/pages/matchVote.js';
@@ -149,6 +150,18 @@ describe('adminRatingsPage', () => {
     const root = await show(adminRatingsPage({ supabase: fakeSupabase({ tables: { profiles: [MEMBER], player_attributes: [] } }), refresh() {} }));
     expect(root.textContent).toContain('Da valutare (1)');
     expect(buttonsOf(root)).toContain('Compila i vuoti');
+  });
+});
+
+describe('navigation', () => {
+  it('shows an icon and a label for every tab, marks the current page, and adds Admin only for admins', () => {
+    const supabase = fakeSupabase();
+    const nav = (profile, route) => renderHeader({ supabase, profile: { ...profile, status: 'active' }, route, params: {} }).querySelector('nav');
+    const asAdmin = nav(ADMIN, 'matches');
+    expect([...asAdmin.querySelectorAll('.nav__label')].map((e) => e.textContent)).toEqual(['Home', 'Partite', 'Classifiche', 'Giocatori', 'Profilo', 'Admin']);
+    expect(asAdmin.querySelectorAll('a > svg.icon')).toHaveLength(6);
+    expect(asAdmin.querySelector('[aria-current="page"]').textContent).toBe('Partite');
+    expect([...nav(MEMBER, 'home').querySelectorAll('.nav__label')].map((e) => e.textContent)).not.toContain('Admin');
   });
 });
 

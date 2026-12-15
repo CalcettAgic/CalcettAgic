@@ -1,6 +1,7 @@
 import { h } from '../lib/dom.js';
 import { avatar } from './avatar.js';
 import { brand } from './brand.js';
+import { icon } from './icons.js';
 
 const NAV_GROUPS = {
   home: ['home'],
@@ -17,7 +18,8 @@ export function renderHeader({ supabase, profile, route, params }) {
   const onMyCard = route === 'profile' || (route === 'player' && params?.id === profile?.id);
   const isActive = (name) => (name === 'profile' ? onMyCard : NAV_GROUPS[name].includes(route) && !(name === 'players' && onMyCard));
   const link = (name, label, ...extra) =>
-    h('a', { href: name === 'profile' ? `#/players/${profile.id}` : `#/${name}`, class: isActive(name) ? 'nav__link is-active' : 'nav__link' }, label, ...extra);
+    h('a', { href: name === 'profile' ? `#/players/${profile.id}` : `#/${name}`, class: isActive(name) ? 'nav__link is-active' : 'nav__link', 'aria-current': isActive(name) ? 'page' : null },
+      icon(name), h('span', { class: 'nav__label' }, label), ...extra);
 
   if (isAdmin) {
     supabase.rpc('admin_list_members').then(({ data }) => {

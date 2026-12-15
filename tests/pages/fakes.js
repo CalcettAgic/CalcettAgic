@@ -3,7 +3,7 @@
 export function fakeSupabase({ tables = {}, rpc = {} } = {}) {
   const query = (rows) => {
     const q = {};
-    for (const method of ['select', 'eq', 'neq', 'in', 'is', 'lt', 'lte', 'gt', 'gte', 'order', 'range', 'limit', 'filter']) {
+    for (const method of ['select', 'eq', 'neq', 'in', 'is', 'not', 'or', 'lt', 'lte', 'gt', 'gte', 'order', 'range', 'limit', 'filter']) {
       q[method] = () => q;
     }
     q.maybeSingle = () => Promise.resolve({ data: rows[0] ?? null, error: null });

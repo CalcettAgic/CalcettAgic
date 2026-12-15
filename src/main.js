@@ -1,3 +1,6 @@
+import '@fontsource/barlow-condensed/latin-600.css';
+import '@fontsource/barlow-condensed/latin-700.css';
+import '@fontsource/barlow-condensed/latin-800.css';
 import './styles/main.css';
 import { supabase, isConfigured } from './lib/supabase.js';
 import { h } from './lib/dom.js';

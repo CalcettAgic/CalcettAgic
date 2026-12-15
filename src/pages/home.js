@@ -11,6 +11,7 @@ import { BOARDS, buildBoards, winRate } from '../lib/stats.js';
 import { boardCard } from './leaderboards.js';
 import { rsvpControls } from '../components/rsvp.js';
 import { roleChip } from '../components/ui.js';
+import { dateTile } from '../components/dateTile.js';
 
 const HOME_BOARDS = ['overall', 'scorer', 'mvp'];
 
@@ -85,9 +86,12 @@ function nextMatchCard({ supabase, match, profile, refresh }) {
   const status = myStatus(match.attendances, profile.id) || 'none';
 
   return h('div', { class: `card card--rsvp is-${status}` },
-    h('p', { class: 'muted small' }, 'Prossima partita'),
-    h('h2', {}, formatDateTime(match.starts_at)),
-    h('p', {}, match.venue?.name || '', ' · ', modeLabel(match.players_per_team)),
+    h('div', { class: 'next-head' },
+      dateTile(match.starts_at),
+      h('div', {},
+        h('p', { class: 'eyebrow' }, 'Prossima partita'),
+        h('h2', {}, formatDateTime(match.starts_at)),
+        h('p', { class: 'muted' }, match.venue?.name || '', ' · ', modeLabel(match.players_per_team)))),
     h('div', { class: 'btn-row' },
       h('span', { class: 'chip' }, `${groups.confirmed.length} confermati`),
       h('span', { class: 'chip' }, free ? `${free} posti liberi` : 'Completa'),
