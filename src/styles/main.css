@@ -349,17 +349,17 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
 }
 button.token { cursor: pointer; }
 .token__art { height: var(--fig); display: flex; align-items: flex-end; justify-content: center; width: 100%; }
-.token__figure { height: 100%; width: auto; max-width: none; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.55)); transition: transform 0.15s ease; }
+.token__figure { height: 100%; width: auto; max-width: none; object-fit: contain; filter: brightness(1.12) saturate(1.1) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3)); transition: transform 0.15s ease; }
 .token__dot {
   width: calc(var(--fig) * 0.62); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 0.8rem;
   border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); color: #0b1220;
 }
 .token--A .token__dot { background: var(--team-a); }
 .token--B .token__dot { background: var(--team-b); }
-.token.is-selected .token__figure, .token.is-selected .token__dot { transform: scale(1.1); filter: drop-shadow(0 0 3px var(--gold)) drop-shadow(0 0 6px var(--gold)); }
+.token.is-selected .token__figure, .token.is-selected .token__dot { transform: scale(1.1); filter: brightness(1.12) saturate(1.1) drop-shadow(0 0 3px var(--gold)) drop-shadow(0 0 6px var(--gold)); }
 .token__name {
-  max-width: 7rem; font-size: 0.66rem; font-weight: 800; line-height: 1.1; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  text-shadow: 0 1px 3px #000, 0 0 3px #000;
+  max-width: 7rem; font-size: 0.58rem; font-weight: 800; line-height: 1.1; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
 }
 .token.is-unrated .token__figure { opacity: 0.9; }
 /* Mini carta: sfondo del tema a scala ridotta, busto del campioncino, nome in basso e ruolo/valore in alto. */
@@ -376,11 +376,11 @@ button.token { cursor: pointer; }
 @media (max-width: 480px) {
   .pitch:not(.pitch--dense) { aspect-ratio: 1 / 2; }
   .token { --fig: 3.1rem; width: 3.9rem; }
-  .token__name { font-size: 0.55rem; max-width: 4.6rem; }
+  .token__name { font-size: 0.5rem; max-width: 4.6rem; }
 }
 .pitch--dense { aspect-ratio: 1 / 2; max-width: 380px; }
 .pitch--dense .token { --fig: 2.4rem; width: 3.2rem; }
-.pitch--dense .token__name { font-size: 0.5rem; max-width: 3.6rem; }
+.pitch--dense .token__name { font-size: 0.45rem; max-width: 3.6rem; }
 
 .cmp { display: grid; gap: 0.55rem; }
 .cmp__head { display: flex; justify-content: space-between; font-weight: 800; }
