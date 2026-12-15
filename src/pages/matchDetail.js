@@ -14,6 +14,7 @@ import { avatar } from '../components/avatar.js';
 import { gkRotation } from '../components/gkRotation.js';
 import { highlightGrid } from '../components/highlights.js';
 import { pitch } from '../components/pitch.js';
+import { openPlayerSheet } from '../components/playerSheet.js';
 import { resultCard } from '../components/resultCard.js';
 import { myAttendance, rsvpControls } from '../components/rsvp.js';
 import { teamComparison } from '../components/teamComparison.js';
@@ -125,7 +126,7 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
     videoCard({ supabase, match, highlights, isAdmin: profile.app_role === 'admin', act }),
     isAdmin && adminTools({ supabase, match, act }),
     error,
-    match.status === 'scheduled' && teamsSection({ match, attributes, manager }),
+    match.status === 'scheduled' && teamsSection({ supabase, profile, match, attributes, manager }),
     section(`Confermati (${groups.confirmed.length}/${capacity(match.players_per_team)})`, groups.confirmed, 'Ancora nessuno.'),
     section(`Lista d'attesa (${groups.waitlist.length})`, groups.waitlist, 'Nessuno in attesa.'),
     section(`Forse (${groups.maybe.length})`, groups.maybe, 'Nessuno.'),
@@ -181,7 +182,7 @@ function adminTools({ supabase, match, act }) {
     h('div', { class: 'btn-row' }, reopen, !closed && remove));
 }
 
-function teamsSection({ match, attributes, manager }) {
+function teamsSection({ supabase, profile, match, attributes, manager }) {
   const players = confirmedPlayers(match, attributes);
   const lineup = savedLineup(match, players);
   const stale = !lineup && (match.match_teams || []).length > 0;
@@ -200,7 +201,10 @@ function teamsSection({ match, attributes, manager }) {
   return h('div', { class: 'card' },
     h('div', { class: 'page-head' }, h('h2', {}, 'Squadre'), compose),
     h('div', { class: 'teams-layout' },
-      pitch({ a: lineup.a, b: lineup.b, formationA: lineup.formationA, formationB: lineup.formationB }),
+      pitch({
+        a: lineup.a, b: lineup.b, formationA: lineup.formationA, formationB: lineup.formationB,
+        onOpen: (playerId) => openPlayerSheet({ supabase, profile, playerId }),
+      }),
       h('div', { class: 'stack' },
         teamComparison(lineup.a, lineup.b),
         h('div', { class: 'grid grid--2' },

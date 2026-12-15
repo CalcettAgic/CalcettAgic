@@ -343,7 +343,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
 
 /* Campioncino intero sul prato con il nome piccolo sotto. L'altezza della figura decide l'ingombro. */
 .token {
-  --fig: 4.2rem;
+  --fig: 4.5rem;
   position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px;
   background: none; border: 0; padding: 0; color: #fff; font: inherit; width: 5.2rem; transition: left 0.3s ease, top 0.3s ease;
 }
@@ -374,13 +374,22 @@ button.token { cursor: pointer; }
 }
 .mini__initials { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 900; font-size: 1.2rem; color: #0b1220; }
 @media (max-width: 480px) {
-  .pitch:not(.pitch--dense) { aspect-ratio: 1 / 2; }
-  .token { --fig: 3.1rem; width: 3.9rem; }
+  .pitch:not(.pitch--dense) { aspect-ratio: 1 / 2.2; }
+  .token { --fig: 3.4rem; width: 3.9rem; }
   .token__name { font-size: 0.5rem; max-width: 4.6rem; }
 }
-.pitch--dense { aspect-ratio: 1 / 2; max-width: 380px; }
-.pitch--dense .token { --fig: 2.4rem; width: 3.2rem; }
-.pitch--dense .token__name { font-size: 0.45rem; max-width: 3.6rem; }
+.pitch--dense { aspect-ratio: 1 / 2.2; max-width: 380px; }
+.pitch--dense .token { --fig: 2.6rem; width: 2.8rem; }
+.pitch--dense .token__name { font-size: 0.45rem; max-width: 3rem; }
+
+/* Scheda del giocatore in finestra */
+.sheet {
+  width: min(820px, calc(100% - 1rem)); max-height: 92vh; padding: 0; overflow: auto; color: var(--text);
+  background: var(--bg); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+.sheet::backdrop { background: rgba(3, 6, 12, 0.78); }
+.sheet__bar { position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.6rem 0.9rem; background: var(--bg); border-bottom: 1px solid var(--border); }
+.sheet__body { padding: 0.9rem; }
 
 .cmp { display: grid; gap: 0.55rem; }
 .cmp__head { display: flex; justify-content: space-between; font-weight: 800; }

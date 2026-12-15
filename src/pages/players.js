@@ -39,7 +39,7 @@ export async function playersPage({ supabase, profile }) {
   );
 }
 
-export async function playerPage({ supabase, profile, params }) {
+export async function playerPage({ supabase, profile, params, embedded = false }) {
   const [p, attrs, board, history, attrHistory, highlights] = await Promise.all([
     getPlayer(supabase, params.id), getAttributes(supabase, params.id),
     getLeaderboard(supabase), getPlayerHistory(supabase, params.id), listAttributeHistory(supabase, params.id),
@@ -54,10 +54,10 @@ export async function playerPage({ supabase, profile, params }) {
 
   const fact = (label, value) => [h('dt', {}, label), h('dd', {}, value || '-')];
   const isMe = p.id === profile.id;
-  const flash = peekFlash();
+  const flash = embedded ? null : peekFlash();
   const hasChampion = Boolean(championUrl(p.champion_path));
   return h('section', { class: 'stack' },
-    h('a', { class: 'muted small', href: '#/players' }, '← Giocatori'),
+    !embedded && h('a', { class: 'muted small', href: '#/players' }, '← Giocatori'),
     flash && h('p', { class: 'notice', role: 'status' }, flash),
     h('div', { class: 'player-layout' },
       hasChampion ? championCard(p, attrs) : playerCard(p, attrs),

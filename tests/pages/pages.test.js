@@ -205,6 +205,29 @@ describe('campioncini', () => {
     expect(root.querySelector('[title^="Marco Rossi"] .token__dot').textContent).toBe('MR');
   });
 
+  it('opens the player sheet over the match when a player is tapped on the pitch', async () => {
+    const rows = [['u2', 'A'], ['u3', 'A'], ['u4', 'B'], ['u5', 'B']];
+    const ps = { u2: MEMBER, u3: player('u3', 'Fede Coppola'), u4: player('u4', 'Anna Neri'), u5: player('u5', 'Luca Blu') };
+    const m = match({
+      formation_a: '1', formation_b: '1',
+      attendances: rows.map(([id]) => ({ player_id: id, status: 'confirmed', waitlist_pos: null, player: ps[id] })),
+      match_teams: rows.map(([id, team], i) => ({ player_id: id, team, slot: i % 2, gk_order: i % 2 + 1 })),
+    });
+    const supabase = fakeSupabase({ tables: { matches: [m], profiles: [ps.u3] }, rpc: { get_match_summary: { closed: true, voters: 0, roster: 0, players: [], feedback: {} } } });
+    const root = await show(matchDetailPage({ supabase, profile: MEMBER, params: { id: m.id }, refresh() {} }));
+
+    const tokens = [...root.querySelectorAll('button.token')];
+    expect(tokens).toHaveLength(4);
+    tokens.find((t) => t.getAttribute('aria-label') === 'Apri la scheda di Fede Coppola').click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const sheet = document.querySelector('dialog.sheet');
+    expect(sheet).not.toBeNull();
+    expect(sheet.textContent).toContain('Statistiche');
+    expect(sheet.textContent).not.toContain('← Giocatori');
+    sheet.querySelector('button').click();
+    expect(document.querySelector('dialog.sheet')).toBeNull();
+  });
+
   describe('MVP vote', () => {
     const rows = [['u2', 'Mario Rossi', 'A'], ['u3', 'Fede Coppola', 'A'], ['u4', 'Anna Neri', 'B'], ['u5', 'Luca Blu', 'B']];
     const profiles = { u2: MEMBER, u3: { ...player('u3', 'Fede Coppola'), champion_path: PATH, champion_theme: 'rossonero' }, u4: player('u4', 'Anna Neri'), u5: player('u5', 'Luca Blu') };

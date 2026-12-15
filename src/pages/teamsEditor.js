@@ -8,6 +8,7 @@ import { applyRotation, moveInRotation, normalizeRotation } from '../lib/rotatio
 import { assignSlots, balanceTeams, randomTeams, shuffle } from '../lib/teams.js';
 import { gkRotation } from '../components/gkRotation.js';
 import { pitch } from '../components/pitch.js';
+import { openPlayerSheet } from '../components/playerSheet.js';
 import { teamComparison } from '../components/teamComparison.js';
 import { errorBox, options } from '../components/ui.js';
 
@@ -193,7 +194,8 @@ export async function teamsEditorPage({ supabase, profile, params }) {
         h('div', { class: 'stack' },
           h('div', { class: 'grid grid--2' }, formationSelect('A'), formationSelect('B')),
           h('p', { class: 'muted small' }, selectedName
-            ? `Selezionato: ${selectedName}. Tocca un altro giocatore per scambiarli.`
+            ? [`Selezionato: ${selectedName}. Tocca un altro giocatore per scambiarli. `,
+              h('button', { type: 'button', class: 'btn btn--sm btn--ghost', onClick: () => openPlayerSheet({ supabase, profile, playerId: state.selected }) }, '📋 Apri la scheda')]
             : 'Tocca due giocatori per scambiarli (posizione o squadra).'),
           pitch({ ...state, selectedId: state.selected, onSelect })),
         h('div', { class: 'stack' },
