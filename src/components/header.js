@@ -6,6 +6,7 @@ import { icon } from './icons.js';
 const NAV_GROUPS = {
   home: ['home'],
   matches: ['matches', 'match-new', 'match', 'match-edit', 'match-teams', 'match-result', 'match-vote'],
+  highlights: ['highlights'],
   players: ['players', 'player', 'player-ratings', 'player-edit'],
   leaderboards: ['leaderboards'],
   profile: ['profile'],
@@ -48,6 +49,7 @@ export function renderHeader({ supabase, profile, route, params }) {
     profile?.status === 'active' && h('nav', { class: 'nav' },
       link('home', 'Home'),
       link('matches', 'Partite'),
+      link('highlights', 'Highlights'),
       link('leaderboards', 'Classifiche'),
       link('players', 'Giocatori'),
       link('profile', 'Profilo'),

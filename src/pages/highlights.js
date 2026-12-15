@@ -4,21 +4,23 @@ import {
 } from '../lib/api.js';
 import { HIGHLIGHT_KINDS, driveFileUrl, taggedPlayers } from '../lib/drive.js';
 import { displayName, formatDateTime } from '../lib/labels.js';
+import { avatar } from '../components/avatar.js';
 import { highlightCard } from '../components/highlights.js';
+import { openHighlightViewer } from '../components/highlightViewer.js';
 import { errorBox, options } from '../components/ui.js';
 
 const PAGE_SIZE = 24;
 
-// La pagina si ridisegna dopo ogni azione: la modifica in corso vive fuori, così non si perde.
+// La pagina si ridisegna dopo ogni azione: la modifica in corso e i filtri vivono fuori, così non si perdono.
 // Il form però si lega al clip con cui è stato creato (vedi adminForm), quindi un refresh in ritardo non cambia il bersaglio.
 let editing = null;
-let activeKind = '';
+const filter = { kind: '', player: '', match: '' };
 
 export async function highlightsPage({ supabase, profile, refresh }) {
   const isAdmin = profile.app_role === 'admin';
   const [players, matches] = await Promise.all([
-    isAdmin ? listPlayers(supabase) : [],
-    isAdmin ? listPastMatches(supabase) : [],
+    listPlayers(supabase).catch(() => []),
+    listPastMatches(supabase).catch(() => []),
   ]);
 
   const message = errorBox();
@@ -61,20 +63,35 @@ export async function highlightsPage({ supabase, profile, refresh }) {
     }),
   ] : []);
 
+  const open = (item) => openHighlightViewer({ items, index: items.indexOf(item), supabase, userId: profile.id });
+  const card = (item, extra = {}) => highlightCard(item, { actions: actionsFor(item), onOpen: open, supabase, userId: profile.id, ...extra });
+  const filtered = () => Boolean(filter.kind || filter.player || filter.match);
+
   function draw(finished) {
-    grid.replaceChildren(items.length
-      ? h('div', { class: 'highlight-grid' }, items.map((item) => highlightCard(item, { actions: actionsFor(item) })))
-      : h('p', { class: 'muted' }, activeKind ? 'Nessun highlight di questo tipo.' : 'Ancora nessun highlight.'));
+    if (!items.length) {
+      grid.replaceChildren(h('p', { class: 'muted' }, filtered() ? 'Nessun highlight con questi filtri.' : 'Ancora nessun highlight.'));
+    } else {
+      // Senza filtri il clip più recente sta in evidenza in cima, gli altri sotto.
+      const [first, ...rest] = items;
+      const lead = !filtered();
+      const shown = lead ? rest : items;
+      grid.replaceChildren(...[
+        lead && h('div', { class: 'highlight-lead' }, h('p', { class: 'eyebrow' }, 'Ultimo clip'), card(first, { featured: true })),
+        shown.length > 0 && h('div', { class: 'highlight-grid' }, shown.map((item) => card(item))),
+      ].filter(Boolean));
+    }
     more.hidden = finished;
   }
 
-  // Il filtro per tipo e la paginazione sono lato server: i clip più vecchi restano sempre raggiungibili.
+  // I filtri e la paginazione sono lato server: i clip più vecchi restano sempre raggiungibili.
   async function load({ append = false } = {}) {
     const id = ++loadId;
     more.disabled = true;
     try {
       const offset = append ? items.length : 0;
-      const rows = await listHighlights(supabase, { kind: activeKind, limit: PAGE_SIZE, offset });
+      const rows = await listHighlights(supabase, {
+        kind: filter.kind, playerId: filter.player, matchId: filter.match, limit: PAGE_SIZE, offset,
+      });
       if (id !== loadId) return;
       items = append ? [...items, ...rows] : rows;
       draw(rows.length < PAGE_SIZE);
@@ -86,13 +103,13 @@ export async function highlightsPage({ supabase, profile, refresh }) {
   }
   more.addEventListener('click', () => load({ append: true }));
 
-  const filters = h('div', { class: 'btn-row', role: 'group', 'aria-label': 'Filtra per tipo' },
+  const chips = h('div', { class: 'btn-row', role: 'group', 'aria-label': 'Filtra per tipo' },
     [['', 'Tutti'], ...Object.entries(HIGHLIGHT_KINDS)].map(([value, label]) => {
-      const chip = h('button', { type: 'button', class: 'chip chip-button', 'aria-pressed': String(value === activeKind) }, label);
-      chip.classList.toggle('is-active', value === activeKind);
+      const chip = h('button', { type: 'button', class: 'chip chip-button', 'aria-pressed': String(value === filter.kind) }, label);
+      chip.classList.toggle('is-active', value === filter.kind);
       chip.addEventListener('click', () => {
-        activeKind = value;
-        filters.querySelectorAll('.chip-button').forEach((el) => {
+        filter.kind = value;
+        chips.querySelectorAll('.chip-button').forEach((el) => {
           el.classList.toggle('is-active', el === chip);
           el.setAttribute('aria-pressed', String(el === chip));
         });
@@ -100,15 +117,18 @@ export async function highlightsPage({ supabase, profile, refresh }) {
       });
       return chip;
     }));
+  const playerSelect = h('select', { 'aria-label': 'Filtra per giocatore' }, options([['', 'Tutti i giocatori'], ...players.map((p) => [p.id, displayName(p)])], filter.player));
+  const matchSelect = h('select', { 'aria-label': 'Filtra per partita' }, options([['', 'Tutte le partite'], ...matches.map((m) => [m.id, formatDateTime(m.starts_at)])], filter.match));
+  playerSelect.addEventListener('change', () => { filter.player = playerSelect.value; load(); });
+  matchSelect.addEventListener('change', () => { filter.match = matchSelect.value; load(); });
   load();
 
   return h('section', { class: 'stack' },
-    h('a', { class: 'muted small', href: '#/' }, '← Home'),
-    h('h1', {}, '🎬 Highlights'),
-    h('p', { class: 'muted small' }, 'Gol, giocate e parate dalle riprese del campo. I video sono su Google Drive: qui si guardano con un tocco.'),
+    h('h1', {}, 'Highlights'),
+    h('p', { class: 'muted small' }, 'Gol, giocate e parate dalle riprese del campo. Tocca un clip per guardarlo in grande.'),
     isAdmin && adminForm({ supabase, players, matches, act, refresh, message }),
     message,
-    filters,
+    h('div', { class: 'highlight-filters' }, chips, h('div', { class: 'highlight-filters__selects' }, playerSelect, matchSelect)),
     grid,
     more,
   );
@@ -131,12 +151,14 @@ function adminForm({ supabase, players, matches, act, refresh, message }) {
     type: 'text', placeholder: 'Link del file su Google Drive (Condividi → Copia link)', 'aria-label': 'Link Drive', required: true, value: draft.url,
   });
   const match = h('select', { 'aria-label': 'Partita' }, options([['', 'Nessuna partita'], ...matchOptions], draft.matchId));
+  // I giocatori si scelgono dal volto: ogni tessera è una casella, così resta usabile da tastiera.
   const boxes = players.map((p) => {
-    const box = h('input', { type: 'checkbox', value: p.id });
+    const box = h('input', { type: 'checkbox', value: p.id, class: 'sr-only' });
     box.checked = draft.playerIds.includes(p.id);
     return box;
   });
-  const checks = players.map((p, i) => h('label', { class: 'check' }, boxes[i], h('span', {}, displayName(p))));
+  const picks = players.map((p, i) => h('label', { class: 'player-pick' },
+    boxes[i], avatar(p, 44), h('span', { class: 'player-pick__name' }, p.nickname || p.full_name.split(' ')[0])));
   const submit = h('button', { class: 'btn btn--primary', type: 'submit' }, target ? 'Salva modifica' : 'Aggiungi highlight');
   const cancel = target && h('button', { class: 'btn btn--ghost', type: 'button' }, 'Annulla modifica');
   cancel?.addEventListener('click', () => {
@@ -144,24 +166,25 @@ function adminForm({ supabase, players, matches, act, refresh, message }) {
     refresh();
   });
 
-  return h('form', {
-    class: 'card highlight-form',
-    onSubmit: (event) => {
-      event.preventDefault();
-      const values = {
-        kind: kind.value, title: title.value, url: url.value, matchId: match.value,
-        playerIds: boxes.filter((box) => box.checked).map((box) => box.value),
-      };
-      act(submit, () => (target ? adminUpdateHighlight(supabase, target.id, values) : adminAddHighlight(supabase, values)));
+  return h('details', { class: 'highlight-add', open: Boolean(target) },
+    h('summary', { class: 'btn' }, target ? 'Modifica highlight' : '+ Aggiungi un highlight'),
+    h('form', {
+      class: 'card highlight-form',
+      onSubmit: (event) => {
+        event.preventDefault();
+        const values = {
+          kind: kind.value, title: title.value, url: url.value, matchId: match.value,
+          playerIds: boxes.filter((box) => box.checked).map((box) => box.value),
+        };
+        act(submit, () => (target ? adminUpdateHighlight(supabase, target.id, values) : adminAddHighlight(supabase, values)));
+      },
     },
-  },
-  h('h2', {}, target ? 'Modifica highlight' : 'Aggiungi un highlight'),
-  h('p', { class: 'muted small' },
-    "Carica il clip su Drive, condividilo con i colleghi (solo persone dell'organizzazione) e incolla qui il link. Se il link ha una chiave di accesso (resourcekey) condividi anche direttamente con i colleghi."),
-  h('div', { class: 'highlight-form__row' }, kind, title),
-  url,
-  match,
-  h('p', { class: 'muted small' }, 'Chi compare nel clip:'),
-  h('div', { class: 'checks' }, checks),
-  h('div', { class: 'btn-row' }, submit, cancel));
+    h('p', { class: 'muted small' },
+      'Carica il clip su Drive e condividi la cartella con "Chiunque abbia il link: Visualizzatore": i colleghi lo guardano subito, senza chiedere l\'accesso. Poi incolla qui il link del file.'),
+    h('div', { class: 'highlight-form__row' }, kind, title),
+    url,
+    match,
+    h('p', { class: 'muted small' }, 'Chi è nel video? Il clip comparirà nella loro scheda.'),
+    h('div', { class: 'player-picks' }, picks),
+    h('div', { class: 'btn-row' }, submit, cancel)));
 }

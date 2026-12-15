@@ -45,11 +45,13 @@ Un admin può fare tutto, tranne leggere i voti singoli e votare al posto di alt
 
 I video non stanno sul sito: restano su Google Drive. Il database salva solo l'ID del file (estratto dal link incollato), mai l'URL, quindi nessun altro dominio può finire nelle pagine.
 
-- **Chi aggiunge**: solo gli admin, da `#/highlights` (Admin → 🎬 Highlights): tipo (gol, giocata, parata), titolo, link del file di Drive, partita (facoltativa) e giocatori nel clip. Si può anche modificare ed eliminare (il file su Drive non si tocca).
+- **Chi aggiunge**: solo gli admin, da `#/highlights` ("+ Aggiungi un highlight"): tipo (gol, giocata, parata), titolo, link del file di Drive, partita (facoltativa) e giocatori nel clip, scelti dal volto (il clip compare nella loro scheda). Si può anche modificare ed eliminare (il file su Drive non si tocca).
 - **Link accettati**: `https://drive.google.com/file/d/ID/...` e `.../open?id=ID` per i clip; `https://drive.google.com/drive/folders/ID` per la cartella di una partita.
-- **Dove si vedono**: scheda del giocatore, pagina della partita, riquadro "Ultimi highlights" in home, pagina `#/highlights` con filtro per tipo. Il video si carica solo al click, così le pagine restano leggere.
+- **Dove si vedono**: voce "Highlights" nel menu, scheda del giocatore, pagina della partita, riquadro "Ultimi highlights" in home. La pagina `#/highlights` mostra in cima l'ultimo clip in grande, poi gli altri, con filtri per tipo, giocatore e partita.
+- **Visione**: ogni clip ha una miniatura (la genera Drive) con il tasto Play; il tocco apre il video in grande in una finestra con "Precedente" e "Successivo" sui clip della lista.
+- **Reazioni**: ogni membro può mettere 👏 e 🔥 ai clip (un tocco per metterla, uno per toglierla). Migrazione 0019.
 - **Partita intera**: ogni partita può avere il link alla cartella Drive con la registrazione completa (campo nella pagina della partita, solo admin).
-- **Condivisione**: su Drive condividi i file/la cartella con "persone dell'organizzazione", così li vedono solo i colleghi con account aziendale.
+- **Condivisione**: su Drive condividi la **cartella** con "Chiunque abbia il link: Visualizzatore" (i nuovi clip ereditano il permesso). I colleghi guardano subito, senza chiedere l'accesso, e le miniature si vedono. Gli ID dei file sono visibili solo ai membri attivi del sito (RLS), ma chi riceve un link può inoltrarlo. Con "solo persone dell'organizzazione" funziona solo se tutti usano l'account aziendale nel browser, e le miniature possono non comparire.
 - **Privacy**: riprendere i colleghi richiede il loro consenso: aggiungete una riga all'informativa.
 
 ## Elenco colleghi e identità
@@ -223,5 +225,6 @@ select
           and table_name = 'profiles' and column_name = 'champion_path')              as m0016,
   exists (select 1 from pg_proc where proname = 'set_champion_theme'
           and prosrc like '%neroverde%')                                              as m0017,
-  exists (select 1 from pg_proc where proname = 'admin_set_roster_champion')          as m0018;
+  exists (select 1 from pg_proc where proname = 'admin_set_roster_champion')          as m0018,
+  to_regclass('public.highlight_reactions') is not null                               as m0019;
 ```

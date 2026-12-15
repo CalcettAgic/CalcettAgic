@@ -9,6 +9,7 @@ const SHAPES = {
   players: [['circle', { cx: 9, cy: 8, r: 3 }], ['path', { d: 'M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1' }],
     ['circle', { cx: 17, cy: 9, r: 2.5 }], ['path', { d: 'M17 14.5a4 4 0 0 1 4 4V20' }]],
   profile: [['circle', { cx: 12, cy: 8, r: 4 }], ['path', { d: 'M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1' }]],
+  highlights: [['rect', { x: 3, y: 5, width: 18, height: 14, rx: 3 }], ['path', { d: 'M10 9l5 3-5 3z' }]],
   admin: [['path', { d: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z' }], ['path', { d: 'M9 12l2 2 4-4' }]],
 };
 

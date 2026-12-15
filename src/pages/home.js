@@ -59,7 +59,7 @@ export async function homePage({ supabase, profile, refresh }) {
     recent.length > 0 && lastMatchCard(recent[0]),
     highlights.length > 0 && h('div', { class: 'card' },
       h('h2', {}, '🎬 Ultimi highlights'),
-      highlightGrid(highlights),
+      highlightGrid(highlights, { supabase, userId: profile.id }),
       h('a', { class: 'small', href: '#/highlights' }, 'Tutti gli highlights →')),
     mine && mine.stats.games > 0 && myStats(mine),
     h('div', { class: 'grid grid--boards' }, boards.map((b) => boardCard(b, { me: profile.id }))),

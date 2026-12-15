@@ -84,7 +84,7 @@ export async function playerPage({ supabase, profile, params, embedded = false }
     (highlights.length > 0 || profile.app_role === 'admin') && h('div', { class: 'card' },
       h('h2', {}, '🎬 Highlights'),
       highlights.length
-        ? highlightGrid(highlights, { showPlayers: false })
+        ? highlightGrid(highlights, { showPlayers: false, supabase, userId: profile.id })
         : h('p', { class: 'muted' }, 'Ancora nessun highlight per questo giocatore.'),
       profile.app_role === 'admin' && h('a', { class: 'small', href: '#/highlights' }, 'Aggiungi un highlight →')),
     stats

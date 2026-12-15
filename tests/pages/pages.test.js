@@ -119,6 +119,63 @@ describe('highlightsPage', () => {
     expect(member.textContent).toContain('Parata');
     expect(buttonsOf(member)).not.toContain('Aggiungi highlight');
   });
+
+  it('puts the latest clip in evidence, opens a large viewer on tap and moves through the list', async () => {
+    const root = await show(page(MEMBER));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(root.querySelector('.highlight-lead .highlight--featured').textContent).toContain('Gol da fuori area');
+    expect(root.querySelectorAll('.highlight-grid .highlight')).toHaveLength(1);
+
+    root.querySelector('.highlight--featured button.highlight__media').click();
+    const viewer = document.querySelector('dialog.viewer');
+    expect(viewer.querySelector('iframe').getAttribute('src')).toBe('https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/preview');
+    expect(viewer.querySelector('iframe').getAttribute('sandbox')).not.toContain('allow-top-navigation');
+    expect(viewer.textContent).toContain('1 / 2');
+    const [prev, next] = [...viewer.querySelectorAll('.viewer__nav button')];
+    expect(prev.disabled).toBe(true);
+    next.click();
+    expect(viewer.querySelector('iframe').getAttribute('src')).toContain('1ZyXwVuTsRqPoNmLk');
+    expect(viewer.textContent).toContain('2 / 2');
+    expect(next.disabled).toBe(true);
+    viewer.querySelector('.viewer__bar button').click();
+    expect(document.querySelector('dialog.viewer')).toBeNull();
+  });
+
+  it('toggles a reaction and keeps the card and the viewer in sync', async () => {
+    const calls = [];
+    const supabase = fakeSupabase({ tables: { highlights: clips, profiles: [MEMBER], matches: [match()] } });
+    supabase.rpc = (name, args) => { calls.push([name, args]); return Promise.resolve({ data: true, error: null }); };
+    const root = await show(highlightsPage({ supabase, profile: MEMBER, refresh() {} }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const clap = root.querySelector('.highlight--featured .reaction[data-emoji="clap"]');
+    expect(clap.getAttribute('aria-pressed')).toBe('false');
+    clap.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(calls).toContainEqual(['toggle_highlight_reaction', { p_highlight_id: 'h1', p_emoji: 'clap' }]);
+    expect(clap.getAttribute('aria-pressed')).toBe('true');
+    expect(clap.textContent).toContain('1');
+
+    root.querySelector('.highlight--featured button.highlight__media').click();
+    expect(document.querySelector('dialog.viewer .reaction[data-emoji="clap"]').getAttribute('aria-pressed')).toBe('true');
+    document.querySelector('dialog.viewer').remove();
+  });
+
+  it('shows no featured clip when a filter is active, and lets admins pick the people in the clip by face', async () => {
+    const root = await show(page(ADMIN));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(root.querySelectorAll('.player-pick input[type="checkbox"]').length).toBeGreaterThan(0);
+    expect(root.textContent).toContain('Chi è nel video?');
+
+    const select = root.querySelector('select[aria-label="Filtra per giocatore"]');
+    select.value = 'u2';
+    select.dispatchEvent(new Event('change'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(root.querySelector('.highlight-lead')).toBeNull();
+    expect(root.querySelectorAll('.highlight-grid .highlight')).toHaveLength(2);
+    select.value = '';
+    select.dispatchEvent(new Event('change'));
+  });
 });
 
 describe('player pages', () => {
@@ -171,8 +228,8 @@ describe('navigation', () => {
     const supabase = fakeSupabase();
     const nav = (profile, route) => renderHeader({ supabase, profile: { ...profile, status: 'active' }, route, params: {} }).querySelector('nav');
     const asAdmin = nav(ADMIN, 'matches');
-    expect([...asAdmin.querySelectorAll('.nav__label')].map((e) => e.textContent)).toEqual(['Home', 'Partite', 'Classifiche', 'Giocatori', 'Profilo', 'Admin']);
-    expect(asAdmin.querySelectorAll('a > svg.icon')).toHaveLength(6);
+    expect([...asAdmin.querySelectorAll('.nav__label')].map((e) => e.textContent)).toEqual(['Home', 'Partite', 'Highlights', 'Classifiche', 'Giocatori', 'Profilo', 'Admin']);
+    expect(asAdmin.querySelectorAll('a > svg.icon')).toHaveLength(7);
     expect(asAdmin.querySelector('[aria-current="page"]').textContent).toBe('Partite');
     expect([...nav(MEMBER, 'home').querySelectorAll('.nav__label')].map((e) => e.textContent)).not.toContain('Admin');
   });

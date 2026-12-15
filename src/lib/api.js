@@ -227,15 +227,24 @@ export async function removeChampion(sb, id, kind = 'profile') {
 }
 
 // Highlights (video su Google Drive: nel database solo l'ID del file).
-const HIGHLIGHT_FIELDS = 'id, kind, title, drive_file_id, match_id, created_at, players:highlight_players(player:profiles(id, full_name, nickname))';
+const HIGHLIGHT_FIELDS = 'id, kind, title, drive_file_id, match_id, created_at, '
+  + 'players:highlight_players(player:profiles(id, full_name, nickname, champion_path, champion_theme)), reactions:highlight_reactions(emoji, player_id)';
 
-export const listHighlights = (sb, { matchId, kind, limit, offset = 0 } = {}) => {
-  let query = sb.from('highlights').select(HIGHLIGHT_FIELDS).order('created_at', { ascending: false }).order('id');
+// playerId filtra con un join lato server (come listPlayerHighlights): niente liste di ID nell'URL.
+export const listHighlights = (sb, { matchId, playerId, kind, limit, offset = 0 } = {}) => {
+  let query = sb.from('highlights')
+    .select(playerId ? `${HIGHLIGHT_FIELDS}, mine:highlight_players!inner(player_id)` : HIGHLIGHT_FIELDS)
+    .order('created_at', { ascending: false }).order('id');
+  if (playerId) query = query.eq('mine.player_id', playerId);
   if (matchId) query = query.eq('match_id', matchId);
   if (kind) query = query.eq('kind', kind);
   if (limit) query = query.range(offset, offset + limit - 1);
   return run(query);
 };
+
+// Mette o toglie la reazione ('clap' o 'fire'); restituisce true se ora è attiva.
+export const toggleHighlightReaction = (sb, highlightId, emoji) =>
+  run(sb.rpc('toggle_highlight_reaction', { p_highlight_id: highlightId, p_emoji: emoji }));
 
 // Join lato server: niente liste di ID nell'URL, e la richiesta resta piccola anche con molti clip.
 export const listPlayerHighlights = (sb, playerId, limit = 50) => run(sb.from('highlights')

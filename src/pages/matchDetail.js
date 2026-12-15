@@ -123,7 +123,7 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
       !match.result_at && rsvpControls({ supabase, match, userId: profile.id, onChange: refresh }),
     ),
     manager && organizerPanel({ supabase, match, groups, act, everyone: canSignUp ? everyone : null }),
-    videoCard({ supabase, match, highlights, isAdmin: profile.app_role === 'admin', act }),
+    videoCard({ supabase, userId: profile.id, match, highlights, isAdmin: profile.app_role === 'admin', act }),
     isAdmin && adminTools({ supabase, match, act }),
     error,
     match.status === 'scheduled' && teamsSection({ supabase, profile, match, attributes, manager }),
@@ -135,7 +135,7 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
 }
 
 // Video della partita: cartella Drive con la registrazione completa + gli highlights collegati. Il link lo imposta solo un admin.
-function videoCard({ supabase, match, highlights, isAdmin, act }) {
+function videoCard({ supabase, userId, match, highlights, isAdmin, act }) {
   const folder = driveFolderUrl(match.video_folder_id);
   if (!folder && highlights.length === 0 && !isAdmin) return null;
 
@@ -149,7 +149,7 @@ function videoCard({ supabase, match, highlights, isAdmin, act }) {
   return h('div', { class: 'card' },
     h('h2', {}, '🎬 Video'),
     folder && h('p', {}, h('a', { class: 'btn btn--primary', href: folder, target: '_blank', rel: 'noopener noreferrer' }, 'Guarda la partita intera su Drive')),
-    highlights.length > 0 && highlightGrid(highlights),
+    highlights.length > 0 && highlightGrid(highlights, { supabase, userId }),
     !folder && highlights.length === 0 && h('p', { class: 'muted' }, 'Nessun video per questa partita.'),
     isAdmin && h('div', { class: 'video-link' }, input, save));
 }
