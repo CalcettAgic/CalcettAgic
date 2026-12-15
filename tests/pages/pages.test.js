@@ -112,7 +112,7 @@ describe('matchDetailPage', () => {
     const originalOpen = window.open;
     window.open = (...args) => { opened.push(args); };
     areas[0].value = `${areas[0].value}\nTesto aggiunto`;
-    const buttons = [...asOrganizer.querySelectorAll('.share .share__item')][0].querySelectorAll('button');
+    const buttons = [...asOrganizer.querySelectorAll('.share .share__item')].find((el) => el.querySelector('textarea')).querySelectorAll('button');
     buttons[0].click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(copied[0]).toContain('Testo aggiunto');
@@ -124,6 +124,18 @@ describe('matchDetailPage', () => {
 
     const member = await show(page(player('u7', 'Nuovo Giocatore'), voting));
     expect(member.querySelector('.share')).toBeNull();
+  });
+
+  it('offers the poster of the current phase, and no poster while the match waits for its result', async () => {
+    const soon = (h2) => new Date(Date.now() + h2 * 3600e3).toISOString();
+    const voting = match({ starts_at: soon(-70), ends_at: soon(-69), result_at: soon(-5), ratings_close_at: soon(40), score_a: 4, score_b: 2 });
+    const upcoming = await show(page(ORGANIZER, match()));
+    expect(buttonsOf(upcoming)).toContain('🖼️ Crea la locandina');
+    expect(upcoming.querySelector('.share__poster').hidden).toBe(true);
+    const result = await show(page(ORGANIZER, voting));
+    expect(buttonsOf(result)).toContain('🖼️ Crea la locandina');
+    const waiting = await show(page(ORGANIZER, match({ starts_at: soon(-2), ends_at: soon(-1) })));
+    expect(buttonsOf(waiting)).not.toContain('🖼️ Crea la locandina');
   });
 
   it('says so when the match does not exist', async () => {

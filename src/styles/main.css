@@ -805,6 +805,7 @@ input, select, textarea { background: var(--surface); border-color: var(--border
 .share h2, .share p { margin: 0; }
 .share__item { display: grid; gap: 0.4rem; }
 .share__text { font: inherit; resize: vertical; min-height: 5rem; line-height: 1.4; }
+.share__poster { width: min(100%, 320px); aspect-ratio: 4 / 5; border-radius: 12px; border: 1px solid var(--border); }
 .highlight-add > summary { display: inline-flex; list-style: none; }
 .highlight-add > summary::-webkit-details-marker { display: none; }
 .highlight-add[open] > summary { margin-bottom: 0.75rem; }
