@@ -1,4 +1,4 @@
--- AGIC FOOTBALL CLUB - Step 0: profili, approvazione accessi, ruoli.
+-- CalcettAgic - Step 0: profili, approvazione accessi, ruoli.
 -- Regola: "autenticato" NON significa "collega attivo". Ogni accesso ai dati
 -- passa da public.is_active_member() o public.is_admin().
 

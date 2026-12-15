@@ -1,4 +1,4 @@
--- AGIC FOOTBALL CLUB - Step 5.9: valutazioni dei colleghi in elenco, prima del loro primo accesso.
+-- CalcettAgic - Step 5.9: valutazioni dei colleghi in elenco, prima del loro primo accesso.
 -- Come per il campioncino (0018): gli admin possono impostare in anticipo le caratteristiche di chi non ha ancora fatto l'accesso,
 -- cosi' ognuno parte da una base diversa. Quando un admin conferma "chi sei", le caratteristiche passano al profilo (con una fotografia
 -- in storia) a patto che il giocatore non abbia ancora chiuso nessuna partita: dopo, i numeri sono quelli maturati sul campo.

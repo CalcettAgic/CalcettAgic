@@ -1,4 +1,4 @@
--- AGIC FOOTBALL CLUB - Step 1: profilo giocatore, campi, partite, presenze, lista d'attesa (manuale).
+-- CalcettAgic - Step 1: profilo giocatore, campi, partite, presenze, lista d'attesa (manuale).
 -- Regola: il client non scrive mai direttamente su venues/matches/attendances. Tutte le scritture
 -- passano da RPC SECURITY DEFINER che bloccano prima il profilo del chiamante (FOR SHARE) e poi
 -- la riga della partita (FOR UPDATE), e ricontrollano stato, orari e capienza.

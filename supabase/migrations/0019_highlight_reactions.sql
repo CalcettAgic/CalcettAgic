@@ -1,4 +1,4 @@
--- AGIC FOOTBALL CLUB - Step 5.6: reazioni ai clip (applauso e fuoco).
+-- CalcettAgic - Step 5.6: reazioni ai clip (applauso e fuoco).
 -- Ogni membro attivo puo' mettere o togliere una reazione per tipo su ogni clip. Tutti i membri attivi vedono chi ha reagito (sono
 -- solo conteggi nel sito); le scritture passano da una RPC.
 

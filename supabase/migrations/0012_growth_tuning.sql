@@ -1,4 +1,4 @@
--- AGIC FOOTBALL CLUB - Step 4.8: crescita piu' rapida e bonus per chi gioca.
+-- CalcettAgic - Step 4.8: crescita piu' rapida e bonus per chi gioca.
 -- Sostituisce finalize_match della 0011. Si parte da valutazioni 50-60 e si gioca circa ogni due settimane: serve una crescita
 -- piu' decisa, senza perdere il bilanciamento (alzano di piu' solo quelli che i colleghi votano meglio).
 --   * Voti: spinta x1.5; K = 30 / (30 + partite già chiuse) invece di 10 / (10 + partite) (calo molto piu' lento);

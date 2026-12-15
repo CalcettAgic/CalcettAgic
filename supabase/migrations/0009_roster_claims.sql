@@ -1,4 +1,4 @@
--- AGIC FOOTBALL CLUB - Step 4.5: colleghi creati in anticipo ("segnaposto") e scelta di "chi sei".
+-- CalcettAgic - Step 4.5: colleghi creati in anticipo ("segnaposto") e scelta di "chi sei".
 -- Flusso: gli admin creano l'elenco -> al primo accesso il collega sceglie il suo nome -> un admin conferma
 -- -> il profilo prende nome (e ruolo/piede se impostati). Dopo la conferma l'account Google resta legato a
 -- quel profilo. Nome e cognome li cambiano solo gli admin.

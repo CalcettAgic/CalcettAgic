@@ -1,4 +1,4 @@
--- AGIC FOOTBALL CLUB - Step 3: risultato, gol/autogol, MVP votato, valutazioni post-partita, aggiornamento Overall.
+-- CalcettAgic - Step 3: risultato, gol/autogol, MVP votato, valutazioni post-partita, aggiornamento Overall.
 -- Fasi di una partita (status = 'scheduled'):
 --   prima del risultato -> risultato inserito (result_at) e votazioni aperte fino a ratings_close_at -> chiusa (finalized_at).
 -- Dopo il risultato squadre e presenze sono bloccate: le squadre salvate (match_teams) sono il roster ufficiale.

@@ -1,4 +1,4 @@
--- AGIC FOOTBALL CLUB - Step 3.1: frase personale ("tagline") scelta dal giocatore.
+-- CalcettAgic - Step 3.1: frase personale ("tagline") scelta dal giocatore.
 -- Additiva: nuova colonna e nuova funzione, nessuna funzione esistente viene modificata.
 
 alter table public.profiles

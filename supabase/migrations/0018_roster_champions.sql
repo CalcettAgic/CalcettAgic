@@ -1,4 +1,4 @@
--- AGIC FOOTBALL CLUB - Step 5.5: campioncino dei colleghi in elenco, prima del loro primo accesso.
+-- CalcettAgic - Step 5.5: campioncino dei colleghi in elenco, prima del loro primo accesso.
 -- Il profilo nasce solo al primo accesso con Google, quindi il campioncino di chi e' ancora "segnaposto" sta sull'elenco colleghi
 -- (stessa regola dei profili: PNG nel bucket 'champions', solo admin, percorso {id}/{uuid}.png). Quando un admin conferma "chi sei"
 -- il campioncino passa dal segnaposto al profilo; se poi il collegamento viene sciolto torna al segnaposto.

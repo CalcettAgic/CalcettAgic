@@ -1,4 +1,4 @@
--- AGIC FOOTBALL CLUB - Step 5: highlights (video di gol, giocate e parate).
+-- CalcettAgic - Step 5: highlights (video di gol, giocate e parate).
 -- I video NON stanno sul sito: restano su Google Drive. Qui si salva solo l'ID del file (estratto da un link di Drive) e chi compare.
 -- Aggiungono, modificano ed eliminano solo gli admin (RPC). Tutti i membri attivi li vedono.
 -- Ogni partita puo' avere anche il link alla cartella Drive con la registrazione completa.

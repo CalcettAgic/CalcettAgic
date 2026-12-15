@@ -1,4 +1,4 @@
--- AGIC FOOTBALL CLUB - Step 5.2: altri poteri degli admin.
+-- CalcettAgic - Step 5.2: altri poteri degli admin.
 --   1. Iscrivere un giocatore a una partita al posto suo (azione 'add' dell'organizzatore/admin).
 --   2. Riaprire una partita chiusa per correggere il risultato (admin): le caratteristiche tornano com'erano prima della partita.
 --   3. Eliminare una partita (admin). Una partita chiusa va prima riaperta.

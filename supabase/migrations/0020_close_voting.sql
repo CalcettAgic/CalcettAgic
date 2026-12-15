@@ -1,4 +1,4 @@
--- AGIC FOOTBALL CLUB - Step 5.7: chiusura anticipata delle votazioni e MVP solo se c'e' un vincitore netto.
+-- CalcettAgic - Step 5.7: chiusura anticipata delle votazioni e MVP solo se c'e' un vincitore netto.
 --   * admin_close_voting: un admin chiude subito le votazioni di una partita (per esempio quando hanno votato tutti) e la chiude
 --     come farebbe lo scadere delle 48 ore: aggiorna le caratteristiche, elegge l'MVP e calcola il Match Quality.
 --   * MVP: vince chi ha piu' voti; se i primi due hanno gli stessi voti non c'e' MVP (prima decideva la media voto).

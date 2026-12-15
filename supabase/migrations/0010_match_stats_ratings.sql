@@ -1,4 +1,4 @@
--- AGIC FOOTBALL CLUB - Step 4.6: a fine partita contano anche i gol fatti e subiti.
+-- CalcettAgic - Step 4.6: a fine partita contano anche i gol fatti e subiti.
 -- Si somma ai voti dei colleghi (che restano come prima: servono almeno 3 voti). Vale solo per le partite chiuse da ora in poi.
 --
 -- Il ruolo che conta è la posizione in campo (slot del modulo), non il ruolo preferito. Lo slot 0 è la porta a turno: niente

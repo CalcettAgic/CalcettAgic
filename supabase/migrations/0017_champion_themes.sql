@@ -1,4 +1,4 @@
--- AGIC FOOTBALL CLUB - Step 5.4: altri sfondi per i campioncini (colori delle squadre di Serie A, senza stemmi).
+-- CalcettAgic - Step 5.4: altri sfondi per i campioncini (colori delle squadre di Serie A, senza stemmi).
 -- Aggiunge i temi bianconero, giallorosso, biancoceleste, viola, granata, rossoblu, gialloblu e neroverde a quelli della 0016.
 -- L'elenco e' scritto qui e in src/lib/champion.js: un test controlla che coincidano.
 

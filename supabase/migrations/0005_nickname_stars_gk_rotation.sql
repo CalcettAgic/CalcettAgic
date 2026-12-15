@@ -1,4 +1,4 @@
--- AGIC FOOTBALL CLUB - Step 2.5: nickname unico, stelle skill / piede debole, turni in porta.
+-- CalcettAgic - Step 2.5: nickname unico, stelle skill / piede debole, turni in porta.
 
 -- ---------------------------------------------------------------- nickname unico (maiuscole/minuscole ignorate)
 -- Se esistono già duplicati, il nickname resta a chi l'ha impostato per primo (profilo più vecchio);

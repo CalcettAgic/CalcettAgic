@@ -1,4 +1,4 @@
--- AGIC FOOTBALL CLUB - Elimina i giocatori, le partite e i campi di prova creati da 01_crea_partita_di_prova.sql.
+-- CalcettAgic - Elimina i giocatori, le partite e i campi di prova creati da 01_crea_partita_di_prova.sql.
 -- Cancella solo cio' che e' marcato come prova: utenti con email test.agic+N@example.invalid, le partite create da loro
 -- e i campi che iniziano con "[TEST]". I profili e le partite veri non si toccano.
 

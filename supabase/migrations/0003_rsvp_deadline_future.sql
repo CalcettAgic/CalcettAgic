@@ -1,4 +1,4 @@
--- AGIC FOOTBALL CLUB - Step 1.1: la scadenza conferme non può essere nel passato.
+-- CalcettAgic - Step 1.1: la scadenza conferme non può essere nel passato.
 -- In modifica il controllo vale solo se la scadenza cambia (es. si possono ancora cambiare le note).
 
 create or replace function public.create_match(

@@ -1,4 +1,4 @@
--- AGIC FOOTBALL CLUB - Step 5.8: valutazione di partenza automatica (50 a tutto).
+-- CalcettAgic - Step 5.8: valutazione di partenza automatica (50 a tutto).
 -- Prima, un giocatore senza valutazione base non cambiava mai le sue caratteristiche alla chiusura di una partita (non c'era una riga da
 -- aggiornare) e un admin doveva impostarla a mano per primo. Ora chi viene messo in squadra riceve da solo la valutazione 50 (stelle a 3)
 -- se non ce l'ha ancora, con una prima fotografia in storia ('baseline') da cui parte l'andamento e a cui si torna se la partita

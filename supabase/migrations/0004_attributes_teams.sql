@@ -1,4 +1,4 @@
--- AGIC FOOTBALL CLUB - Step 2: caratteristiche giocatori, squadre e moduli.
+-- CalcettAgic - Step 2: caratteristiche giocatori, squadre e moduli.
 -- Caratteristiche: le modificano solo gli admin (RPC), visibili a tutti i membri attivi.
 -- Squadre: le salvano organizzatore e admin (RPC). Il portiere è a turno: lo slot 0 è la porta.
 

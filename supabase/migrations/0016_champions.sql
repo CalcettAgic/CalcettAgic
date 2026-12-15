@@ -1,4 +1,4 @@
--- AGIC FOOTBALL CLUB - Step 5.3: campioncini (caricature dei giocatori).
+-- CalcettAgic - Step 5.3: campioncini (caricature dei giocatori).
 -- Le immagini stanno in Supabase Storage (bucket 'champions'): solo PNG, massimo 2 MB, le carica solo un admin.
 -- Il bucket e' pubblico in lettura (l'immagine si usa come <img>), ma i nomi file sono UUID non indovinabili e si tratta di
 -- disegni, non di foto. Nel profilo si salva solo il percorso, validato qui: {id giocatore}/{uuid}.png, e il file deve esistere.

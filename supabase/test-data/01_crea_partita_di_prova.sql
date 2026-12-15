@@ -1,4 +1,4 @@
--- AGIC FOOTBALL CLUB - Partita di prova con giocatori finti.
+-- CalcettAgic - Partita di prova con giocatori finti.
 -- Da lanciare a mano nel Supabase SQL Editor (NON e' una migrazione). Crea 8 giocatori "[TEST] ..." + 1 admin "[TEST] Admin" (nessuno
 -- puo' fare login: email .invalid), una partita 4 contro 4 gia' giocata e vota tutto come se fossero i giocatori veri, poi chiude
 -- la partita come fa l'app. Alla fine mostra le caratteristiche dei giocatori di prova.

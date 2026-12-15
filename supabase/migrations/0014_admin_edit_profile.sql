@@ -1,4 +1,4 @@
--- AGIC FOOTBALL CLUB - Step 5.1: gli admin possono modificare il profilo di qualsiasi giocatore attivo.
+-- CalcettAgic - Step 5.1: gli admin possono modificare il profilo di qualsiasi giocatore attivo.
 -- Stesse regole di update_my_profile e set_my_tagline (nickname unico, frase 2-40 caratteri su una riga), ma per un altro giocatore
 -- e con il nome modificabile. Non cambia stato, ruolo admin ne' valutazioni (hanno le loro funzioni).
 

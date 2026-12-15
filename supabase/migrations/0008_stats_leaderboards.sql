@@ -1,4 +1,4 @@
--- AGIC FOOTBALL CLUB - Step 4: Match Quality, statistiche e classifiche.
+-- CalcettAgic - Step 4: Match Quality, statistiche e classifiche.
 -- Tutto calcolato dal database sui dati reali (nessun valore inserito a mano).
 -- Privacy: le medie voto si usano solo da partite chiuse e con almeno 3 voti per giocatore.
 

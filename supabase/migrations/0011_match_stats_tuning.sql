@@ -1,4 +1,4 @@
--- AGIC FOOTBALL CLUB - Step 4.7: gol e gol subiti contano sempre (poco), anche per il portiere a turno.
+-- CalcettAgic - Step 4.7: gol e gol subiti contano sempre (poco), anche per il portiere a turno.
 -- Sostituisce finalize_match della 0010. Cambiano queste regole:
 --   * Niente più soglia dei 3 votanti. Gol e gol subiti pesano la metà di prima, così il grosso dello spostamento resta ai voti
 --     (+/-2 al massimo contro +0.5 di tiro e +0.4 di difesa a partita). La partita deve avere almeno 6 giocatori in squadra
