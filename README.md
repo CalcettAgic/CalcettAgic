@@ -75,7 +75,8 @@ I video non stanno sul sito: restano su Google Drive. Il database salva solo l'I
 
 - Il risultato lo inseriscono organizzatore e admin, a partita iniziata e con le squadre salvate. Da quel momento squadre e presenze sono bloccate.
 - Per 48 ore chi ha giocato vota tutti gli altri: voto generale 1–10 obbligatorio; tecnica, tattica, impegno, fair play e prestazione facoltativi (se vuoti valgono come il voto generale). MVP e "com'è stata la partita" facoltativi.
-- **Chiusura anticipata** (admin): "Chiudi le votazioni ora" nel riquadro del risultato, per esempio quando hanno votato tutti. La partita si chiude subito come allo scadere delle 48 ore. Prima imposta la valutazione base ai giocatori: chi non ce l'ha non cambia caratteristiche.
+- **Chiusura anticipata** (admin): "Chiudi le votazioni ora" nel riquadro del risultato, per esempio quando hanno votato tutti. La partita si chiude subito come allo scadere delle 48 ore.
+- **Valutazione di partenza**: chi viene messo in squadra senza una valutazione la riceve da solo, 50 a tutto (stelle a 3), con una prima fotografia nello storico. Le caratteristiche si muovono già dalla prima partita; gli admin possono cambiarle quando vogliono (migrazione 0021).
 - **MVP**: vince il più votato; se i primi due hanno gli stessi voti non c'è MVP.
 - Privacy: i voti singoli non li vede nessuno, nemmeno gli admin. Durante la votazione si vede solo quanti hanno votato; alla chiusura medie (con almeno 3 voti) e MVP.
 - Alla chiusura l'Overall si aggiorna: servono almeno 3 voti, la media è "prudente" (pochi voti restano vicini a 6). Tecnica → tiro, passaggio, dribbling; tattica → visione, difesa. La spinta dei voti è ×1,5 e cala lentamente con le partite giocate (K = 30 / (30 + partite)); massimo ±3 punti per caratteristica a partita e ±4 ogni 30 giorni (contro partite finte). Ogni aumento si riduce man mano che la caratteristica sale sopra 60 (a 80 vale circa la metà, a 90 circa un quarto), così nessuno arriva a 99 solo con voti buoni. Esempio con una partita ogni due settimane partendo da 60: un voto medio di 7 porta a circa 76 dopo un anno e 89 dopo cinque, un 8 a circa 85 e 96, un 6 (neutro) a circa 62 per il solo bonus di presenza.
@@ -229,5 +230,6 @@ select
           and prosrc like '%neroverde%')                                              as m0017,
   exists (select 1 from pg_proc where proname = 'admin_set_roster_champion')          as m0018,
   to_regclass('public.highlight_reactions') is not null                               as m0019,
-  exists (select 1 from pg_proc where proname = 'admin_close_voting')                 as m0020;
+  exists (select 1 from pg_proc where proname = 'admin_close_voting')                 as m0020,
+  exists (select 1 from pg_trigger where tgname = 'match_teams_default_attributes')   as m0021;
 ```

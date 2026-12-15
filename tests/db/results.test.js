@@ -334,6 +334,40 @@ describe('finalize_match', () => {
   });
 });
 
+describe('players without a base rating', () => {
+  it('start from 50 when they are put in a team, and the match moves them from there, with a baseline in the history', async () => {
+    const { id, a, b, all } = await playedMatch('1-1');
+    // Nessuno ha una valutazione impostata da un admin: la riga nasce con il salvataggio delle squadre.
+    expect((await db.query(`select count(*)::int as n from public.player_attributes where player_id = any($1::uuid[])`, [all])).rows[0].n).toBe(6);
+    const baseline = await db.query(`select reason, changed_by, (attributes ->> 'shooting')::float as s from public.attribute_history where player_id = $1`, [a[2]]);
+    expect(baseline.rows).toEqual([{ reason: 'baseline', changed_by: null, s: 50 }]);
+
+    await setResult(organizer, id, 4, 0, [{ player_id: a[2], goals: 3, own_goals: 0 }]);
+    for (const voter of [a[0], a[1], b[0]]) await vote(voter, id, ballot(voter, all, (p) => (p === a[2] ? 9 : 6)));
+    await closeVoting(id);
+    await rpc(db, b[0], `select public.finalize_match($1)`, [id]);
+    const after = (await db.query(`select shooting::float as s, passing::float as p from public.player_attributes where player_id = $1`, [a[2]])).rows[0];
+    expect(after.s).toBeGreaterThan(51);
+    expect(after.p).toBeGreaterThan(50);
+
+    // Riaprire la partita riporta il giocatore a 50, non da' errore per la valutazione precedente mancante.
+    await rpc(db, admin, `select public.admin_reopen_match($1)`, [id]);
+    expect((await db.query(`select shooting::float as s from public.player_attributes where player_id = $1`, [a[2]])).rows[0].s).toBe(50);
+  });
+
+  it('does not touch a rating an admin has already set, and is created once', async () => {
+    const m = await playedMatch('1-1');
+    await rpc(db, admin, `select public.admin_set_attributes($1, $2::jsonb)`, [m.a[0], JSON.stringify({ ...BASE, shooting: 70 })]);
+    // Salvare di nuovo le squadre rimette in squadra gli stessi giocatori: la riga e la fotografia iniziale restano com'erano.
+    const assignments = m.all.map((p, i) => ({ player_id: p, team: i < 3 ? 'A' : 'B', slot: i % 3, gk_order: (i % 3) + 1 }));
+    await db.query(`update public.matches set starts_at = now() + interval '2 hours', ends_at = now() + interval '3 hours',
+                    rsvp_deadline = now() + interval '1 hour' where id = $1`, [m.id]);
+    await rpc(db, organizer, `select public.save_teams($1, '1-1', '1-1', $2::jsonb)`, [m.id, JSON.stringify(assignments)]);
+    expect((await db.query(`select shooting::float as s from public.player_attributes where player_id = $1`, [m.a[0]])).rows[0].s).toBe(70);
+    expect((await db.query(`select count(*)::int as n from public.attribute_history where player_id = $1 and reason = 'baseline'`, [m.a[0]])).rows[0].n).toBe(1);
+  });
+});
+
 describe('admin_close_voting', () => {
   const close = (caller, id) => rpc(db, caller, `select public.admin_close_voting($1)`, [id]);
 

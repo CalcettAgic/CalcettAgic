@@ -94,7 +94,7 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
     canVote && h('a', { class: 'btn btn--primary', href: `#/matches/${match.id}/vote` }, '🗳️ Vota giocatori e MVP'),
     canEnterResult(match, profile) && match.result_at
       && h('a', { class: 'btn btn--ghost', href: `#/matches/${match.id}/result` }, 'Correggi risultato'),
-    isAdmin && phase === 'voting' && closeVotingButton({ supabase, match, players, summary, act }));
+    isAdmin && phase === 'voting' && closeVotingButton({ supabase, match, summary, act }));
 
   const awaiting = phase === 'awaiting_result' && h('div', { class: 'card card--accent' },
     h('h2', {}, '⏱️ Partita iniziata'),
@@ -156,18 +156,14 @@ function videoCard({ supabase, userId, match, highlights, isAdmin, act }) {
 }
 
 // Solo admin: chiude subito le votazioni (per esempio quando hanno votato tutti) invece di aspettare le 48 ore.
-function closeVotingButton({ supabase, match, players, summary, act }) {
+function closeVotingButton({ supabase, match, summary, act }) {
   const button = h('button', { type: 'button', class: 'btn' }, '⏹️ Chiudi le votazioni ora');
   button.addEventListener('click', () => {
-    const unrated = players.filter((p) => !p.rated).length;
     const lines = [
       'Chiudere subito le votazioni?',
       `Hanno votato ${summary?.voters ?? 0} su ${summary?.roster ?? 0}. Chi non ha ancora votato non potrà più farlo.`,
-      'Si aggiornano le caratteristiche dei giocatori, si elegge l\'MVP (se due giocatori hanno gli stessi voti non c\'è MVP) e si calcola il Match Quality.',
+      'Si aggiornano le caratteristiche dei giocatori (chi non ha una valutazione parte da 50), si elegge l\'MVP (se due giocatori hanno gli stessi voti non c\'è MVP) e si calcola il Match Quality.',
     ];
-    if (unrated > 0) {
-      lines.push(`Attenzione: ${unrated} giocatori non hanno ancora una valutazione base e le loro caratteristiche non cambieranno. Meglio impostarla prima (Admin → Valutazione base).`);
-    }
     if (window.confirm(lines.join('\n\n'))) act(() => adminCloseVoting(supabase, match.id), button);
   });
   return button;
