@@ -1,23 +1,27 @@
 import { h } from '../lib/dom.js';
 import { formationSlots } from '../lib/formations.js';
 import { initials } from '../lib/access.js';
+import { championUrl } from '../lib/champion.js';
 
 const SECTOR_LABEL = { GK: 'POR', DEF: 'DIF', MID: 'CEN', FWD: 'ATT' };
 
 function token(player, slot, side, { selectedId, locks = {}, onSelect }) {
   const selected = selectedId === player.id;
-  // Margine dal bordo: la pedina (con nome e valore) non deve uscire dal campo.
-  const fromGoal = 7 + slot.y * 0.4;
+  // Margine dal bordo: la pedina (figura, nome e barra) non deve uscire dal campo né toccare quella della linea dopo.
+  const fromGoal = 6 + slot.y * 0.41;
   const top = side === 'A' ? 100 - fromGoal : fromGoal;
+  const value = Math.round(slot.sector === 'GK' ? player.gk : player.overall);
+  const src = championUrl(player.champion_path);
   const attrs = {
     class: `token token--${side} ${selected ? 'is-selected' : ''} ${player.rated ? '' : 'is-unrated'}`,
     style: `left:${slot.x}%;top:${top}%`,
-    title: `${player.name} – ${SECTOR_LABEL[slot.sector]}`,
+    title: `${player.name} – ${SECTOR_LABEL[slot.sector]} ${value}`,
   };
   const content = [
-    h('span', { class: 'token__dot' }, initials(player.name)),
+    h('span', { class: 'token__art' }, src
+      ? h('img', { class: 'token__figure', src, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' })
+      : h('span', { class: 'token__dot', 'aria-hidden': 'true' }, initials(player.name))),
     h('span', { class: 'token__name' }, player.shortName, locks[player.id] ? ' 📌' : ''),
-    h('span', { class: 'token__meta' }, `${SECTOR_LABEL[slot.sector]} ${Math.round(slot.sector === 'GK' ? player.gk : player.overall)}`),
   ];
   return onSelect
     ? h('button', { ...attrs, type: 'button', 'aria-pressed': String(selected), onClick: () => onSelect(player.id) }, content)

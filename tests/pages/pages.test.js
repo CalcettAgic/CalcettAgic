@@ -4,6 +4,8 @@ import { adminPage } from '../../src/pages/admin.js';
 import { adminRatingsPage } from '../../src/pages/adminRatings.js';
 import { highlightsPage } from '../../src/pages/highlights.js';
 import { matchDetailPage } from '../../src/pages/matchDetail.js';
+import { matchVotePage } from '../../src/pages/matchVote.js';
+import { pitch } from '../../src/components/pitch.js';
 import { playerEditPage } from '../../src/pages/playerEdit.js';
 import { playerPage, playersPage } from '../../src/pages/players.js';
 import { profilePage } from '../../src/pages/profile.js';
@@ -190,5 +192,51 @@ describe('campioncini', () => {
     // Senza campioncino il giocatore non vede nulla di nuovo.
     const plain = await show(profilePage({ supabase, profile: MEMBER, refresh() {} }));
     expect(buttonsOf(plain)).not.toContain('Campo');
+  });
+
+  it('draws pitch players as the full champion figure, or a dot with the initials without one', async () => {
+    const mk = (id, name, extra = {}) => ({ id, name, shortName: name, rated: true, overall: 70, gk: 60, ...extra });
+    const a = [mk('p1', 'Fede', { champion_path: PATH, champion_theme: 'campo' }), mk('p2', 'Marco Rossi')];
+    const root = document.createElement('div');
+    root.append(pitch({ a, b: [mk('p3', 'Luca'), mk('p4', 'Anna')], formationA: '1', formationB: '1' }));
+    expect(root.querySelectorAll('.token')).toHaveLength(4);
+    expect(root.querySelectorAll('.token__figure')).toHaveLength(1);
+    expect(root.querySelector('[title^="Fede"] .token__figure').getAttribute('src')).toBe(URL);
+    expect(root.querySelector('[title^="Marco Rossi"] .token__dot').textContent).toBe('MR');
+  });
+
+  describe('MVP vote', () => {
+    const rows = [['u2', 'Mario Rossi', 'A'], ['u3', 'Fede Coppola', 'A'], ['u4', 'Anna Neri', 'B'], ['u5', 'Luca Blu', 'B']];
+    const profiles = { u2: MEMBER, u3: { ...player('u3', 'Fede Coppola'), champion_path: PATH, champion_theme: 'rossonero' }, u4: player('u4', 'Anna Neri'), u5: player('u5', 'Luca Blu') };
+    const votingMatch = match({
+      id: 'm7', result_at: new Date(Date.now() - 3600e3).toISOString(), ratings_close_at: new Date(Date.now() + 3600e3 * 40).toISOString(),
+      attendances: rows.map(([id]) => ({ player_id: id, status: 'confirmed', waitlist_pos: null, player: profiles[id] })),
+      match_teams: rows.map(([id, , team], i) => ({ player_id: id, team, slot: i % 2, gk_order: 1 })),
+    });
+
+    it('lists the other players as picture cards plus "Nessuno", and sends the chosen one', async () => {
+      const supabase = fakeSupabase({ tables: { matches: [votingMatch] } });
+      const calls = [];
+      const rpc = supabase.rpc;
+      supabase.rpc = (name, args) => { calls.push([name, args]); return rpc(name, args); };
+      const root = await show(matchVotePage({ supabase, profile: MEMBER, params: { id: 'm7' } }));
+
+      const tiles = [...root.querySelectorAll('.mvp-tile')];
+      expect(tiles.map((t) => t.querySelector('.mvp-tile__name').textContent)).toEqual(['Fede', 'Anna', 'Luca', 'Nessuno']);
+      expect(tiles[0].querySelector('.mini__figure').getAttribute('src')).toBe(URL);
+      expect(root.querySelector('input[name="mvp"][value="u2"]')).toBeNull();
+
+      const pick = (name, value) => {
+        const input = root.querySelector(`input[name="${name}"][value="${value}"]`);
+        input.checked = true;
+        input.dispatchEvent(new Event('change'));
+      };
+      pick('mvp', 'u3');
+      for (const id of ['u3', 'u4', 'u5']) pick(`vote-${id}`, 7);
+      root.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const [, args] = calls.find(([name]) => name === 'submit_ratings');
+      expect(args.p_mvp).toBe('u3');
+    });
   });
 });

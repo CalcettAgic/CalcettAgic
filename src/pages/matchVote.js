@@ -4,6 +4,7 @@ import { setFlash } from '../lib/flash.js';
 import { confirmedPlayers } from '../lib/lineup.js';
 import { RATING_FIELDS, isInRoster, matchPhase, timeLeft } from '../lib/results.js';
 import { avatar } from '../components/avatar.js';
+import { miniCard } from '../components/miniCard.js';
 import { errorBox, starPicker } from '../components/ui.js';
 
 const VOTES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -97,14 +98,10 @@ export async function matchVotePage({ supabase, profile, params }) {
       updateProgress();
     };
 
-    const mvpInput = h('input', { type: 'radio', name: 'mvp', value: p.id, class: 'sr-only', checked: mvp === p.id });
-    mvpInput.addEventListener('change', () => { mvp = p.id; });
-
     const card = h('li', { class: `vote-card vote-card--${teamOf(p.id)}`, 'data-player': p.id },
       h('div', { class: 'vote-card__head' },
         avatar(p, 40),
-        h('strong', { class: 'vote-card__name' }, p.name),
-        h('label', { class: 'mvp-pick', title: 'Scegli come MVP' }, mvpInput, h('span', { 'aria-hidden': 'true' }, '🏆'), h('span', {}, 'MVP'))),
+        h('strong', { class: 'vote-card__name' }, p.name)),
       h('p', { class: 'vote-step' }, h('span', { class: 'vote-step__n' }, '1'), 'Voto generale ', h('span', { class: 'vote-step__tag vote-step__tag--req' }, 'obbligatorio')),
       voteScale(`vote-${p.id}`, state.overall, `Voto a ${p.name}`, onOverall),
       toggle,
@@ -153,14 +150,24 @@ export async function matchVotePage({ supabase, profile, params }) {
   };
 
   updateProgress();
-  const noMvp = h('input', { type: 'radio', name: 'mvp', value: '', class: 'sr-only', checked: !mvp });
-  noMvp.addEventListener('change', () => { mvp = null; });
+  const mvpTile = (value, label, content, side) => {
+    const input = h('input', { type: 'radio', name: 'mvp', value, class: 'sr-only', checked: (mvp || '') === value });
+    input.addEventListener('change', () => { mvp = value || null; });
+    return h('label', { class: `mvp-tile ${side ? `mvp-tile--${side}` : 'mvp-tile--none'}`, title: label }, input, content,
+      h('span', { class: 'mvp-tile__name' }, label));
+  };
+  const mvpTiles = [
+    ...others.map((p) => mvpTile(p.id, p.shortName,
+      miniCard(p, h('span', { class: 'mvp-tile__badge', 'aria-hidden': 'true' }, '🏆')), teamOf(p.id))),
+    mvpTile('', 'Nessuno', h('span', { class: 'mini mvp-tile__none', 'aria-hidden': 'true' }, '–'), null),
+  ];
   const form = h('form', { class: 'stack', onSubmit },
     progress,
     h('fieldset', { class: 'card mvp-fieldset' },
       h('legend', {}, '🏆 MVP della partita'),
-      h('p', { class: 'muted small' }, 'Tocca "MVP" accanto al giocatore che scegli (facoltativo, non puoi votare te stesso).'),
-      h('label', { class: 'mvp-pick' }, noMvp, h('span', {}, 'Nessun MVP'))),
+      h('p', { class: 'muted small' },
+        'Chi è stato il migliore in campo? Tocca la carta di un solo giocatore (facoltativo, non puoi votare te stesso). Alla chiusura delle votazioni l\'MVP è il più votato; a parità di voti vince chi ha la media voto più alta.'),
+      h('div', { class: 'mvp-grid', role: 'presentation' }, mvpTiles)),
     section('A'), section('B'),
     h('div', { class: 'card' },
       h('h2', {}, 'Com\'è stata la partita? (facoltativo)'),
