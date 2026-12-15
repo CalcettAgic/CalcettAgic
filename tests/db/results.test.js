@@ -306,4 +306,68 @@ describe('finalize_match', () => {
     const { rows } = await db.query(`select mvp_id from public.matches where id = $1`, [id]);
     expect(rows[0].mvp_id).toBeNull();
   });
+
+  it('elects nobody when the two most voted players have the same votes, even if one has better ratings', async () => {
+    const { id, a, b, all } = await playedMatch();
+    await setResult(organizer, id, 3, 2);
+    // a[0] e b[0] hanno due voti MVP a testa; b[0] ha i voti partita piu' alti, ma a parita' di voti non decide piu' la media.
+    const rate = (voter) => ballot(voter, all, (p) => (p === b[0] ? 9 : 5));
+    await vote(a[1], id, rate(a[1]), a[0]);
+    await vote(b[2], id, rate(b[2]), a[0]);
+    await vote(a[2], id, rate(a[2]), b[0]);
+    await vote(b[1], id, rate(b[1]), b[0]);
+    await closeVoting(id);
+    await rpc(db, a[1], `select public.finalize_match($1)`, [id]);
+    const { rows } = await db.query(`select mvp_id, finalized_at is not null as closed from public.matches where id = $1`, [id]);
+    expect(rows[0]).toEqual({ mvp_id: null, closed: true });
+  });
+
+  it('still elects the player with more votes than the second one', async () => {
+    const { id, a, b, all } = await playedMatch();
+    await setResult(organizer, id, 3, 2);
+    await vote(a[1], id, ballot(a[1], all, () => 6), a[0]);
+    await vote(b[2], id, ballot(b[2], all, () => 6), a[0]);
+    await vote(a[2], id, ballot(a[2], all, () => 6), b[0]);
+    await closeVoting(id);
+    await rpc(db, a[1], `select public.finalize_match($1)`, [id]);
+    expect((await db.query(`select mvp_id from public.matches where id = $1`, [id])).rows[0].mvp_id).toBe(a[0]);
+  });
+});
+
+describe('admin_close_voting', () => {
+  const close = (caller, id) => rpc(db, caller, `select public.admin_close_voting($1)`, [id]);
+
+  it('lets only an admin close the votes before the deadline, and then closes the match as the deadline would', async () => {
+    const { id, a, b, all } = await playedMatch();
+    for (const p of all) {
+      await rpc(db, admin, `select public.admin_set_attributes($1, $2::jsonb)`, [p, JSON.stringify(BASE)]);
+    }
+    await expect(close(admin, id)).rejects.toThrow(/Inserisci prima il risultato/);
+    await setResult(organizer, id, 5, 1);
+    for (const voter of all) {
+      await vote(voter, id, ballot(voter, all, (p) => (p === b[0] ? 10 : 6)), voter === b[0] ? a[1] : b[0]);
+    }
+
+    // L'organizzatore e i giocatori non possono: solo un admin.
+    await expect(close(organizer, id)).rejects.toThrow(/riservata agli admin/);
+    await expect(close(a[0], id)).rejects.toThrow(/riservata agli admin/);
+    expect((await db.query(`select finalized_at from public.matches where id = $1`, [id])).rows[0].finalized_at).toBeNull();
+
+    await close(admin, id);
+    const row = (await db.query(`select mvp_id, finalized_at is not null as closed, ratings_close_at <= now() as over from public.matches where id = $1`, [id])).rows[0];
+    expect(row).toEqual({ mvp_id: b[0], closed: true, over: true });
+    expect((await db.query(`select shooting::float as s from public.player_attributes where player_id = $1`, [b[0]])).rows[0].s).toBe(63);
+
+    await expect(close(admin, id)).rejects.toThrow(/già chiuse/);
+    await expect(vote(a[0], id, ballot(a[0], all, () => 7))).rejects.toThrow();
+  });
+
+  it('also closes a match whose deadline has already passed but that nobody has opened yet', async () => {
+    const { id, all } = await playedMatch();
+    await setResult(organizer, id, 2, 2);
+    await vote(all[0], id, ballot(all[0], all, () => 7));
+    await closeVoting(id);
+    await close(admin, id);
+    expect((await db.query(`select finalized_at is not null as closed from public.matches where id = $1`, [id])).rows[0].closed).toBe(true);
+  });
 });

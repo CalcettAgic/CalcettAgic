@@ -47,7 +47,7 @@ export function resultCard({ match, players, summary, phase, actions }) {
           h('span', { class: 'mvp-banner__label' }, '🏆 MVP della partita'),
           h('strong', { class: 'mvp-banner__name' }, mvp.name),
           h('span', { class: 'muted small' }, `${stats.get(mvp.id)?.mvp_votes ?? 0} voti`))]
-        : h('span', { class: 'muted' }, '🏆 Nessun MVP (nessun voto o parità perfetta)')),
+        : h('span', { class: 'muted' }, '🏆 Nessun MVP (nessun voto o voti pari)')),
     phase === 'finalized' && qualityMeter(match.match_quality),
     phase === 'finalized' && (summary?.feedback?.intensity != null || summary?.feedback?.fun != null) && h('p', { class: 'muted' },
       [summary.feedback.intensity != null && `Intensità ${summary.feedback.intensity}/5 (${summary.feedback.intensity_count})`,

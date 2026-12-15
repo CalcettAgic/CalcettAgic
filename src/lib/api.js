@@ -100,6 +100,7 @@ export const createMatch = (sb, m) => run(sb.rpc('create_match', matchParams(m))
 export const updateMatch = (sb, id, m) => run(sb.rpc('update_match', { p_match_id: id, ...matchParams(m) }));
 export const cancelMatch = (sb, id) => run(sb.rpc('cancel_match', { p_match_id: id }));
 export const adminReopenMatch = (sb, id) => run(sb.rpc('admin_reopen_match', { p_match_id: id }));
+export const adminCloseVoting = (sb, id) => run(sb.rpc('admin_close_voting', { p_match_id: id }));
 export const adminDeleteMatch = (sb, id) => run(sb.rpc('admin_delete_match', { p_match_id: id }));
 export const adminMakeAdmin = (sb, target) => run(sb.rpc('admin_make_admin', { p_target: target }));
 export const setPlayersPerTeam = (sb, id, playersPerTeam) =>

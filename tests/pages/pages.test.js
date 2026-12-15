@@ -70,6 +70,32 @@ describe('matchDetailPage', () => {
     expect(buttonsOf(member)).not.toContain('Annulla partita');
   });
 
+  it('lets only an admin close the votes early, after a confirmation that says how many voted', async () => {
+    const soon = (h2) => new Date(Date.now() + h2 * 3600e3).toISOString();
+    const voting = match({ starts_at: soon(-70), ends_at: soon(-69), result_at: soon(-5), ratings_close_at: soon(40), score_a: 4, score_b: 2 });
+    const calls = [];
+    const supabase = fakeSupabase({ tables: { matches: [voting], profiles: [ORGANIZER, MEMBER] }, rpc: { get_match_summary: { closed: false, voters: 3, roster: 4, players: [], feedback: {} } } });
+    const rpc = supabase.rpc;
+    supabase.rpc = (name, args) => { calls.push(name); return rpc(name, args); };
+
+    const asOrganizer = await show(matchDetailPage({ supabase, profile: ORGANIZER, params: { id: voting.id }, refresh() {} }));
+    expect(buttonsOf(asOrganizer)).not.toContain('⏹️ Chiudi le votazioni ora');
+
+    const root = await show(matchDetailPage({ supabase, profile: ADMIN, params: { id: voting.id }, refresh() {} }));
+    const button = [...root.querySelectorAll('button')].find((b) => b.textContent.includes('Chiudi le votazioni ora'));
+    const originalConfirm = window.confirm;
+    const confirm = vi.fn().mockReturnValue(false);
+    window.confirm = confirm;
+    button.click();
+    expect(confirm.mock.calls[0][0]).toContain('Hanno votato 3 su 4');
+    expect(calls).not.toContain('admin_close_voting');
+    confirm.mockReturnValue(true);
+    button.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(calls).toContain('admin_close_voting');
+    window.confirm = originalConfirm;
+  });
+
   it('says so when the match does not exist', async () => {
     const root = await show(matchDetailPage({ supabase: fakeSupabase(), profile: ADMIN, params: { id: 'nope' }, refresh() {} }));
     expect(root.textContent).toContain('Partita non trovata');

@@ -166,7 +166,7 @@ export async function matchVotePage({ supabase, profile, params }) {
     h('fieldset', { class: 'card mvp-fieldset' },
       h('legend', {}, '🏆 MVP della partita'),
       h('p', { class: 'muted small' },
-        'Chi è stato il migliore in campo? Tocca la carta di un solo giocatore (facoltativo, non puoi votare te stesso). Alla chiusura delle votazioni l\'MVP è il più votato; a parità di voti vince chi ha la media voto più alta.'),
+        'Chi è stato il migliore in campo? Tocca la carta di un solo giocatore (facoltativo, non puoi votare te stesso). Alla chiusura delle votazioni l\'MVP è il più votato; se due giocatori hanno gli stessi voti non c\'è MVP.'),
       h('div', { class: 'mvp-grid', role: 'presentation' }, mvpTiles)),
     section('A'), section('B'),
     h('div', { class: 'card' },

@@ -1,6 +1,6 @@
 import { h } from '../lib/dom.js';
 import {
-  adminDeleteMatch, adminReopenMatch, adminSetMatchVideo, cancelMatch, finalizeMatch, getMatch, getMatchSummary, listAttributes,
+  adminDeleteMatch, adminReopenMatch, adminCloseVoting, adminSetMatchVideo, cancelMatch, finalizeMatch, getMatch, getMatchSummary, listAttributes,
   listHighlights, listPlayers, organizerAction, setPlayersPerTeam,
 } from '../lib/api.js';
 import { driveFolderUrl } from '../lib/drive.js';
@@ -93,7 +93,8 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
   const resultActions = h('div', { class: 'btn-row' },
     canVote && h('a', { class: 'btn btn--primary', href: `#/matches/${match.id}/vote` }, '🗳️ Vota giocatori e MVP'),
     canEnterResult(match, profile) && match.result_at
-      && h('a', { class: 'btn btn--ghost', href: `#/matches/${match.id}/result` }, 'Correggi risultato'));
+      && h('a', { class: 'btn btn--ghost', href: `#/matches/${match.id}/result` }, 'Correggi risultato'),
+    isAdmin && phase === 'voting' && closeVotingButton({ supabase, match, players, summary, act }));
 
   const awaiting = phase === 'awaiting_result' && h('div', { class: 'card card--accent' },
     h('h2', {}, '⏱️ Partita iniziata'),
@@ -152,6 +153,24 @@ function videoCard({ supabase, userId, match, highlights, isAdmin, act }) {
     highlights.length > 0 && highlightGrid(highlights, { supabase, userId }),
     !folder && highlights.length === 0 && h('p', { class: 'muted' }, 'Nessun video per questa partita.'),
     isAdmin && h('div', { class: 'video-link' }, input, save));
+}
+
+// Solo admin: chiude subito le votazioni (per esempio quando hanno votato tutti) invece di aspettare le 48 ore.
+function closeVotingButton({ supabase, match, players, summary, act }) {
+  const button = h('button', { type: 'button', class: 'btn' }, '⏹️ Chiudi le votazioni ora');
+  button.addEventListener('click', () => {
+    const unrated = players.filter((p) => !p.rated).length;
+    const lines = [
+      'Chiudere subito le votazioni?',
+      `Hanno votato ${summary?.voters ?? 0} su ${summary?.roster ?? 0}. Chi non ha ancora votato non potrà più farlo.`,
+      'Si aggiornano le caratteristiche dei giocatori, si elegge l\'MVP (se due giocatori hanno gli stessi voti non c\'è MVP) e si calcola il Match Quality.',
+    ];
+    if (unrated > 0) {
+      lines.push(`Attenzione: ${unrated} giocatori non hanno ancora una valutazione base e le loro caratteristiche non cambieranno. Meglio impostarla prima (Admin → Valutazione base).`);
+    }
+    if (window.confirm(lines.join('\n\n'))) act(() => adminCloseVoting(supabase, match.id), button);
+  });
+  return button;
 }
 
 // Strumenti riservati agli admin: riaprire una partita chiusa (per correggerla) o eliminarla.
