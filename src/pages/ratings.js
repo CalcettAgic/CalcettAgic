@@ -1,5 +1,5 @@
 import { h } from '../lib/dom.js';
-import { adminSetAttributes, getAttributes, getPlayer } from '../lib/api.js';
+import { adminListRoster, adminSetAttributes, adminSetRosterAttributes, getAttributes, getPlayer } from '../lib/api.js';
 import { setFlash } from '../lib/flash.js';
 import { ROLE_LABELS } from '../lib/labels.js';
 import { GK_ATTRIBUTES, OUTFIELD_ATTRIBUTES, STAR_ATTRIBUTES, overall } from '../lib/ratings.js';
@@ -7,11 +7,22 @@ import { errorBox, starPicker } from '../components/ui.js';
 
 const START_VALUE = 50;
 
-export async function ratingsPage({ supabase, profile, params }) {
+// Valutazioni di un giocatore, oppure (route 'roster-ratings') di un collega in elenco che non ha ancora fatto l'accesso:
+// in quel caso si salvano sull'elenco e passano al profilo quando un admin conferma "chi sei".
+export async function ratingsPage({ supabase, profile, params, route }) {
   if (profile.app_role !== 'admin') return h('p', { class: 'alert' }, 'Solo gli admin possono modificare le valutazioni.');
-  const [player, current] = await Promise.all([getPlayer(supabase, params.id), getAttributes(supabase, params.id)]);
-  if (!player) return h('p', { class: 'alert' }, 'Giocatore non trovato.');
-
+  const roster = route === 'roster-ratings';
+  let player;
+  let current;
+  if (roster) {
+    const entry = (await adminListRoster(supabase).catch(() => [])).find((e) => e.id === params.id);
+    player = entry && { id: entry.id, full_name: entry.full_name, preferred_role: entry.preferred_role };
+    current = entry?.attributes ?? null;
+  } else {
+    [player, current] = await Promise.all([getPlayer(supabase, params.id), getAttributes(supabase, params.id)]);
+  }
+  if (!player) return h('p', { class: 'alert' }, roster ? 'Collega non trovato.' : 'Giocatore non trovato.');
+  const back = roster ? '#/admin' : `#/players/${player.id}`;
   const values = {};
   const touched = new Set();
   const preview = h('div', { class: 'ovr-preview' });
@@ -57,20 +68,21 @@ export async function ratingsPage({ supabase, profile, params }) {
     submit.disabled = true;
     error.show('');
     try {
-      await adminSetAttributes(supabase, player.id,
-        Object.fromEntries(Object.keys(values).map((k) => [k, valueOf(k)])));
+      const payload = Object.fromEntries(Object.keys(values).map((k) => [k, valueOf(k)]));
+      await (roster ? adminSetRosterAttributes(supabase, player.id, payload) : adminSetAttributes(supabase, player.id, payload));
     } catch (err) {
       error.show(err.message);
       submit.disabled = false;
       return;
     }
     setFlash('Valutazioni salvate.');
-    window.location.hash = `#/players/${player.id}`;
+    window.location.hash = back;
   }
 
   return h('section', { class: 'stack' },
-    h('a', { class: 'muted small', href: `#/players/${player.id}` }, `← ${player.full_name}`),
+    h('a', { class: 'muted small', href: back }, `← ${player.full_name}`),
     h('h1', {}, `Valutazioni di ${player.full_name}`),
+    roster && h('p', { class: 'notice' }, 'Collega non ancora entrato: queste valutazioni passano al suo profilo quando fa l\'accesso e un admin conferma "chi sei". Dopo la prima partita chiusa non vengono più sovrascritte.'),
     !current && h('p', { class: 'notice' }, 'Giocatore non ancora valutato: i valori partono da 50.'),
     h('form', { class: 'card form form--wide', onSubmit },
       h('h2', {}, 'Overall per ruolo'),
@@ -83,7 +95,7 @@ export async function ratingsPage({ supabase, profile, params }) {
       h('p', { class: 'muted small' }, "Come in FIFA: non incidono sull'Overall."),
       h('div', { class: 'grid grid--2' }, starFields),
       error,
-      h('div', { class: 'btn-row' }, submit, h('a', { class: 'btn btn--ghost', href: `#/players/${player.id}` }, 'Annulla')),
+      h('div', { class: 'btn-row' }, submit, h('a', { class: 'btn btn--ghost', href: back }, 'Annulla')),
     ),
   );
 }

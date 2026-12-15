@@ -43,6 +43,7 @@ const PAGES = {
   players: playersPage,
   player: playerPage,
   'player-ratings': ratingsPage,
+  'roster-ratings': ratingsPage,
   'player-edit': playerEditPage,
   profile: profilePage,
 };

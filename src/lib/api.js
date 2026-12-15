@@ -162,6 +162,8 @@ export const claimRosterEntry = (sb, entryId) => run(sb.rpc('claim_roster_entry'
 export const cancelRosterClaim = (sb) => run(sb.rpc('cancel_roster_claim'));
 
 export const adminListRoster = (sb) => run(sb.rpc('admin_list_roster'));
+export const adminSetRosterAttributes = (sb, entryId, attributes) =>
+  run(sb.rpc('admin_set_roster_attributes', { p_entry_id: entryId, p_attributes: attributes }));
 export const adminAddRosterEntry = (sb, { fullName, role, foot }) =>
   run(sb.rpc('admin_add_roster_entry', { p_full_name: fullName, p_role: role || null, p_foot: foot || null }));
 export const adminUpdateRosterEntry = (sb, entryId, { fullName, role, foot }) =>

@@ -10,7 +10,7 @@ const NAV_GROUPS = {
   players: ['players', 'player', 'player-ratings', 'player-edit'],
   leaderboards: ['leaderboards'],
   profile: ['profile'],
-  admin: ['admin'],
+  admin: ['admin', 'roster-ratings'],
 };
 
 export function renderHeader({ supabase, profile, route, params }) {

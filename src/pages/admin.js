@@ -4,11 +4,14 @@ import {
   adminMakeAdmin, adminSetMemberName, adminSetMemberStatus, adminUpdateRosterEntry, removeChampion,
 } from '../lib/api.js';
 import { FOOT_LABELS, ROLE_LABELS } from '../lib/labels.js';
+import { overall, overallTier } from '../lib/ratings.js';
 import { avatar } from '../components/avatar.js';
 import { championUploader } from '../components/championAdmin.js';
 import { errorBox, options, roleChip } from '../components/ui.js';
 
 const STATUS_LABELS = { pending: 'In attesa', active: 'Attivo', rejected: 'Rifiutato', disabled: 'Disattivato' };
+// Overall di un collega in elenco, se un admin ha già impostato le sue caratteristiche.
+const overallOf = (entry) => overall(entry.attributes, entry.preferred_role);
 const ROSTER_STATES = {
   free: ['Libero', 'chip--waitlist'],
   requested: ['Richiesto', 'chip--maybe'],
@@ -160,7 +163,10 @@ function rosterCard({ supabase, roster, act, button }) {
         entry.member?.email && h('span', { class: 'muted small' }, entry.member.email)),
       roleChip(entry.preferred_role),
       h('span', { class: `chip ${tone}` }, label),
+      entry.state !== 'claimed' && h('span', { class: `ovr ovr--sm ovr--${overallTier(overallOf(entry))}`, title: entry.attributes ? 'Overall impostato' : 'Valutazione non ancora impostata' },
+        overallOf(entry) == null ? '–' : String(overallOf(entry))),
       h('div', { class: 'member__actions' },
+        entry.state !== 'claimed' && h('a', { class: 'btn btn--sm btn--ghost', href: `#/admin/roster/${entry.id}/ratings` }, 'Valutazioni'),
         entry.state === 'free' && button('Modifica', 'btn--ghost', () => {
           draft = { editing: entry.id, name: entry.full_name, role: entry.preferred_role || '', foot: entry.foot || '' };
           show();

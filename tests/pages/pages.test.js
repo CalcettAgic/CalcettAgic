@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { adminPage } from '../../src/pages/admin.js';
 import { adminRatingsPage } from '../../src/pages/adminRatings.js';
+import { ratingsPage } from '../../src/pages/ratings.js';
 import { renderHeader } from '../../src/components/header.js';
 import { highlightsPage } from '../../src/pages/highlights.js';
 import { matchDetailPage } from '../../src/pages/matchDetail.js';
@@ -125,6 +126,42 @@ describe('adminPage', () => {
     expect(rowOf('Anna Bianchi').querySelector('details.member__champion input[type="file"]')).not.toBeNull();
     expect(rowOf('Bruno Verdi').querySelector('details.member__champion input[type="file"]')).not.toBeNull();
     expect(rowOf('Carla Neri').querySelector('details.member__champion')).toBeNull();
+  });
+
+  it('shows the overall already set for roster colleagues, and a link to edit their ratings, only until they have a profile', async () => {
+    const ATTR = Object.fromEntries(['pace', 'shooting', 'passing', 'dribbling', 'defending', 'physical', 'stamina', 'vision',
+      'gk_reflexes', 'gk_positioning', 'gk_handling', 'gk_diving', 'gk_kicking'].map((k) => [k, 60]));
+    const entry = (id, name, state, attributes) => ({
+      id, full_name: name, preferred_role: 'MID', foot: null, state, champion_path: null, champion_theme: 'nerazzurro', attributes,
+      member: state === 'free' ? null : { id: `m-${id}`, email: `${id}@x.it` },
+    });
+    const roster = [entry('r1', 'Anna Bianchi', 'free', ATTR), entry('r2', 'Bruno Verdi', 'free', null), entry('r3', 'Carla Neri', 'claimed', ATTR)];
+    const root = await show(adminPage({ supabase: fakeSupabase({ rpc: { admin_list_members: members, admin_list_roster: roster } }), profile: ADMIN, refresh() {} }));
+    const rowOf = (name) => [...root.querySelectorAll('li.member')].find((li) => li.querySelector('strong')?.textContent === name);
+    expect(rowOf('Anna Bianchi').querySelector('.ovr').textContent).toBe('60');
+    expect(rowOf('Bruno Verdi').querySelector('.ovr').textContent).toBe('–');
+    expect(rowOf('Anna Bianchi').querySelector('a[href="#/admin/roster/r1/ratings"]')).not.toBeNull();
+    expect(rowOf('Carla Neri').querySelector('a[href*="/ratings"]')).toBeNull();
+  });
+
+  it('edits the ratings of a roster colleague on the same page used for players', async () => {
+    const entry = { id: '0a1b2c3d-1111-4222-8333-444455556666', full_name: 'Anna Bianchi', preferred_role: 'FWD', state: 'free', attributes: null };
+    const calls = [];
+    const supabase = fakeSupabase({ rpc: { admin_list_roster: [entry] } });
+    const rpc = supabase.rpc;
+    supabase.rpc = (name, args) => { calls.push([name, args]); return rpc(name, args); };
+    const root = await show(ratingsPage({ supabase, profile: ADMIN, params: { id: entry.id }, route: 'roster-ratings' }));
+    expect(root.textContent).toContain('Valutazioni di Anna Bianchi');
+    expect(root.textContent).toContain('Collega non ancora entrato');
+    root.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const [, args] = calls.find(([name]) => name === 'admin_set_roster_attributes');
+    expect(args.p_entry_id).toBe(entry.id);
+    expect(args.p_attributes.pace).toBe(50);
+    expect(args.p_attributes.skill_moves).toBe(3);
+
+    const missing = await show(ratingsPage({ supabase: fakeSupabase({ rpc: { admin_list_roster: [] } }), profile: ADMIN, params: { id: 'zz' }, route: 'roster-ratings' }));
+    expect(missing.textContent).toContain('Collega non trovato');
   });
 });
 

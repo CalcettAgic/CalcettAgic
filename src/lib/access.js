@@ -18,6 +18,7 @@ const ROUTES = [
   [/^profile$/, 'profile'],
   [/^admin$/, 'admin'],
   [/^admin\/ratings$/, 'admin-ratings'],
+  [new RegExp(`^admin/roster/${UUID}/ratings$`), 'roster-ratings'],
 ];
 
 export function parseRoute(hash) {
@@ -36,6 +37,7 @@ export function resolveView({ session, profile, route }) {
   if (profile.status !== 'active') return 'blocked';
   if (route.name === 'admin' && profile.app_role !== 'admin') return 'home';
   if (route.name === 'admin-ratings' && profile.app_role !== 'admin') return 'home';
+  if (route.name === 'roster-ratings' && profile.app_role !== 'admin') return 'home';
   if (route.name === 'player-ratings' && profile.app_role !== 'admin') return 'player';
   if (route.name === 'player-edit' && profile.app_role !== 'admin') return 'player';
   return route.name;
