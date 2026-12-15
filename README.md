@@ -139,17 +139,17 @@ tests/               test Vitest: logica pura, tests/db (SQL su PGlite) e tests/
 
 1. Su [Google Cloud Console](https://console.cloud.google.com) crea un progetto.
 2. In **Google Auth Platform**:
-   - **Branding**: nome app, email di assistenza, Home page `https://gabrielschifoneagic.github.io/CalcettAgic/`, privacy policy `https://gabrielschifoneagic.github.io/CalcettAgic/privacy.html` (obbligatori per pubblicare).
+   - **Branding**: nome app, email di assistenza, Home page `https://calcettagic.github.io/CalcettAgic/`, privacy policy `https://calcettagic.github.io/CalcettAgic/privacy.html` (obbligatori per pubblicare). In **Domini autorizzati** servono `calcettagic.github.io` e il dominio `<project-ref>.supabase.co`.
    - **Audience**: tipo *External*, poi pubblica l'app (altrimenti entrano solo gli utenti di test).
    - **Data Access**: scope `openid`, `userinfo.email`, `userinfo.profile`.
    - **Clients → Create client** → *Web application*:
-     - Authorized JavaScript origins: `https://gabrielschifoneagic.github.io` e `http://localhost:5173`
+     - Authorized JavaScript origins: `https://calcettagic.github.io` e `http://localhost:5173`
      - Authorized redirect URIs: la callback mostrata in Supabase (`https://<project-ref>.supabase.co/auth/v1/callback`)
 3. In Supabase → **Authentication → Sign In / Providers → Google**: abilita e incolla Client ID e Client Secret.
    Il Client Secret resta SOLO in Supabase.
 4. In Supabase → **Authentication → URL Configuration**:
-   - Site URL: `https://gabrielschifoneagic.github.io/CalcettAgic/`
-   - Redirect URLs: `https://gabrielschifoneagic.github.io/CalcettAgic/` e `http://localhost:5173/`
+   - Site URL: `https://calcettagic.github.io/CalcettAgic/`
+   - Redirect URLs: `https://calcettagic.github.io/CalcettAgic/` e `http://localhost:5173/`
 
 ### 3. Primi admin
 
