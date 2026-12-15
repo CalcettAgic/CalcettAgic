@@ -176,10 +176,19 @@ export const adminSetMemberName = (sb, target, fullName) => run(sb.rpc('admin_se
 // Campioncini (caricature). Il file va su Storage solo se un admin: lo impone la policy del bucket.
 export const adminSetChampion = (sb, target, path) => run(sb.rpc('admin_set_champion', { p_target: target, p_path: path || null }));
 export const setChampionTheme = (sb, target, theme) => run(sb.rpc('set_champion_theme', { p_target: target, p_theme: theme }));
+export const adminSetRosterChampion = (sb, entryId, path) => run(sb.rpc('admin_set_roster_champion', { p_entry_id: entryId, p_path: path || null }));
+export const adminSetRosterTheme = (sb, entryId, theme) => run(sb.rpc('admin_set_roster_theme', { p_entry_id: entryId, p_theme: theme }));
+
+// Il campioncino sta sul profilo ('profile') oppure, prima del primo accesso, sul collega in elenco ('roster').
+const CHAMPION_TARGETS = {
+  profile: { table: 'profiles', setPath: adminSetChampion, setTheme: setChampionTheme },
+  roster: { table: 'roster_entries', setPath: adminSetRosterChampion, setTheme: adminSetRosterTheme },
+};
+export const championTarget = (kind = 'profile') => CHAMPION_TARGETS[kind] || CHAMPION_TARGETS.profile;
 
 // Percorso salvato ora nel database (non quello visto quando si è aperta la pagina: un altro admin può averlo cambiato).
-const currentChampionPath = async (sb, playerId) =>
-  (await run(sb.from('profiles').select('champion_path').eq('id', playerId).maybeSingle()))?.champion_path ?? null;
+const currentChampionPath = async (sb, id, kind) =>
+  (await run(sb.from(championTarget(kind).table).select('champion_path').eq('id', id).maybeSingle()))?.champion_path ?? null;
 
 // Cancella dei file dal bucket. Restituisce il messaggio d'errore, oppure null se è andato tutto bene.
 async function removeFiles(bucket, paths) {
@@ -192,27 +201,28 @@ async function removeFiles(bucket, paths) {
 const leftover = (failure) => (failure ? `Salvato, ma il vecchio file non è stato eliminato dall'archivio (${failure}).` : null);
 
 // Carica il PNG (già ridotto), lo collega al giocatore e toglie il file precedente. Restituisce { path, warning }.
-export async function replaceChampion(sb, playerId, blob) {
-  const path = newChampionPath(playerId);
+export async function replaceChampion(sb, id, blob, kind = 'profile') {
+  const { setPath } = championTarget(kind);
+  const path = newChampionPath(id);
   const bucket = sb.storage.from('champions');
   const { error } = await bucket.upload(path, blob, { contentType: 'image/png', upsert: false });
   if (error) throw new Error(error.message);
-  const previous = await currentChampionPath(sb, playerId).catch(() => null);
+  const previous = await currentChampionPath(sb, id, kind).catch(() => null);
   try {
-    await adminSetChampion(sb, playerId, path);
+    await setPath(sb, id, path);
   } catch (err) {
     // Se la risposta è andata persa ma il database ha già salvato il nuovo file, cancellarlo lascerebbe il profilo senza immagine:
     // si cancella solo se il profilo non lo usa (e nel dubbio si tiene).
-    const saved = await currentChampionPath(sb, playerId).catch(() => path);
+    const saved = await currentChampionPath(sb, id, kind).catch(() => path);
     if (saved !== path) await removeFiles(bucket, [path]);
     throw err;
   }
   return { path, warning: leftover(await removeFiles(bucket, [previous !== path ? previous : null])) };
 }
 
-export async function removeChampion(sb, playerId) {
-  const previous = await currentChampionPath(sb, playerId).catch(() => null);
-  await adminSetChampion(sb, playerId, null);
+export async function removeChampion(sb, id, kind = 'profile') {
+  const previous = await currentChampionPath(sb, id, kind).catch(() => null);
+  await championTarget(kind).setPath(sb, id, null);
   return { warning: leftover(await removeFiles(sb.storage.from('champions'), [previous])) };
 }
 

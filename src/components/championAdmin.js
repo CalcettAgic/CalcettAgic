@@ -1,12 +1,12 @@
 import { h } from '../lib/dom.js';
-import { replaceChampion, removeChampion, setChampionTheme } from '../lib/api.js';
+import { championTarget, replaceChampion, removeChampion } from '../lib/api.js';
 import { CHAMPION_THEMES, checkSourceFile, championUrl, themeOf } from '../lib/champion.js';
 import { resizeChampion } from '../lib/image.js';
 import { errorBox } from './ui.js';
 
-// Scelta del tema dello sfondo: la fa il giocatore per sé, l'admin per chiunque.
+// Scelta del tema dello sfondo: la fa il giocatore per sé, l'admin per chiunque (kind 'roster': per un collega non ancora entrato).
 // Si aggiorna sul posto (senza ricaricare la pagina) così non si perdono le modifiche non salvate negli altri campi.
-export function themePicker({ supabase, player }) {
+export function themePicker({ supabase, player, kind = 'profile' }) {
   const error = errorBox();
   let current = themeOf(player);
   const mark = () => buttons.forEach((b) => {
@@ -21,7 +21,7 @@ export function themePicker({ supabase, player }) {
       error.show('');
       buttons.forEach((b) => { b.disabled = true; });
       try {
-        await setChampionTheme(supabase, player.id, value);
+        await championTarget(kind).setTheme(supabase, player.id, value);
         current = value;
         mark();
       } catch (err) {
@@ -39,9 +39,10 @@ export function themePicker({ supabase, player }) {
     error);
 }
 
-// Solo admin: carica, sostituisce o toglie il campioncino di un giocatore. Il PNG viene ridotto nel browser prima dell'invio.
+// Solo admin: carica, sostituisce o toglie il campioncino di un giocatore (o di un collega in elenco, kind 'roster').
+// Il PNG viene ridotto nel browser prima dell'invio.
 // Dopo ogni operazione il pannello si ricostruisce da solo con il nuovo stato; il resto della pagina non si tocca.
-export function championUploader({ supabase, player, notice = '' }) {
+export function championUploader({ supabase, player, notice = '', kind = 'profile' }) {
   const error = errorBox();
   const status = h('p', { class: 'muted small', role: 'status' }, notice);
   const input = h('input', { type: 'file', accept: 'image/png', 'aria-label': 'File PNG del campioncino' });
@@ -55,7 +56,7 @@ export function championUploader({ supabase, player, notice = '' }) {
     status.textContent = text;
   };
   const rebuild = (champion_path, message) => card.replaceWith(championUploader({
-    supabase, player: { ...player, champion_path }, notice: message || 'Fatto.',
+    supabase, player: { ...player, champion_path }, notice: message || 'Fatto.', kind,
   }));
 
   upload.addEventListener('click', async () => {
@@ -67,7 +68,7 @@ export function championUploader({ supabase, player, notice = '' }) {
     try {
       const blob = await resizeChampion(file);
       status.textContent = 'Carico…';
-      const { path, warning } = await replaceChampion(supabase, player.id, blob);
+      const { path, warning } = await replaceChampion(supabase, player.id, blob, kind);
       rebuild(path, warning);
     } catch (err) {
       error.show(err.message);
@@ -80,7 +81,7 @@ export function championUploader({ supabase, player, notice = '' }) {
     error.show('');
     busy(true);
     try {
-      const { warning } = await removeChampion(supabase, player.id);
+      const { warning } = await removeChampion(supabase, player.id, kind);
       rebuild(null, warning);
     } catch (err) {
       error.show(err.message);
@@ -97,6 +98,6 @@ export function championUploader({ supabase, player, notice = '' }) {
     h('div', { class: 'btn-row' }, upload, remove),
     status,
     error,
-    player.champion_path && themePicker({ supabase, player }));
+    player.champion_path && themePicker({ supabase, player, kind }));
   return card;
 }

@@ -87,6 +87,19 @@ describe('adminPage', () => {
     expect(rows['Luca Neri']).toEqual(['Nome', 'Togli richiesta', 'Approva', 'Rifiuta']);
     expect(rows['Ugo Blu']).toEqual(['Nome', 'Riattiva']);
   });
+
+  it('offers the champion upload for roster colleagues who have not signed in yet, but not for those who already have a profile', async () => {
+    const entry = (id, name, state) => ({
+      id, full_name: name, preferred_role: 'MID', foot: null, state, champion_path: null, champion_theme: 'nerazzurro',
+      member: state === 'free' ? null : { id: `m-${id}`, email: `${id}@x.it` },
+    });
+    const roster = [entry('r1', 'Anna Bianchi', 'free'), entry('r2', 'Bruno Verdi', 'requested'), entry('r3', 'Carla Neri', 'claimed')];
+    const root = await show(adminPage({ supabase: fakeSupabase({ rpc: { admin_list_members: members, admin_list_roster: roster } }), profile: ADMIN, refresh() {} }));
+    const rowOf = (name) => [...root.querySelectorAll('li.member')].find((li) => li.querySelector('strong')?.textContent === name);
+    expect(rowOf('Anna Bianchi').querySelector('details.member__champion input[type="file"]')).not.toBeNull();
+    expect(rowOf('Bruno Verdi').querySelector('details.member__champion input[type="file"]')).not.toBeNull();
+    expect(rowOf('Carla Neri').querySelector('details.member__champion')).toBeNull();
+  });
 });
 
 describe('highlightsPage', () => {

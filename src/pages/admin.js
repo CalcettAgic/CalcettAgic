@@ -1,10 +1,11 @@
 import { h } from '../lib/dom.js';
 import {
   adminAddRosterEntry, adminClearClaim, adminDeleteRosterEntry, adminListRoster, adminReleaseRosterEntry,
-  adminMakeAdmin, adminSetMemberName, adminSetMemberStatus, adminUpdateRosterEntry,
+  adminMakeAdmin, adminSetMemberName, adminSetMemberStatus, adminUpdateRosterEntry, removeChampion,
 } from '../lib/api.js';
 import { FOOT_LABELS, ROLE_LABELS } from '../lib/labels.js';
 import { avatar } from '../components/avatar.js';
+import { championUploader } from '../components/championAdmin.js';
 import { errorBox, options, roleChip } from '../components/ui.js';
 
 const STATUS_LABELS = { pending: 'In attesa', active: 'Attivo', rejected: 'Rifiutato', disabled: 'Disattivato' };
@@ -148,7 +149,12 @@ function rosterCard({ supabase, roster, act, button }) {
 
   const item = (entry) => {
     const [label, tone] = ROSTER_STATES[entry.state];
+    // Il campioncino del collega si carica prima del suo accesso; dopo la conferma passa al profilo e si gestisce da lì.
+    const champion = entry.state !== 'claimed' && h('details', { class: 'member__champion' },
+      h('summary', {}, entry.champion_path ? 'Campioncino caricato · modifica' : 'Campioncino · carica'),
+      championUploader({ supabase, player: entry, kind: 'roster' }));
     return h('li', { class: 'member' },
+      avatar({ full_name: entry.full_name, champion_path: entry.champion_path }, 40),
       h('div', { class: 'member__info' },
         h('strong', {}, entry.full_name),
         entry.member?.email && h('span', { class: 'muted small' }, entry.member.email)),
@@ -161,13 +167,20 @@ function rosterCard({ supabase, roster, act, button }) {
           name.focus();
         }),
         entry.state === 'free' && button('Elimina', 'btn--danger', (el) => {
-          if (window.confirm(`Eliminare ${entry.full_name} dall'elenco?`)) act(el, () => adminDeleteRosterEntry(supabase, entry.id));
+          if (window.confirm(`Eliminare ${entry.full_name} dall'elenco?`)) {
+            act(el, async () => {
+              // Il file del campioncino non resta nell'archivio: si toglie prima, e se non riesce si elimina comunque il collega.
+              if (entry.champion_path) await removeChampion(supabase, entry.id, 'roster').catch(() => {});
+              await adminDeleteRosterEntry(supabase, entry.id);
+            });
+          }
         }),
         entry.state === 'claimed' && button('Scollega', 'btn--danger', (el) => {
           if (window.confirm(`${entry.full_name} è stato preso da ${entry.member?.email || 'un account'}. Scollegarlo? Quell'account tornerà in attesa e dovrà scegliere di nuovo.`)) {
             act(el, () => adminReleaseRosterEntry(supabase, entry.id, entry.member?.id));
           }
         })),
+      champion || null,
     );
   };
 

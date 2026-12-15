@@ -744,6 +744,9 @@ input, select, textarea { background: var(--surface); border-color: var(--border
 .card--rsvp.is-confirmed { box-shadow: 0 0 0 1px var(--st-confirmed), 0 10px 40px rgba(36, 220, 131, 0.18); }
 
 .member--link { flex-wrap: nowrap; }
+.member__champion { flex-basis: 100%; }
+.member__champion summary { cursor: pointer; color: var(--primary); font-weight: 700; font-size: 0.9rem; padding: 0.3rem 0; }
+.member__champion .champion-admin { margin-top: 0.5rem; }
 .member--link .member__info { min-width: 0; }
 .member--link > .chip { margin-left: auto; }
 .player-card { background: linear-gradient(120deg, rgba(36, 220, 131, 0.16), transparent 65%), var(--surface); }
