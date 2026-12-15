@@ -20,6 +20,7 @@ describe('shareMessages', () => {
   it('announces an upcoming match with place, mode, confirmed players and the link', () => {
     const [msg, ...rest] = shareMessages({ match: base, players, link: LINK });
     expect(rest).toEqual([]);
+    expect(msg.text).toContain('*CalcettAgic*');
     expect(msg.text).toContain('nuova partita');
     expect(msg.text).toContain('Campo Prova');
     expect(msg.text).toContain('4 vs 4 (8 posti) · 2 confermati');

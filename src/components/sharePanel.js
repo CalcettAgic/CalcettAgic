@@ -49,7 +49,7 @@ function posterBlock({ match, players, summary }) {
       const file = new File([blob], model.file, { type: 'image/png' });
       if (navigator.canShare?.({ files: [file] })) {
         try {
-          await navigator.share({ files: [file], title: 'AGIC FOOTBALL CLUB' });
+          await navigator.share({ files: [file], title: 'CalcettAgic' });
           status.textContent = 'Condivisa!';
           return;
         } catch (err) {

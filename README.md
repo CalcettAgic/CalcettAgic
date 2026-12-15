@@ -1,4 +1,4 @@
-# AGIC FOOTBALL CLUB ⚽
+# CalcettAgic ⚽
 
 Piattaforma web per organizzare le partite di calcetto tra colleghi Agic.
 

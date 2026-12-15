@@ -16,7 +16,7 @@ export function shareMessages({ match, players = [], summary = null, link, now =
     return [{
       id: 'new', label: 'Annuncia la partita',
       text: [
-        '⚽ *AGIC FOOTBALL CLUB* – nuova partita!',
+        '⚽ *CalcettAgic* – nuova partita!',
         `📅 ${formatDateTime(match.starts_at)}`,
         match.venue?.name && `📍 ${match.venue.name}`,
         `👥 ${modeLabel(match.players_per_team)} (${capacity(match.players_per_team)} posti) · ${confirmed} confermati`,

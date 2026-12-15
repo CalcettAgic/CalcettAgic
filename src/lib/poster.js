@@ -121,10 +121,10 @@ function background(ctx) {
 
 function header(ctx, logo) {
   if (logo) ctx.drawImage(logo, 60, 52, 86, 86);
-  text(ctx, 'AGIC', 168, 112, { size: 56, spacing: 3 });
-  ctx.font = `800 56px ${DISPLAY}`;
-  const agic = ctx.measureText('AGIC ').width + 12;
-  text(ctx, 'FOOTBALL CLUB', 168 + agic, 112, { size: 56, color: C.green, spacing: 3 });
+  text(ctx, 'Calcett', 168, 116, { size: 76, spacing: 1 });
+  ctx.font = `800 76px ${DISPLAY}`;
+  const calcett = ctx.measureText('Calcett').width + 1;
+  text(ctx, 'Agic', 168 + calcett, 116, { size: 76, color: C.green, spacing: 1 });
 }
 
 function footer(ctx, address) {

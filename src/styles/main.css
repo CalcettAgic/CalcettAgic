@@ -59,7 +59,8 @@ a { color: inherit; }
 .brand { display: inline-flex; align-items: center; gap: 0.6rem; }
 .brand__logo { display: inline-flex; }
 .brand__logo img { height: 36px; display: block; }
-.brand__name { font-weight: 800; letter-spacing: 0.12em; font-size: 0.8rem; color: var(--primary); }
+.brand__name { font-family: var(--font-display, inherit); font-weight: 800; letter-spacing: 0.02em; font-size: 1.7rem; line-height: 1; color: var(--text); }
+.brand__name span { color: var(--primary); }
 
 .topbar {
   position: sticky; top: 0; z-index: 10;

@@ -334,6 +334,10 @@ describe('navigation', () => {
     const asAdmin = nav(ADMIN, 'matches');
     expect([...asAdmin.querySelectorAll('.nav__label')].map((e) => e.textContent)).toEqual(['Home', 'Partite', 'Highlights', 'Classifiche', 'Giocatori', 'Profilo', 'Admin']);
     expect(asAdmin.querySelectorAll('a > svg.icon')).toHaveLength(7);
+    // L'app si chiama CalcettAgic, non "football club".
+    const header = renderHeader({ supabase, profile: { ...ADMIN, status: 'active' }, route: 'home', params: {} });
+    expect(header.querySelector('.brand__name').textContent).toBe('CalcettAgic');
+    expect(header.textContent).not.toMatch(/football/i);
     expect(asAdmin.querySelector('[aria-current="page"]').textContent).toBe('Partite');
     expect([...nav(MEMBER, 'home').querySelectorAll('.nav__label')].map((e) => e.textContent)).not.toContain('Admin');
   });
