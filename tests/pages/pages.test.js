@@ -97,6 +97,35 @@ describe('matchDetailPage', () => {
     window.confirm = originalConfirm;
   });
 
+  it('gives the organizer and admins a ready message for the group, and plain members nothing', async () => {
+    const soon = (h2) => new Date(Date.now() + h2 * 3600e3).toISOString();
+    const voting = match({ starts_at: soon(-70), ends_at: soon(-69), result_at: soon(-5), ratings_close_at: soon(40), score_a: 4, score_b: 2 });
+    const asOrganizer = await show(page(ORGANIZER, voting));
+    const areas = [...asOrganizer.querySelectorAll('.share textarea')];
+    expect(areas.map((a) => a.getAttribute('aria-label'))).toEqual(['Annuncia il risultato', 'Promemoria per votare']);
+    expect(areas[0].value).toContain('Squadra A 4 – 2 Squadra B');
+    expect(areas[0].value).toContain('#/matches/m1');
+
+    const copied = [];
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (text) => { copied.push(text); return Promise.resolve(); } } });
+    const opened = [];
+    const originalOpen = window.open;
+    window.open = (...args) => { opened.push(args); };
+    areas[0].value = `${areas[0].value}\nTesto aggiunto`;
+    const buttons = [...asOrganizer.querySelectorAll('.share .share__item')][0].querySelectorAll('button');
+    buttons[0].click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(copied[0]).toContain('Testo aggiunto');
+    buttons[1].click();
+    expect(opened[0][0]).toMatch(/^https:\/\/wa\.me\/\?text=/);
+    expect(decodeURIComponent(opened[0][0])).toContain('Testo aggiunto');
+    expect(opened[0][2]).toContain('noopener');
+    window.open = originalOpen;
+
+    const member = await show(page(player('u7', 'Nuovo Giocatore'), voting));
+    expect(member.querySelector('.share')).toBeNull();
+  });
+
   it('says so when the match does not exist', async () => {
     const root = await show(matchDetailPage({ supabase: fakeSupabase(), profile: ADMIN, params: { id: 'nope' }, refresh() {} }));
     expect(root.textContent).toContain('Partita non trovata');

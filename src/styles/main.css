@@ -801,6 +801,10 @@ input, select, textarea { background: var(--surface); border-color: var(--border
   .highlight--featured .highlight__play { width: 4.6rem; height: 4.6rem; font-size: 1.7rem; }
   @media (max-width: 700px) { .highlight--featured { grid-template-columns: 1fr; } .highlight--featured .highlight__info { padding: 0 0.9rem 0.9rem; } }
   .highlight-lead { display: grid; gap: 0.4rem; margin-bottom: 1rem; }
+.share { display: grid; gap: 0.75rem; }
+.share h2, .share p { margin: 0; }
+.share__item { display: grid; gap: 0.4rem; }
+.share__text { font: inherit; resize: vertical; min-height: 5rem; line-height: 1.4; }
 .highlight-add > summary { display: inline-flex; list-style: none; }
 .highlight-add > summary::-webkit-details-marker { display: none; }
 .highlight-add[open] > summary { margin-bottom: 0.75rem; }

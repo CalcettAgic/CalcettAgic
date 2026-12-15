@@ -16,6 +16,7 @@ import { highlightGrid } from '../components/highlights.js';
 import { pitch } from '../components/pitch.js';
 import { openPlayerSheet } from '../components/playerSheet.js';
 import { resultCard } from '../components/resultCard.js';
+import { sharePanel } from '../components/sharePanel.js';
 import { myAttendance, rsvpControls } from '../components/rsvp.js';
 import { teamComparison } from '../components/teamComparison.js';
 import { errorBox, options, roleChip } from '../components/ui.js';
@@ -123,6 +124,7 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
       ),
       !match.result_at && rsvpControls({ supabase, match, userId: profile.id, onChange: refresh }),
     ),
+    (isAdmin || match.created_by === profile.id) && sharePanel({ match, players, summary }),
     manager && organizerPanel({ supabase, match, groups, act, everyone: canSignUp ? everyone : null }),
     videoCard({ supabase, userId: profile.id, match, highlights, isAdmin: profile.app_role === 'admin', act }),
     isAdmin && adminTools({ supabase, match, act }),
