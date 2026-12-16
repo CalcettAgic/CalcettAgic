@@ -9,6 +9,8 @@ import { ADMIN_TERMS_VERSION } from '../../src/lib/adminTerms.js';
 import { ratingsPage } from '../../src/pages/ratings.js';
 import { renderHeader } from '../../src/components/header.js';
 import { highlightsPage } from '../../src/pages/highlights.js';
+import { homePage } from '../../src/pages/home.js';
+import { matchesPage } from '../../src/pages/matches.js';
 import { matchDetailPage } from '../../src/pages/matchDetail.js';
 import { matchVotePage } from '../../src/pages/matchVote.js';
 import { matchResultPage } from '../../src/pages/matchResult.js';
@@ -199,7 +201,7 @@ describe('adminPage', () => {
       .map((li) => [li.querySelector('strong').textContent, [...li.querySelectorAll('.member__actions > *')].map((e) => e.textContent.trim())]));
     expect(rows['Gabriel']).toEqual(['Nome', 'Admin']);
     expect(rows['Mario Rossi']).toEqual(['Nome', 'Rendi admin', 'Disattiva']);
-    expect(rows['Luca Neri']).toEqual(['Conferma', 'Rifiuta', 'Nome']);
+    expect(rows['Luca Neri']).toEqual(['Conferma', 'Spettatore', 'Rifiuta', 'Nome']);
     expect(rows['Ugo Blu']).toEqual(['Nome', 'Riattiva']);
   });
 
@@ -664,6 +666,25 @@ describe('navigation', () => {
     expect(header.querySelector('.brand__name').textContent).toBe('CalcettAgic');
     expect(asAdmin.querySelector('[aria-current="page"]').textContent).toBe('Partite');
     expect([...nav(MEMBER, 'home').querySelectorAll('.nav__label')].map((e) => e.textContent)).not.toContain('Admin');
+    const viewerNav = renderHeader({ supabase, profile: { ...MEMBER, status: 'viewer' }, route: 'home', params: {} }).querySelector('nav');
+    expect([...viewerNav.querySelectorAll('.nav__label')].map((e) => e.textContent)).toEqual(['Home', 'Partite', 'Classifiche', 'Giocatori']);
+  });
+
+  it('gives a viewer no sign-up, no create button, no video and no highlights', async () => {
+    const viewer = { ...player('v1', 'Zia Pina'), status: 'viewer' };
+    const m = match({ match_video: { folder_id: '1AbCdEfGhIjKlMnOp' } });
+    const supabase = fakeSupabase({ tables: { matches: [m], profiles: [MEMBER], highlights: clips } });
+    const detail = await show(matchDetailPage({ supabase, profile: viewer, params: { id: m.id }, refresh() {} }));
+    expect(buttonsOf(detail)).not.toEqual(expect.arrayContaining(['Partecipo']));
+    expect(detail.textContent).not.toMatch(/Video|Drive/);
+    expect(detail.querySelector('.card--rsvp .rsvp')).toBeNull();
+
+    const list = await show(matchesPage({ supabase, profile: viewer }));
+    expect(linksOf(list)).not.toContain('+ Nuova partita');
+
+    const home = await show(homePage({ supabase, profile: viewer, refresh() {} }));
+    expect(home.textContent).toContain('Spettatore');
+    expect(home.textContent).not.toMatch(/Organizza una partita|Ultimi highlights|Completa il tuo profilo/);
   });
 });
 

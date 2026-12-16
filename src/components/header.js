@@ -46,6 +46,12 @@ export function renderHeader({ supabase, profile, route, params }) {
 
   return h('header', { class: 'topbar' },
     brand(),
+    profile?.status === 'viewer' && h('nav', { class: 'nav' },
+      link('home', 'Home'),
+      link('matches', 'Partite'),
+      link('leaderboards', 'Classifiche'),
+      link('players', 'Giocatori'),
+    ),
     profile?.status === 'active' && h('nav', { class: 'nav' },
       link('home', 'Home'),
       link('matches', 'Partite'),

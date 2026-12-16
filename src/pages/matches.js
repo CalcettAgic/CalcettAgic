@@ -12,7 +12,7 @@ export async function matchesPage({ supabase, profile }) {
   return h('section', { class: 'stack' },
     h('div', { class: 'page-head' },
       h('h1', {}, 'Partite'),
-      h('a', { class: 'btn btn--primary', href: '#/matches/new' }, '+ Nuova partita'),
+      profile.status !== 'viewer' && h('a', { class: 'btn btn--primary', href: '#/matches/new' }, '+ Nuova partita'),
     ),
     h('h2', {}, 'Prossime'),
     list(upcoming, 'Nessuna partita programmata.'),

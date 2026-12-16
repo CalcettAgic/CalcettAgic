@@ -154,6 +154,13 @@ Il sito si può aggiungere alla schermata Home del telefono (`manifest.webmanife
 - Lista d'attesa sempre manuale: l'organizzatore promuove, sposta in attesa (in testa alla coda) o rimuove.
 - Con partita piena e almeno 2 in attesa, l'app propone la modalità successiva (es. 6 vs 6).
 
+## Spettatore (sola lettura)
+
+- Chi non gioca (amici, familiari) entra con Google come tutti e resta "in attesa". In Admin, sulla richiesta, un admin può premere **Spettatore** invece di Conferma: nessuna scelta dall'elenco.
+- Lo spettatore vede **Home, Partite (e il dettaglio con squadre e risultato), Classifiche e Giocatori**, solo in lettura. Non può iscriversi, votare, creare o modificare nulla; non vede highlights e video; non riceve email; non compare in classifiche ed elenchi dei giocatori.
+- È fatto dal database (migrazione 0034): tutte le scritture richiedono già lo stato "attivo", quindi lo spettatore le rifiuta da solo; cambia solo la lettura. Un admin può promuoverlo a giocatore con **Conferma** (scegliendo chi è) o disattivarlo; compare nella sezione "Spettatori" di Admin.
+- Il link della cartella Drive di una partita sta in una tabella a parte (`match_videos`) che leggono solo i membri veri: lo spettatore non lo vede nemmeno chiamando l'API a mano.
+
 ## Esterni (ospiti)
 
 - Se non si arriva a numero, chi gestisce la partita (organizzatore o admin) apre "Gestione organizzatore" → **➕ Aggiungi un esterno**: nome e cognome, ruolo/i facoltativi e una bravura da 1 a 10 (5 = un collega nella media). Ne servono pochi: al massimo 8 per partita.
@@ -299,5 +306,6 @@ select
           and table_name = 'match_player_stats' and column_name = 'conceded')         as m0030,
   exists (select 1 from pg_proc where proname = 'list_waiting_roster')                as m0031,
   exists (select 1 from pg_proc where proname = 'admin_approve_member')               as m0032,
-  exists (select 1 from pg_proc where proname = 'add_match_guest')                    as m0033;
+  exists (select 1 from pg_proc where proname = 'add_match_guest')                    as m0033,
+  exists (select 1 from pg_proc where proname = 'admin_set_viewer')                   as m0034;
 ```

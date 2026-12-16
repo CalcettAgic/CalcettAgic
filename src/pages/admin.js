@@ -1,7 +1,7 @@
 import { h } from '../lib/dom.js';
 import {
   adminAddRosterEntry, adminApproveMember, adminClearClaim, adminDeleteRosterEntry, adminListRoster, adminReleaseRosterEntry,
-  adminMakeAdmin, adminSetMemberName, adminSetMemberStatus, adminUpdateRosterEntry, removeChampion,
+  adminMakeAdmin, adminSetMemberName, adminSetMemberStatus, adminSetViewer, adminUpdateRosterEntry, removeChampion,
 } from '../lib/api.js';
 import { FOOT_LABELS, ROLE_LABELS } from '../lib/labels.js';
 import { overall, overallTier } from '../lib/ratings.js';
@@ -12,7 +12,7 @@ import { backupCard } from '../components/backupCard.js';
 import { peekFlash } from '../lib/flash.js';
 import { errorBox, options, roleChip } from '../components/ui.js';
 
-const STATUS_LABELS = { pending: 'In attesa', active: 'Attivo', rejected: 'Rifiutato', disabled: 'Disattivato' };
+const STATUS_LABELS = { pending: 'In attesa', active: 'Attivo', viewer: 'Spettatore', rejected: 'Rifiutato', disabled: 'Disattivato' };
 // Overall di un collega in elenco, se un admin ha già impostato le sue caratteristiche.
 const overallOf = (entry) => overall(entry.attributes, entry.preferred_role);
 const ROSTER_STATES = {
@@ -24,6 +24,7 @@ const ROSTER_STATES = {
 const ACTIONS = {
   pending: [['active', 'Approva', 'btn--primary'], ['rejected', 'Rifiuta', 'btn--danger']],
   active: [['disabled', 'Disattiva', 'btn--danger']],
+  viewer: [['disabled', 'Disattiva', 'btn--danger']],
   rejected: [['active', 'Approva', 'btn--primary']],
   disabled: [['active', 'Riattiva', 'btn--primary']],
 };
@@ -76,7 +77,16 @@ export async function adminPage({ supabase, profile, refresh }) {
         : `Approvare ${who} come nuovo giocatore, senza collegarlo a nessuno dell'elenco?`;
       if (window.confirm(question)) act(el, () => adminApproveMember(supabase, member.id, entry ? entry.id : null));
     });
-    const reject = button('Rifiuta', 'btn--danger', (el) => setStatus(member, 'rejected', el));
+    const isViewer = member.status === 'viewer';
+    // Una richiesta si approva come giocatore (Conferma) o come spettatore in sola lettura; uno spettatore si promuove o si disattiva.
+    const reject = isViewer
+      ? button('Disattiva', 'btn--danger', (el) => setStatus(member, 'disabled', el))
+      : button('Rifiuta', 'btn--danger', (el) => setStatus(member, 'rejected', el));
+    const watcher = !isViewer && button('Spettatore', 'btn--ghost', (el) => {
+      if (window.confirm(`Approvare ${member.full_name || member.email} come spettatore? Vedrà partite, classifiche e giocatori in sola lettura, senza highlights.`)) {
+        act(el, () => adminSetViewer(supabase, member.id));
+      }
+    });
     const rename = button('Nome', 'btn--ghost', (el) => {
       const name = window.prompt('Nome e cognome:', member.full_name || '');
       if (name != null && name.trim() && name.trim() !== member.full_name) act(el, () => adminSetMemberName(supabase, member.id, name));
@@ -84,14 +94,14 @@ export async function adminPage({ supabase, profile, refresh }) {
     return h('li', { class: 'member member--request' },
       avatar(member, 40),
       h('div', { class: 'member__info' },
-        h('span', { class: 'claim-note' }, '🙋 Sta provando ad accedere'),
+        h('span', { class: 'claim-note' }, isViewer ? '👀 Spettatore (sola lettura)' : '🙋 Sta provando ad accedere'),
         h('strong', {}, member.full_name || '(senza nome)'),
         h('span', { class: 'muted small' }, member.email)),
-      h('div', { class: 'request__choose' }, select, h('div', { class: 'member__actions' }, confirm, reject, rename)));
+      h('div', { class: 'request__choose' }, select, h('div', { class: 'member__actions' }, confirm, watcher, reject, rename)));
   };
 
   const row = (member) =>
-    member.status === 'pending' ? pendingRow(member) : h('li', { class: 'member' },
+    member.status === 'pending' || member.status === 'viewer' ? pendingRow(member) : h('li', { class: 'member' },
       avatar(member, 40),
       h('div', { class: 'member__info' },
         h('strong', {}, member.full_name || '(senza nome)'),
@@ -155,6 +165,7 @@ export async function adminPage({ supabase, profile, refresh }) {
     section('Richieste in attesa', by('pending')),
     rosterCard({ supabase, roster, act, button }),
     section('Membri attivi', by('active')),
+    by('viewer').length > 0 && section('Spettatori', by('viewer')),
     foldedMembers('Disattivati', by('disabled')),
     foldedMembers('Rifiutati', by('rejected')),
     fold('✉️ Avvisi via email', notificationSettingsCard({ supabase })),

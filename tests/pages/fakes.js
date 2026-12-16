@@ -29,7 +29,7 @@ export function match(extra = {}) {
   return {
     id: 'm1', starts_at: hours(48), ends_at: hours(49), rsvp_deadline: hours(24), players_per_team: 4, notes: null, status: 'scheduled',
     created_by: 'u1', result_at: null, finalized_at: null, ratings_close_at: null, mvp_id: null, match_quality: null,
-    video_folder_id: null, score_a: null, score_b: null, formation_a: null, formation_b: null, teams_updated_at: null,
+    match_video: null, score_a: null, score_b: null, formation_a: null, formation_b: null, teams_updated_at: null,
     venue: { id: 'v1', name: 'Campo Prova', address: null, maps_url: null }, creator: player('u1', 'Organizzatore'), mvp: null,
     attendances: [{ player_id: 'u2', status: 'confirmed', waitlist_pos: null, player: player('u2', 'Mario Rossi') }],
     match_teams: [], match_player_stats: [],

@@ -21,6 +21,16 @@ describe('resolveView', () => {
     expect(resolveView({ session, profile: { status: 'disabled' }, route: route('admin') })).toBe('blocked');
   });
 
+  it('keeps a viewer on read-only pages: matches, players, leaderboards; everything else goes home', () => {
+    const viewer = { status: 'viewer', app_role: 'user' };
+    for (const name of ['home', 'matches', 'match', 'leaderboards', 'players', 'player', 'waiting']) {
+      expect(resolveView({ session, profile: viewer, route: route(name) })).toBe(name);
+    }
+    for (const name of ['highlights', 'profile', 'match-new', 'match-vote', 'match-teams', 'match-result', 'player-edit', 'admin']) {
+      expect(resolveView({ session, profile: viewer, route: route(name) })).toBe('home');
+    }
+  });
+
   it('sends non-admins away from the admin page', () => {
     expect(resolveView({ session, profile: active, route: route('admin') })).toBe('home');
     expect(resolveView({ session, profile: { status: 'active', app_role: 'admin' }, route: route('admin') })).toBe('admin');

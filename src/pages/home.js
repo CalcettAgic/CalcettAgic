@@ -25,20 +25,21 @@ function outcomeFor(match, userId) {
 }
 
 export async function homePage({ supabase, profile, refresh }) {
+  const viewer = profile.status === 'viewer';
   // Le partite con votazioni scadute si chiudono qui (operazione idempotente), così MVP e medie compaiono subito.
   let recent = await listRecentResults(supabase, 5);
-  const closing = recent.filter((m) => matchPhase(m) === 'closing');
+  const closing = viewer ? [] : recent.filter((m) => matchPhase(m) === 'closing');
   if (closing.length) {
     await Promise.allSettled(closing.map((m) => finalizeMatch(supabase, m.id)));
     recent = await listRecentResults(supabase, 5);
   }
   const [upcoming, entries, highlights] = await Promise.all([
     listUpcomingMatches(supabase), loadEntries(supabase, { withImprovement: false }),
-    listHighlights(supabase, { limit: 2 }).catch(() => []),
+    viewer ? [] : listHighlights(supabase, { limit: 2 }).catch(() => []),
   ]);
   const next = upcoming.find((m) => m.status === 'scheduled' && new Date(m.starts_at) > new Date());
   const mine = entries.find((e) => e.profile.id === profile.id);
-  const role = profile.app_role === 'admin' ? 'Admin' : 'Giocatore';
+  const role = viewer ? 'Spettatore' : profile.app_role === 'admin' ? 'Admin' : 'Giocatore';
   const boards = buildBoards(entries, BOARDS.filter((b) => HOME_BOARDS.includes(b.id)), 3);
 
   return h('section', { class: 'home' },
@@ -50,14 +51,15 @@ export async function homePage({ supabase, profile, refresh }) {
           h('h1', {}, profile.full_name || 'Giocatore'),
           profile.tagline && h('p', { class: 'tagline' }, `“${profile.tagline}”`),
           h('div', { class: 'btn-row' }, h('span', { class: 'chip' }, role), roleChip(profile.preferred_role)),
-          !profile.preferred_role && h('a', { class: 'small', href: '#/profile' }, 'Completa il tuo profilo'),
+          viewer && h('p', { class: 'muted small' }, 'Accesso in sola lettura: puoi guardare partite, classifiche e giocatori.'),
+          !viewer && !profile.preferred_role && h('a', { class: 'small', href: '#/profile' }, 'Completa il tuo profilo'),
         ),
       ),
       mvpStrip(),
-      next ? nextMatchCard({ supabase, match: next, profile, refresh }) : h('div', { class: 'card' },
+      next ? nextMatchCard({ supabase, match: next, profile, refresh, viewer }) : h('div', { class: 'card' },
         h('h2', {}, 'Prossima partita'),
         h('p', { class: 'muted' }, 'Nessuna partita programmata.'),
-        h('a', { class: 'btn btn--primary', href: '#/matches/new' }, '+ Organizza una partita'),
+        !viewer && h('a', { class: 'btn btn--primary', href: '#/matches/new' }, '+ Organizza una partita'),
       ),
       recent.length > 0 && lastMatchCard(recent[0]),
       highlights.length > 0 && h('div', { class: 'card' },
@@ -97,7 +99,7 @@ function myStats(mine) {
     h('a', { class: 'small', href: `#/players/${mine.profile.id}` }, 'Vedi la tua scheda completa →'));
 }
 
-function nextMatchCard({ supabase, match, profile, refresh }) {
+function nextMatchCard({ supabase, match, profile, refresh, viewer = false }) {
   const groups = groupAttendances(match.attendances);
   const free = Math.max(0, capacity(match.players_per_team) - groups.confirmed.length);
   const status = myStatus(match.attendances, profile.id) || 'none';
@@ -114,7 +116,7 @@ function nextMatchCard({ supabase, match, profile, refresh }) {
       h('span', { class: 'chip' }, free ? `${free} posti liberi` : 'Completa'),
       groups.waitlist.length > 0 && h('span', { class: 'chip chip--waitlist' }, `${groups.waitlist.length} in attesa`),
     ),
-    rsvpControls({ supabase, match, userId: profile.id, onChange: refresh }),
+    !viewer && rsvpControls({ supabase, match, userId: profile.id, onChange: refresh }),
     h('a', { class: 'small', href: `#/matches/${match.id}` }, 'Dettagli partita →'),
   );
 }

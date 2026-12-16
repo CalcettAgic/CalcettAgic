@@ -113,7 +113,7 @@ describe('video della partita', () => {
       .rejects.toThrow(/cartella/);
 
     await rpc(db, admin, `select public.admin_set_match_video($1, $2)`, [matchId, folder]);
-    const read = () => db.query(`select video_folder_id from public.matches where id = $1`, [matchId]).then((r) => r.rows[0].video_folder_id);
+    const read = () => db.query(`select folder_id from public.match_videos where match_id = $1`, [matchId]).then((r) => r.rows[0]?.folder_id ?? null);
     expect(await read()).toBe('1AbCdEfGhIjKlMnOp-_Q');
     await rpc(db, admin, `select public.admin_set_match_video($1, '')`, [matchId]);
     expect(await read()).toBeNull();

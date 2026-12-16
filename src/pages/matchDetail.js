@@ -31,15 +31,17 @@ const ROW_ACTIONS = {
 };
 
 export async function matchDetailPage({ supabase, profile, params, refresh }) {
+  // Lo spettatore guarda soltanto: niente iscrizioni, voti, highlights e video.
+  const viewer = profile.status === 'viewer';
   const [match, attributes, highlights] = await Promise.all([
     getMatch(supabase, params.id),
     listAttributes(supabase),
-    listHighlights(supabase, { matchId: params.id }).catch(() => []),
+    viewer ? [] : listHighlights(supabase, { matchId: params.id }).catch(() => []),
   ]);
   if (!match) return h('p', { class: 'alert' }, 'Partita non trovata.');
 
   // Votazioni scadute ma partita non ancora chiusa: la chiusura (idempotente) la avvia chi apre la pagina.
-  if (matchPhase(match) === 'closing') {
+  if (!viewer && matchPhase(match) === 'closing') {
     try {
       await finalizeMatch(supabase, match.id);
       return matchDetailPage({ supabase, profile, params, refresh });
@@ -142,11 +144,11 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
         h('dt', {}, 'Organizzatore'), h('dd', {}, displayName(match.creator)),
         match.notes && h('dt', {}, 'Note'), match.notes && h('dd', { class: 'pre' }, match.notes),
       ),
-      !match.result_at && rsvpControls({ supabase, match, userId: profile.id, onChange: refresh }),
+      !match.result_at && !viewer && rsvpControls({ supabase, match, userId: profile.id, onChange: refresh }),
     ),
     (isAdmin || match.created_by === profile.id) && sharePanel({ match, players, summary, supabase, isAdmin }),
     manager && organizerPanel({ supabase, match, groups, act, everyone: canSignUp ? everyone : null, guestPanel }),
-    videoCard({ supabase, userId: profile.id, match, highlights, isAdmin: profile.app_role === 'admin', act }),
+    !viewer && videoCard({ supabase, userId: profile.id, match, highlights, isAdmin: profile.app_role === 'admin', act }),
     isAdmin && adminTools({ supabase, match, act }),
     error,
     match.status === 'scheduled' && teamsSection({ supabase, profile, match, attributes, manager }),
@@ -162,7 +164,7 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
 
 // Video della partita: cartella Drive con la registrazione completa + gli highlights collegati. Il link lo imposta solo un admin.
 function videoCard({ supabase, userId, match, highlights, isAdmin, act }) {
-  const folder = driveFolderUrl(match.video_folder_id);
+  const folder = driveFolderUrl(match.match_video?.folder_id);
   if (!folder && highlights.length === 0 && !isAdmin) return null;
 
   const input = h('input', {

@@ -4,7 +4,7 @@ import { pickCurrentMvp } from './currentMvp.js';
 const PLAYER_FIELDS = 'id, full_name, nickname, tagline, avatar_url, preferred_role, secondary_roles, foot, app_role, approved_at, champion_path, champion_theme, is_guest, guest_skill';
 const MATCH_FIELDS = `id, starts_at, ends_at, rsvp_deadline, players_per_team, notes, status, created_by,
   formation_a, formation_b, teams_updated_at,
-  score_a, score_b, result_at, ratings_close_at, finalized_at, mvp_id, match_quality, video_folder_id,
+  score_a, score_b, result_at, ratings_close_at, finalized_at, mvp_id, match_quality,
   venue:venues(id, name, address, maps_url),
   creator:profiles!matches_created_by_fkey(id, full_name, nickname),
   mvp:profiles!matches_mvp_id_fkey(id, full_name, nickname, avatar_url, champion_path, is_guest)`;
@@ -45,7 +45,7 @@ export const listPastMatches = (sb) => run(sb.from('matches')
   .limit(20));
 
 export const getMatch = (sb, id) => run(sb.from('matches')
-  .select(`${MATCH_FIELDS}, attendances(player_id, status, waitlist_pos, player:profiles(${PLAYER_FIELDS})),
+  .select(`${MATCH_FIELDS}, match_video:match_videos(folder_id), attendances(player_id, status, waitlist_pos, player:profiles(${PLAYER_FIELDS})),
     match_teams(player_id, team, slot, gk_order), match_player_stats(player_id, goals, own_goals, assists, conceded)`)
   .eq('id', id)
   .maybeSingle());
@@ -249,6 +249,7 @@ export const adminSetMemberStatus = (sb, target, status, expectedClaim = null) =
 export const adminClearClaim = (sb, target) => run(sb.rpc('admin_clear_claim', { target }));
 // Approva un profilo in attesa abbinandolo a un collega dell'elenco (o a nessuno: nuovo giocatore).
 export const adminApproveMember = (sb, target, entryId) => run(sb.rpc('admin_approve_member', { target, p_entry: entryId || null }));
+export const adminSetViewer = (sb, target) => run(sb.rpc('admin_set_viewer', { target }));
 export const adminSetMemberName = (sb, target, fullName) => run(sb.rpc('admin_set_member_name', { target, p_full_name: fullName }));
 
 // Campioncini (caricature). Il file va su Storage solo se un admin: lo impone la policy del bucket.

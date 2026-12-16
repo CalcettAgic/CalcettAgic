@@ -24,6 +24,9 @@ const ROUTES = [
   [new RegExp(`^admin/roster/${UUID}/ratings$`), 'roster-ratings'],
 ];
 
+// Pagine di sola lettura che vede uno spettatore (gli stessi nomi di ROUTES).
+const VIEWER_ROUTES = new Set(['home', 'matches', 'match', 'leaderboards', 'players', 'player', 'waiting']);
+
 export function parseRoute(hash) {
   const path = (hash || '').replace(/^#\/?/, '').split('?')[0].replace(/\/$/, '');
   for (const [pattern, name] of ROUTES) {
@@ -37,6 +40,8 @@ export function parseRoute(hash) {
 export function resolveView({ session, profile, route }) {
   if (!session) return 'login';
   if (!profile || profile.status === 'pending') return 'pending';
+  // Lo spettatore (approvato da un admin) guarda soltanto: partite, classifiche e giocatori. Il resto lo rimanda alla home.
+  if (profile.status === 'viewer') return VIEWER_ROUTES.has(route.name) ? route.name : 'home';
   if (profile.status !== 'active') return 'blocked';
   // Un admin che non ha ancora accettato la versione attuale delle regole vede solo quella schermata (undefined = non si sa: non blocca).
   if (profile.app_role === 'admin' && profile.admin_terms_version != null && profile.admin_terms_version < ADMIN_TERMS_VERSION) return 'admin-welcome';
