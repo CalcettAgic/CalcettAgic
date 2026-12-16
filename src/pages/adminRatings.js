@@ -76,7 +76,7 @@ export async function adminRatingsPage({ supabase, refresh }) {
   const unratedList = h('ul', { class: 'member-list' }, unrated.map(row));
   update();
 
-  return h('section', { class: 'stack' },
+  return h('section', { class: 'stack stack--narrow' },
     h('a', { class: 'muted small', href: '#/admin' }, '← Gestione membri'),
     h('h1', {}, 'Valutazione base'),
     h('p', { class: 'muted small' },

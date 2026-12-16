@@ -118,7 +118,7 @@ export async function matchFormPage({ supabase, profile, params }) {
     }
   }
 
-  return h('section', { class: 'stack' },
+  return h('section', { class: 'stack stack--narrow' },
     h('h1', {}, editing ? 'Modifica partita' : 'Nuova partita'),
     h('form', { class: 'card form', onSubmit },
       field('Campo', venue), newVenueBox,

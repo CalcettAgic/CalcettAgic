@@ -79,7 +79,7 @@ export async function ratingsPage({ supabase, profile, params, route }) {
     window.location.hash = back;
   }
 
-  return h('section', { class: 'stack' },
+  return h('section', { class: 'stack stack--narrow' },
     h('a', { class: 'muted small', href: back }, `← ${player.full_name}`),
     h('h1', {}, `Valutazioni di ${player.full_name}`),
     roster && h('p', { class: 'notice' }, 'Collega non ancora entrato: queste valutazioni passano al suo profilo quando fa l\'accesso e un admin conferma "chi sei". Dopo la prima partita chiusa non vengono più sovrascritte.'),

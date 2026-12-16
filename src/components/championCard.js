@@ -1,7 +1,7 @@
 import { h } from '../lib/dom.js';
 import { championUrl, themeOf } from '../lib/champion.js';
 import { ROLE_LABELS, ROLE_SHORT } from '../lib/labels.js';
-import { hasAttributes, overall, overallTier } from '../lib/ratings.js';
+import { hasAttributes, overall, overallTier, tierLabel } from '../lib/ratings.js';
 
 const logo = () => `${import.meta.env?.BASE_URL ?? './'}favicon.png`;
 
@@ -12,12 +12,13 @@ export function championCard(player, attrs) {
   if (!src) return null;
   const value = hasAttributes(attrs) ? overall(attrs, player.preferred_role) : null;
   const name = player.nickname || player.full_name;
-  return h('div', { class: `champion champion--${themeOf(player)}`, role: 'img', 'aria-label': `Campioncino di ${player.full_name}` },
+  const tier = overallTier(value);
+  return h('div', { class: `champion champion--${themeOf(player)} champion--tier-${tier}`, 'data-tier': tier, role: 'img', 'aria-label': `Campioncino di ${player.full_name}` },
     h('div', { class: 'champion__bg', 'aria-hidden': 'true' }),
     h('img', { class: 'champion__logo', src: logo(), alt: '' }),
     h('img', { class: 'champion__figure', src, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }),
     h('div', { class: 'champion__info' },
-      h('span', { class: `ovr ovr--sm ovr--${overallTier(value)}`, title: value == null ? 'Non ancora valutato' : 'Overall' }, value == null ? '–' : String(value)),
+      h('span', { class: `ovr ovr--sm ovr--${tier}`, title: value == null ? 'Non ancora valutato' : `Overall · ${tierLabel(value)}` }, value == null ? '–' : String(value)),
       h('div', { class: 'champion__who' },
         h('strong', { class: 'champion__name' }, name),
         h('span', { class: 'champion__role', title: ROLE_LABELS[player.preferred_role] || '' }, ROLE_SHORT[player.preferred_role] || 'CEN'))));

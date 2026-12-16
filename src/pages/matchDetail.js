@@ -104,7 +104,8 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
         h('a', { class: 'btn btn--primary', href: `#/matches/${match.id}/result` }, 'Inserisci risultato')]
       : h('p', { class: 'muted' }, "In attesa del risultato dall'organizzatore."));
 
-  return h('section', { class: 'stack' },
+  return h('section', { class: 'match-page' },
+    h('div', { class: 'stack match-page__main' },
     h('a', { class: 'muted small', href: '#/matches' }, '← Partite'),
     flash && h('p', { class: 'notice', role: 'status' }, flash),
     match.result_at && resultCard({ match, players, summary, phase, actions: resultActions }),
@@ -130,10 +131,13 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
     isAdmin && adminTools({ supabase, match, act }),
     error,
     match.status === 'scheduled' && teamsSection({ supabase, profile, match, attributes, manager }),
-    section(`Confermati (${groups.confirmed.length}/${capacity(match.players_per_team)})`, groups.confirmed, 'Ancora nessuno.'),
-    section(`Lista d'attesa (${groups.waitlist.length})`, groups.waitlist, 'Nessuno in attesa.'),
-    section(`Forse (${groups.maybe.length})`, groups.maybe, 'Nessuno.'),
-    section(`Non partecipano (${groups.declined.length})`, groups.declined, 'Nessuno.'),
+    ),
+    h('div', { class: 'stack match-page__side' },
+      section(`Confermati (${groups.confirmed.length}/${capacity(match.players_per_team)})`, groups.confirmed, 'Ancora nessuno.'),
+      section(`Lista d'attesa (${groups.waitlist.length})`, groups.waitlist, 'Nessuno in attesa.'),
+      section(`Forse (${groups.maybe.length})`, groups.maybe, 'Nessuno.'),
+      section(`Non partecipano (${groups.declined.length})`, groups.declined, 'Nessuno.'),
+    ),
   );
 }
 

@@ -251,9 +251,6 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
   color: #10141c; background: linear-gradient(135deg, var(--c1), var(--c2)); flex-shrink: 0;
 }
 .ovr--sm { width: 2.4rem; height: 2.4rem; font-size: 1rem; }
-.ovr--gold { --c1: var(--gold-1); --c2: var(--gold-2); }
-.ovr--silver { --c1: var(--silver-1); --c2: var(--silver-2); }
-.ovr--bronze { --c1: var(--bronze-1); --c2: var(--bronze-2); }
 .ovr--none { --c1: var(--surface-2); --c2: var(--surface-2); color: var(--muted); border: 1px dashed var(--border); }
 
 .player-layout { display: grid; gap: 1rem; grid-template-columns: minmax(0, 300px) 1fr; align-items: start; }
@@ -265,9 +262,6 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
   background: radial-gradient(120% 80% at 50% 0%, rgba(255,255,255,0.35), transparent 60%), linear-gradient(160deg, var(--c1), var(--c2));
   color: #141821; box-shadow: 0 14px 40px rgba(0,0,0,0.45); display: grid; gap: 0.6rem; animation: pop 0.35s ease-out;
 }
-.fut--gold { --c1: var(--gold-1); --c2: var(--gold-2); }
-.fut--silver { --c1: var(--silver-1); --c2: var(--silver-2); }
-.fut--bronze { --c1: var(--bronze-1); --c2: var(--bronze-2); }
 .fut--none { color: var(--text); border: 1px dashed var(--border); }
 .fut__top { display: flex; justify-content: space-between; align-items: center; }
 .fut__ovr { display: grid; justify-items: center; line-height: 1; }
@@ -852,3 +846,113 @@ input, select, textarea { background: var(--surface); border-color: var(--border
   .viewer__player { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.2rem 0.75rem 0.2rem 0.25rem; border-radius: 999px; background: var(--row); text-decoration: none; font-weight: 600; font-size: 0.85rem; }
   .viewer__actions { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
   .viewer__nav { display: flex; justify-content: space-between; padding: 0 1rem 1rem; }
+
+/* ---------- Tipi di carta per Overall (bronzo, argento, oro, oro raro, speciale, icona) ---------- */
+/* Ogni fascia definisce: colori (--t1/--t2), inchiostro (--tink), bordo (--tline), filetti (--tsoft), bagliore (--tglow) e disegno di fondo (--tpattern). */
+.fut--bronze, .ovr--bronze, .champion--tier-bronze {
+  --t1: #f0c6a0; --t2: #8f5a33; --tink: #2d190a; --tline: #6a4020; --tsoft: rgba(45, 25, 10, 0.3); --tglow: rgba(224, 163, 112, 0.3);
+  --tpattern: repeating-linear-gradient(118deg, transparent 0 16px, rgba(255, 255, 255, 0.09) 16px 18px);
+}
+.fut--silver, .ovr--silver, .champion--tier-silver {
+  --t1: #f6f9fd; --t2: #8794a8; --tink: #172033; --tline: #5d6a82; --tsoft: rgba(23, 32, 51, 0.28); --tglow: rgba(200, 214, 235, 0.32);
+  --tpattern: repeating-linear-gradient(118deg, transparent 0 14px, rgba(255, 255, 255, 0.16) 14px 17px);
+}
+.fut--gold, .ovr--gold, .champion--tier-gold {
+  --t1: #fbe28d; --t2: #b8862b; --tink: #35240a; --tline: #8a6118; --tsoft: rgba(53, 36, 10, 0.3); --tglow: rgba(247, 215, 116, 0.4);
+  --tpattern: repeating-linear-gradient(118deg, transparent 0 14px, rgba(255, 255, 255, 0.14) 14px 17px);
+}
+.fut--rare, .ovr--rare, .champion--tier-rare {
+  --t1: #ffd84f; --t2: #c97a0a; --tink: #2b1700; --tline: #fff0a8; --tsoft: rgba(43, 23, 0, 0.32); --tglow: rgba(255, 190, 50, 0.6);
+  --tpattern: repeating-conic-gradient(from 0deg at 50% 16%, rgba(255, 255, 255, 0.2) 0 5deg, transparent 5deg 10deg);
+}
+.fut--elite, .ovr--elite, .champion--tier-elite {
+  --t1: #243d94; --t2: #050a22; --tink: #e9fbff; --tline: #41e8ff; --tsoft: rgba(65, 232, 255, 0.35); --tglow: rgba(65, 232, 255, 0.55);
+  --tpattern: radial-gradient(100% 55% at 50% 0%, rgba(65, 232, 255, 0.4), transparent 70%),
+    repeating-linear-gradient(0deg, transparent 0 22px, rgba(65, 232, 255, 0.09) 22px 23px),
+    repeating-linear-gradient(90deg, transparent 0 22px, rgba(65, 232, 255, 0.09) 22px 23px);
+}
+.fut--icon, .ovr--icon, .champion--tier-icon {
+  --t1: #fffaf0; --t2: #e2bd62; --tink: #3a2705; --tline: #ffffff; --tsoft: rgba(58, 39, 5, 0.28); --tglow: rgba(255, 236, 170, 0.75);
+  --tpattern: conic-gradient(from 210deg at 30% 18%, rgba(255, 120, 200, 0.3), rgba(120, 200, 255, 0.3), rgba(255, 240, 140, 0.3), rgba(140, 255, 200, 0.3), rgba(255, 120, 200, 0.3));
+}
+.ovr--none { --t1: var(--surface-2); --t2: var(--surface-2); --tink: var(--muted); }
+
+.ovr {
+  background: linear-gradient(135deg, var(--t1), var(--t2)); color: var(--tink, #10141c); border: 1px solid var(--tline, transparent);
+  box-shadow: 0 0 14px -3px var(--tglow, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.ovr--none { border: 1px dashed var(--border); box-shadow: none; }
+
+:where(.fut) { --tink: var(--text); --tline: var(--border); --tsoft: var(--border); --tglow: transparent; --tpattern: none; }
+.fut {
+  position: relative; isolation: isolate; overflow: hidden; max-width: 300px; padding: 1.1rem 1.2rem 1.6rem;
+  color: var(--tink); border: 2px solid var(--tline); border-radius: 24px 24px 46px 46px;
+  background: radial-gradient(120% 60% at 50% 0%, rgba(255, 255, 255, 0.5), transparent 62%), var(--tpattern), linear-gradient(165deg, var(--t1, var(--surface-2)), var(--t2, var(--surface)));
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5), 0 0 36px -6px var(--tglow), inset 0 0 0 4px rgba(255, 255, 255, 0.16);
+}
+.fut::before { content: ''; position: absolute; inset: 8px; z-index: -1; border: 1px solid var(--tsoft); border-radius: 18px 18px 38px 38px; pointer-events: none; }
+.fut--none { background: var(--surface); border: 1px dashed var(--border); box-shadow: none; }
+.fut--none::before { display: none; }
+.fut__tier { text-align: center; font-family: var(--font-display); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.32em; text-transform: uppercase; opacity: 0.8; margin-bottom: -0.2rem; }
+.fut__ovr-value { font-size: 3.6rem; font-weight: 800; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35); }
+.fut--elite .fut__ovr-value, .fut--elite .fut__tier { text-shadow: 0 0 14px var(--tglow); }
+.fut__ovr-role { font-family: var(--font-display); font-size: 1.15rem; letter-spacing: 0.14em; }
+.fut .avatar { border: 3px solid var(--tline); box-shadow: 0 8px 16px rgba(0, 0, 0, 0.35); }
+.fut__name { font-family: var(--font-display); font-size: 1.6rem; font-weight: 800; border-bottom-color: var(--tsoft); }
+.fut__stat-value { font-family: var(--font-display); font-size: 1.4rem; font-weight: 800; }
+.fut__stat-label { font-family: var(--font-display); font-size: 0.95rem; letter-spacing: 0.06em; }
+.fut__gk, .fut__stars { border-top-color: var(--tsoft); }
+.fut .stars { color: var(--tink); }
+.fut--none .stars { color: var(--gold); }
+
+/* Riflesso che attraversa la carta: solo dall'oro raro in su */
+.fut--rare::after, .fut--elite::after, .fut--icon::after,
+.champion--tier-rare::before, .champion--tier-elite::before, .champion--tier-icon::before {
+  content: ''; position: absolute; top: -10%; bottom: -10%; left: 0; width: 40%; z-index: -1; pointer-events: none;
+  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.55), transparent); transform: skewX(-18deg) translateX(-160%);
+  animation: card-shine 5.5s ease-in-out infinite;
+}
+.fut--elite::after, .champion--tier-elite::before { background: linear-gradient(105deg, transparent, rgba(65, 232, 255, 0.4), transparent); }
+.champion--tier-rare::before, .champion--tier-elite::before, .champion--tier-icon::before { z-index: 2; }
+@keyframes card-shine { 0%, 55% { transform: skewX(-18deg) translateX(-160%); } 100% { transform: skewX(-18deg) translateX(320%); } }
+
+.champion[class*='champion--tier-']:not(.champion--tier-none) { border: 2px solid var(--tline); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), 0 0 30px -4px var(--tglow); }
+
+/* ---------- Desktop e monitor ---------- */
+.stack--narrow { max-width: 760px; width: 100%; margin-inline: auto; }
+.home, .match-page { display: grid; gap: 1rem; }
+.home__main, .home__side, .match-page__main, .match-page__side { align-content: start; }
+.player-body { display: grid; gap: 1rem; }
+
+@media (min-width: 1024px) {
+  .app { max-width: 1240px; padding: 0 2rem 3rem; }
+  .content { padding-top: 1.75rem; }
+  .topbar { padding: 0.9rem 0; gap: 1.5rem; }
+  .nav { gap: 0.4rem; }
+  .nav__link { padding: 0.55rem 1rem; }
+  .card { padding: 1.4rem; }
+  .home, .match-page { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+  .match-page { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+  .home__side, .match-page__side { position: sticky; top: 5.5rem; }
+  .match-page__side { max-height: calc(100vh - 7rem); overflow-y: auto; scrollbar-width: thin; }
+  .home .grid--boards { grid-template-columns: 1fr; }
+  .grid--boards { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
+  .player-layout { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 1.5rem; }
+  .player-layout .champion { max-width: 340px; }
+  .player-body { grid-template-columns: 340px minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+  .player-body .fut-wrap { position: sticky; top: 5.5rem; max-width: 340px; }
+  .fut-wrap .fut { max-width: none; }
+  .member-list.card { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 1rem; }
+  .stats-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+  .last-match__score strong { font-size: 4.2rem; }
+}
+@media (min-width: 1400px) {
+  html { font-size: 17px; }
+  .app { max-width: 1380px; }
+  .member-list.card { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1900px) {
+  html { font-size: 18px; }
+  .app { max-width: 1560px; }
+}

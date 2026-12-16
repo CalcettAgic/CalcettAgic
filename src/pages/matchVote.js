@@ -178,7 +178,7 @@ export async function matchVotePage({ supabase, profile, params }) {
     h('div', { class: 'btn-row sticky-actions' }, submit, h('a', { class: 'btn btn--ghost', href: `#/matches/${match.id}` }, 'Annulla')),
   );
 
-  return h('section', { class: 'stack' },
+  return h('section', { class: 'stack stack--narrow' },
     back,
     h('h1', {}, 'Vota la partita'),
     h('p', { class: 'muted' }, `Chiusura tra ${timeLeft(match.ratings_close_at)}. Voto generale obbligatorio per tutti; i dettagli sono facoltativi. I voti singoli restano segreti.`),

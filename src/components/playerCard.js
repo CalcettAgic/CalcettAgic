@@ -1,12 +1,12 @@
 import { h } from '../lib/dom.js';
-import { GK_ATTRIBUTES, OUTFIELD_ATTRIBUTES, STAR_ATTRIBUTES, hasAttributes, overall, overallTier } from '../lib/ratings.js';
+import { GK_ATTRIBUTES, OUTFIELD_ATTRIBUTES, STAR_ATTRIBUTES, hasAttributes, overall, overallTier, tierLabel } from '../lib/ratings.js';
 import { ROLE_SHORT } from '../lib/labels.js';
 import { avatar } from './avatar.js';
 import { stars } from './ui.js';
 
 export function overallBadge(attrs, role, size = 'sm') {
   const value = hasAttributes(attrs) ? overall(attrs, role) : null;
-  return h('span', { class: `ovr ovr--${size} ovr--${overallTier(value)}`, title: value == null ? 'Non ancora valutato' : 'Overall' },
+  return h('span', { class: `ovr ovr--${size} ovr--${overallTier(value)}`, title: value == null ? 'Non ancora valutato' : `Overall · ${tierLabel(value)}` },
     value == null ? '–' : String(value));
 }
 
@@ -15,11 +15,13 @@ const statRow = ([key, , short], attrs) =>
     h('span', { class: 'fut__stat-value' }, String(Math.round(Number(attrs[key])))),
     h('span', { class: 'fut__stat-label' }, short));
 
-// Carta giocatore in stile EA FC (design originale).
+// Carta giocatore (design originale): il tipo di carta cambia con l'Overall, da bronzo a icona.
 export function playerCard(player, attrs) {
   const rated = hasAttributes(attrs);
   const value = rated ? overall(attrs, player.preferred_role) : null;
-  return h('div', { class: `fut fut--${overallTier(value)}` },
+  const tier = overallTier(value);
+  return h('div', { class: `fut fut--${tier}`, 'data-tier': tier },
+    rated && h('div', { class: 'fut__tier' }, tierLabel(value)),
     h('div', { class: 'fut__top' },
       h('div', { class: 'fut__ovr' },
         h('span', { class: 'fut__ovr-value' }, value == null ? '–' : String(value)),

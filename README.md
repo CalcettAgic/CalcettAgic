@@ -96,6 +96,8 @@ I video non stanno sul sito: restano su Google Drive. Il database salva solo l'I
 
 - Caratteristiche: velocità, tiro, passaggio, dribbling, difesa, fisico, resistenza, visione + 5 da portiere. Le imposta un admin.
 - Overall = media pesata per ruolo preferito (pesi in [`src/lib/ratings.js`](src/lib/ratings.js)).
+- **Tipi di carta** (design originale, come i livelli di una carta calcistica): Bronzo (sotto 60), Argento (60), Oro (70), Oro raro (80), Speciale (88), Icona (93). Cambiano colori, bordo, disegno di fondo e, dall'Oro raro in su, un riflesso che attraversa la carta. Valgono per la carta tecnica, per il campioncino e per il badge dell'Overall. Le soglie sono `CARD_TIERS` in [`src/lib/ratings.js`](src/lib/ratings.js): per spostarle basta cambiare un numero.
+- **Schermi grandi**: da 1024 px il sito usa colonne (home, partita, scheda giocatore, elenco giocatori) e si allarga fino a 1560 px sui monitor; i form restano stretti e centrati.
 - Portiere a turno: lo slot "porta" del modulo è coperto a turno; "Porta (a turno)" è la media della squadra nelle doti da portiere.
 - Attacco, centrocampo e difesa = media della squadra nelle rispettive doti (nel calcetto tutti attaccano e difendono).
 - Squadre equilibrate: ricerca esaustiva della divisione migliore fino a 16 giocatori, ricerca locale oltre. I giocatori "bloccati" restano nella loro squadra.

@@ -56,6 +56,18 @@ export async function playerPage({ supabase, profile, params, embedded = false }
   const isMe = p.id === profile.id;
   const flash = embedded ? null : peekFlash();
   const hasChampion = Boolean(championUrl(p.champion_path));
+  const lowerCards = [
+    h('div', { class: 'card' }, h('h2', {}, 'Andamento dell\'Overall'), overallChart(series)),
+    (highlights.length > 0 || profile.app_role === 'admin') && h('div', { class: 'card' },
+      h('h2', {}, '🎬 Highlights'),
+      highlights.length
+        ? highlightGrid(highlights, { showPlayers: false, supabase, userId: profile.id })
+        : h('p', { class: 'muted' }, 'Ancora nessun highlight per questo giocatore.'),
+      profile.app_role === 'admin' && h('a', { class: 'small', href: '#/highlights' }, 'Aggiungi un highlight →')),
+    stats
+      ? h('div', { class: 'card' }, h('h2', {}, 'Statistiche'), playerStats(stats, history))
+      : h('div', { class: 'card' }, h('h2', {}, 'Statistiche'), h('p', { class: 'muted' }, 'Non disponibili: il giocatore non è più attivo.')),
+  ];
   return h('section', { class: 'stack' },
     !embedded && h('a', { class: 'muted small', href: '#/players' }, '← Giocatori'),
     flash && h('p', { class: 'notice', role: 'status' }, flash),
@@ -79,16 +91,10 @@ export async function playerPage({ supabase, profile, params, embedded = false }
           profile.app_role === 'admin' && h('a', { class: 'btn btn--primary', href: `#/players/${p.id}/ratings` }, 'Modifica valutazioni')),
       ),
     ),
-    hasChampion && h('div', { class: 'fut-wrap' }, playerCard(p, attrs)),
-    h('div', { class: 'card' }, h('h2', {}, 'Andamento dell\'Overall'), overallChart(series)),
-    (highlights.length > 0 || profile.app_role === 'admin') && h('div', { class: 'card' },
-      h('h2', {}, '🎬 Highlights'),
-      highlights.length
-        ? highlightGrid(highlights, { showPlayers: false, supabase, userId: profile.id })
-        : h('p', { class: 'muted' }, 'Ancora nessun highlight per questo giocatore.'),
-      profile.app_role === 'admin' && h('a', { class: 'small', href: '#/highlights' }, 'Aggiungi un highlight →')),
-    stats
-      ? h('div', { class: 'card' }, h('h2', {}, 'Statistiche'), playerStats(stats, history))
-      : h('div', { class: 'card' }, h('h2', {}, 'Statistiche'), h('p', { class: 'muted' }, 'Non disponibili: il giocatore non è più attivo.')),
+    hasChampion
+      ? h('div', { class: 'player-body' },
+        h('div', { class: 'fut-wrap' }, playerCard(p, attrs)),
+        h('div', { class: 'stack' }, lowerCards))
+      : h('div', { class: 'stack' }, lowerCards),
   );
 }

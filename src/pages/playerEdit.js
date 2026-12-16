@@ -19,7 +19,7 @@ export async function playerEditPage({ supabase, profile, params, refresh }) {
     refresh();
   }
 
-  return h('section', { class: 'stack' },
+  return h('section', { class: 'stack stack--narrow' },
     h('a', { class: 'muted small', href: back }, `← ${displayName(player)}`),
     h('h1', {}, `Modifica il profilo di ${player.full_name}`),
     h('p', { class: 'notice' }, 'Stai modificando il profilo di un altro giocatore: il cambio vale subito per tutti.'),

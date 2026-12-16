@@ -62,9 +62,21 @@ export function flatAttributes(level) {
   return { ...Object.fromEntries(ALL_ATTRIBUTES.map(([key]) => [key, n])), skill_moves: 3, weak_foot: 3 };
 }
 
+// Tipi di carta come in FIFA, in base all'Overall. La scala del gruppo parte da 50-60 e cresce piano: le soglie stanno qui sotto,
+// basta cambiare un numero per spostarle. Il valore minimo è incluso.
+export const CARD_TIERS = [
+  { key: 'bronze', min: 0, label: 'Bronzo' },
+  { key: 'silver', min: 60, label: 'Argento' },
+  { key: 'gold', min: 70, label: 'Oro' },
+  { key: 'rare', min: 80, label: 'Oro raro' },
+  { key: 'elite', min: 88, label: 'Speciale' },
+  { key: 'icon', min: 93, label: 'Icona' },
+];
+
+// Fascia della carta ('none' se il giocatore non ha ancora una valutazione).
 export function overallTier(value) {
   if (value == null) return 'none';
-  if (value >= 80) return 'gold';
-  if (value >= 65) return 'silver';
-  return 'bronze';
+  return [...CARD_TIERS].reverse().find((tier) => value >= tier.min).key;
 }
+
+export const tierLabel = (value) => CARD_TIERS.find((tier) => tier.key === overallTier(value))?.label || 'Non valutato';

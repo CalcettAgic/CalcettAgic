@@ -29,7 +29,7 @@ export function profilePage({ supabase, profile, refresh }) {
     refresh();
   }
 
-  return h('section', { class: 'stack' },
+  return h('section', { class: 'stack stack--narrow' },
     h('h1', {}, 'Modifica profilo'),
     profileForm({
       subject: profile,

@@ -25,7 +25,7 @@ export async function matchResultPage({ supabase, profile, params }) {
   if (!match) return h('p', { class: 'alert' }, 'Partita non trovata.');
   const back = h('a', { class: 'muted small', href: `#/matches/${match.id}` }, '← Partita');
   if (!canEnterResult(match, profile)) {
-    return h('section', { class: 'stack' }, back, h('p', { class: 'alert' },
+    return h('section', { class: 'stack stack--narrow' }, back, h('p', { class: 'alert' },
       'Il risultato lo inseriscono organizzatore o admin, a partita iniziata e non ancora chiusa.'));
   }
 
@@ -37,7 +37,7 @@ export async function matchResultPage({ supabase, profile, params }) {
     return (match.match_teams || []).find((t) => t.player_id === id)?.team || null;
   }
   if (!lineup) {
-    return h('section', { class: 'stack' }, back, h('p', { class: 'notice' },
+    return h('section', { class: 'stack stack--narrow' }, back, h('p', { class: 'notice' },
       'Prima di inserire il risultato salva le squadre con tutti i confermati.'),
       h('a', { class: 'btn btn--primary', href: `#/matches/${match.id}/teams` }, 'Componi squadre'));
   }
@@ -83,7 +83,7 @@ export async function matchResultPage({ supabase, profile, params }) {
     window.location.hash = `#/matches/${match.id}`;
   }
 
-  return h('section', { class: 'stack' },
+  return h('section', { class: 'stack stack--narrow' },
     back,
     h('h1', {}, match.result_at ? 'Correggi risultato' : 'Inserisci risultato'),
     h('form', { class: 'card form form--wide', onSubmit },
