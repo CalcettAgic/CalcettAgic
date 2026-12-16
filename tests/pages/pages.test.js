@@ -3,6 +3,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { adminPage } from '../../src/pages/admin.js';
 import { adminRatingsPage } from '../../src/pages/adminRatings.js';
 import { adminWelcomePage } from '../../src/pages/adminWelcome.js';
+import { gmailBanner } from '../../src/components/gmailBanner.js';
+import { sharePanel } from '../../src/components/sharePanel.js';
 import { ADMIN_TERMS_VERSION } from '../../src/lib/adminTerms.js';
 import { ratingsPage } from '../../src/pages/ratings.js';
 import { renderHeader } from '../../src/components/header.js';
@@ -372,20 +374,63 @@ describe('email notices', () => {
     expect(root.querySelector('.email-prefs').textContent).toContain('Avvisi disattivati');
   });
 
-  it('shows the notice switches and the test button only on the admin page', async () => {
+  it('shows the notice switches, the Gmail status and the test button only on the admin page', async () => {
     const optedOut = fakeSupabase({ tables: { email_opt_out: [{ profile_id: 'u2' }] } });
     const root = await show(profilePage({ supabase: optedOut, profile: MEMBER, refresh() {} }));
     await wait();
     expect(root.querySelector('.email-prefs input[type="checkbox"]').checked).toBe(false);
 
     const admin = await show(adminPage({
-      supabase: fakeSupabase({ rpc: { admin_list_members: members, admin_list_roster: [] }, tables: { notification_settings: [{ kind: 'new_match', enabled: true }, { kind: 'closed', enabled: false }] } }),
+      supabase: fakeSupabase({
+        rpc: { admin_list_members: members, admin_list_roster: [], my_gmail_grant: { status: 'expired', email: 'g@gmail.com' } },
+        tables: { notification_settings: [{ kind: 'result_open', enabled: true }, { kind: 'closed', enabled: false }] },
+      }),
       profile: ADMIN, refresh() {},
     }));
     await wait();
     const switches = [...admin.querySelectorAll('.notice-list input[type="checkbox"]')];
-    expect(switches.map((box) => box.checked)).toEqual([true, false, false, false]);
-    expect(buttonsOf(admin)).toContain('✉️ Invia un\'email di prova a me');
+    expect(switches.map((box) => box.checked)).toEqual([true, false, false]);
+    expect(admin.querySelector('.gmail-status').textContent).toContain('scaduto');
+    expect(buttonsOf(admin)).toEqual(expect.arrayContaining(['Rinnova il permesso', '✉️ Invia un\'email di prova a me']));
+  });
+
+  it('shows the banner to an admin whose Gmail permission is missing or expired, and to nobody else', async () => {
+    const admin = (extra) => ({ ...ADMIN, ...extra });
+    const supabase = fakeSupabase();
+    expect(gmailBanner({ supabase, profile: admin({ gmail_status: 'ok', notices_on: true }) })).toBeNull();
+    expect(gmailBanner({ supabase, profile: admin({ gmail_status: 'none', notices_on: false }) })).toBeNull();
+    expect(gmailBanner({ supabase, profile: admin({ gmail_status: undefined, notices_on: true }) })).toBeNull();
+    expect(gmailBanner({ supabase, profile: { ...MEMBER, gmail_status: 'expired', notices_on: true } })).toBeNull();
+
+    const missing = gmailBanner({ supabase, profile: admin({ gmail_status: 'none', notices_on: true }) });
+    expect(missing.textContent).toContain('Collega il mio Gmail');
+    const expired = gmailBanner({ supabase, profile: admin({ gmail_status: 'expired', notices_on: false }) });
+    expect(expired.textContent).toContain('scaduto');
+    expect(expired.querySelector('button').textContent).toBe('Rinnova il permesso');
+  });
+
+  it('lets an admin send the new-match email only after a confirmation, and nobody else sees the button', async () => {
+    const calls = [];
+    const supabase = fakeSupabase();
+    supabase.rpc = (name, args) => { calls.push([name, args]); return Promise.resolve({ data: null, error: null }); };
+    const upcoming = match();
+    const panel = sharePanel({ match: upcoming, players: [], summary: null, supabase, isAdmin: true });
+    const button = [...panel.querySelectorAll('button')].find((b) => b.textContent.includes('Invia l\'email al gruppo'));
+    expect(button).toBeDefined();
+    expect(sharePanel({ match: upcoming, players: [], summary: null, supabase, isAdmin: false })
+      .textContent).not.toContain('Invia l\'email al gruppo');
+
+    const original = window.confirm;
+    window.confirm = vi.fn().mockReturnValue(false);
+    button.click();
+    await wait();
+    expect(calls).toEqual([]);
+    window.confirm = vi.fn().mockReturnValue(true);
+    button.click();
+    await wait();
+    window.confirm = original;
+    expect(calls).toEqual([['admin_request_notification', { p_kind: 'new_match', p_match_id: upcoming.id }]]);
+    expect(panel.textContent).toContain('parte tra pochi secondi dal tuo Gmail');
   });
 
   it('asks an admin to accept the rules once, and enables the button only after the tick', async () => {

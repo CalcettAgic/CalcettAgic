@@ -24,7 +24,10 @@ import { matchVotePage } from './pages/matchVote.js';
 import { leaderboardsPage } from './pages/leaderboards.js';
 import { highlightsPage } from './pages/highlights.js';
 import { adminWelcomePage } from './pages/adminWelcome.js';
-import { getAdminTermsVersion } from './lib/api.js';
+import { getAdminTermsVersion, getMyGmailGrant, listNotificationSettings, saveGmailGrant } from './lib/api.js';
+import { finishGmailConnect } from './lib/gmail.js';
+import { setFlash } from './lib/flash.js';
+import { gmailBanner } from './components/gmailBanner.js';
 
 const PAGES = {
   login: loginPage,
@@ -67,6 +70,10 @@ async function fetchProfile(session) {
   // Gli admin devono aver accettato le regole attuali; se la tabella non c'è ancora (migrazione non eseguita) non si blocca nessuno.
   if (data?.app_role === 'admin') {
     data.admin_terms_version = await getAdminTermsVersion(supabase, data.id).catch(() => undefined);
+    // Per il banner del permesso Gmail: se le funzioni non ci sono ancora (migrazione non eseguita) il banner non compare.
+    data.gmail_status = (await getMyGmailGrant(supabase).catch(() => null))?.status;
+    const notices = await listNotificationSettings(supabase).catch(() => []);
+    data.notices_on = notices.some((row) => row.enabled && row.kind !== 'new_match');
   }
   return data;
 }
@@ -78,7 +85,8 @@ async function render() {
   const ctx = { supabase, profile: state.profile, route: view, params: { id: route.id }, refresh, authError: state.authError };
   const content = await PAGES[view](ctx);
   if (id !== renderId) return;
-  app.replaceChildren(...(view === 'login' || view === 'admin-welcome' ? [] : [renderHeader(ctx)]), h('div', { class: 'content' }, content));
+  const bare = view === 'login' || view === 'admin-welcome';
+  app.replaceChildren(...(bare ? [] : [renderHeader(ctx)]), h('div', { class: 'content' }, bare ? null : gmailBanner({ supabase, profile: state.profile }), content));
 }
 
 function showError(err) {
@@ -119,6 +127,13 @@ async function start() {
 
   const { data } = await supabase.auth.getSession();
   state.session = data.session;
+
+  // Ritorno dal login con il permesso Gmail: lo si consegna alla funzione del server subito, perche' il browser non lo conserva.
+  const connected = await finishGmailConnect(data.session, (token) => saveGmailGrant(supabase, token));
+  if (connected) {
+    setFlash(connected.message);
+    window.location.hash = '#/admin';
+  }
 
   // Callback non async (come da documentazione supabase-js); il lavoro asincrono è rinviato.
   // SIGNED_IN per lo stesso utente (es. ritorno sulla scheda) non ridisegna: si perderebbero i form.

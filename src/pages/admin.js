@@ -8,6 +8,7 @@ import { overall, overallTier } from '../lib/ratings.js';
 import { avatar } from '../components/avatar.js';
 import { championUploader } from '../components/championAdmin.js';
 import { notificationSettingsCard } from '../components/emailPrefs.js';
+import { peekFlash } from '../lib/flash.js';
 import { errorBox, options, roleChip } from '../components/ui.js';
 
 const STATUS_LABELS = { pending: 'In attesa', active: 'Attivo', rejected: 'Rifiutato', disabled: 'Disattivato' };
@@ -98,6 +99,7 @@ export async function adminPage({ supabase, refresh }) {
 
   return h('section', { class: 'stack' },
     h('h1', {}, 'Gestione membri'),
+    peekFlash() && h('p', { class: 'notice', role: 'status' }, peekFlash()),
     h('div', { class: 'btn-row' },
       h('a', { class: 'btn btn--ghost', href: '#/admin/ratings' }, '⭐ Valutazione base dei giocatori'),
       h('a', { class: 'btn btn--ghost', href: '#/highlights' }, '🎬 Highlights')),

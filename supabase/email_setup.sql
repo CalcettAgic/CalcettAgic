@@ -1,5 +1,5 @@
 -- CalcettAgic - configurazione una tantum degli avvisi via email. NON e' una migrazione: si esegue a mano nel SQL Editor di Supabase,
--- dopo la migrazione 0024 e dopo aver pubblicato la funzione "notify" (vedi README, sezione "Avvisi via email").
+-- dopo le migrazioni 0024 e 0026 e dopo aver pubblicato la funzione "notify" (vedi README, sezione "Avvisi via email").
 -- Sostituisci i due valori tra apici: l'indirizzo della funzione e un segreto lungo a caso (lo stesso che metti nei segreti della funzione).
 
 create extension if not exists pg_net;
@@ -10,5 +10,6 @@ insert into private.app_config (key, value) values
   ('notify_secret', 'METTI-QUI-UN-SEGRETO-LUNGO')
 on conflict (key) do update set value = excluded.value;
 
--- Promemoria per votare: ogni ora controlla le partite con meno di 24 ore alla chiusura delle votazioni.
-select cron.schedule('calcettagic-reminders', '0 * * * *', $$select private.send_due_reminders()$$);
+-- Ogni ora: promemoria per votare (meno di 24 ore alla chiusura) e nuovo tentativo per gli avvisi che non sono potuti partire
+-- (per esempio perche' nessun admin aveva il Gmail collegato), per 3 giorni.
+select cron.schedule('calcettagic-notifications', '0 * * * *', $$select private.send_pending_notifications()$$);

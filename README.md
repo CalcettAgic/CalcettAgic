@@ -95,23 +95,28 @@ I video non stanno sul sito: restano su Google Drive. Il database salva solo l'I
 
 ## Avvisi via email
 
-Il sito manda da solo quattro email, a una ventina di persone, con un account Gmail dedicato: **nuova partita** (a tutti tranne chi l'ha creata), **risultato inserito e votazioni aperte** (ai giocatori), **promemoria per votare** (circa 24 ore prima della chiusura, solo a chi non ha ancora votato) e **partita chiusa con MVP** (a tutti). Ogni avviso parte una sola volta per partita. Ognuno può disattivarli dal proprio profilo ("✉️ Avvisi via email"); gli admin hanno anche "Invia un'email di prova a me" nella pagina Admin. Gli indirizzi non sono mai letti dal sito: li legge solo la funzione sul server.
+Il sito manda email a una ventina di persone **dal Gmail degli admin** (non da un account unico): ogni admin collega il proprio Gmail con un permesso di sola spedizione (il sito non legge la posta). Gli avvisi sono quattro:
 
-Come funziona: i trigger del database (migrazione 0024) avvisano via HTTP la funzione `notify` ([supabase/functions/notify/index.ts](supabase/functions/notify/index.ts)); la funzione si fa dare dal database i destinatari e il testo (`notification_payload`, riservata al service role) e manda un messaggio a testa con Gmail. Il promemoria lo fa partire `pg_cron` ogni ora. Se manca la configurazione o l'invio fallisce, il resto del sito non si accorge di nulla.
+- **Nuova partita**: la manda a mano un admin dalla pagina della partita ("✉️ Invia l'email al gruppo", una sola volta per partita). Va a tutti tranne chi l'ha creata.
+- **Risultato inserito e votazioni aperte** (ai giocatori), **promemoria per votare** (circa 24 ore prima della chiusura, solo a chi non ha ancora votato) e **partita chiusa con MVP** (a tutti): partono da soli.
 
-**Controllo degli admin**: di partenza tutti gli avvisi sono **spenti**. Solo gli admin li accendono o spengono, uno per uno, da Admin → "✉️ Avvisi via email" (tabella `notification_settings`, modificabile solo con `admin_set_notification`). Un collega non può mandare email a nessuno: creando una partita fa scattare l'avviso solo se un admin lo ha acceso, e comunque al massimo 5 avvisi di "nuova partita" ogni 24 ore. I testi scritti dagli utenti (soprannomi, campo) finiscono nelle email su una riga e senza link.
+L'email esce dal Gmail di chi ha creato la partita (se è un admin con permesso valido), da chi ha chiuso le votazioni in anticipo, altrimenti dal primo admin con un permesso valido. I colleghi sono in copia nascosta (non vedono gli indirizzi degli altri) e l'email resta tra gli "Inviati" dell'admin. Ognuno può disattivare gli avvisi dal proprio profilo ("✉️ Avvisi via email"). Gli indirizzi dei colleghi li legge solo la funzione sul server.
+
+Come funziona: il permesso Gmail si dà con un nuovo accesso Google che chiede anche "invia email a nome mio" (una volta); il sito lo consegna subito alla funzione `notify` ([supabase/functions/notify/index.ts](supabase/functions/notify/index.ts)), che lo verifica con Google, lo **cifra** (AES-GCM, chiave nei segreti della funzione) e lo conserva in una tabella non leggibile dal sito (migrazione 0026). I trigger del database avvisano la funzione via HTTP; lei si fa dare destinatari, testo e mittenti (`notification_payload`, riservata al service role), rinnova il token con Google e spedisce con l'API di Gmail. Quando Google revoca o fa scadere il permesso, l'admin vede un banner "Rinnova il permesso". Se nessun admin può inviare, l'avviso non si perde: `pg_cron` lo riprova ogni ora per 3 giorni. Se manca la configurazione o l'invio fallisce, il resto del sito non se ne accorge.
+
+**Controllo degli admin**: di partenza gli avvisi automatici sono **spenti**. Solo gli admin li accendono o spengono, uno per uno, da Admin → "✉️ Avvisi via email" (modificabili solo con `admin_set_notification`). Un collega non può far mandare email a nessuno. I testi scritti dagli utenti (soprannomi, campo) finiscono nelle email su una riga e senza link. Se l'app Google è "in test", il permesso scade dopo 7 giorni: il banner serve proprio a questo.
 
 Configurazione (una volta sola):
 
-1. **Gmail dedicato**: crea un account (es. `calcettagic@gmail.com`), attiva la verifica in due passaggi e crea una "password per le app" (Account Google → Sicurezza → Password per le app). Servono 16 caratteri.
-2. **Migrazioni**: esegui nel SQL Editor `supabase/migrations/0023_auto_close_voting.sql`, `0024_email_notifications.sql` e `0025_admin_acceptance.sql`, in quest'ordine.
-3. **Funzione**: in Supabase → Edge Functions → Deploy a new function → Via Editor, nome `notify`, incolla il contenuto di `supabase/functions/notify/index.ts`. Nelle impostazioni della funzione **disattiva "Enforce JWT Verification"** (l'accesso è protetto dal segreto).
-4. **Segreti** (Edge Functions → Secrets): `NOTIFY_SECRET` (una stringa lunga a caso), `GMAIL_USER` (l'indirizzo Gmail), `GMAIL_APP_PASSWORD` (le 16 lettere, senza spazi), `SITE_URL` (`https://calcettagic.github.io/CalcettAgic/`).
-5. **Collegamento**: apri `supabase/email_setup.sql`, metti l'indirizzo della funzione e lo **stesso** segreto, ed eseguilo nel SQL Editor (attiva anche `pg_net` e `pg_cron`).
-6. **Prova**: Admin → "Invia un'email di prova a me". Se non arriva, guarda i log della funzione (Edge Functions → notify → Logs) e la cartella spam.
+1. **Google Cloud** (il progetto dell'accesso con Google): abilita la **Gmail API** (API e servizi → Libreria), aggiungi l'ambito `https://www.googleapis.com/auth/gmail.send` alla schermata consenso (Accesso ai dati) e inserisci gli admin tra gli **utenti di test** se l'app è in test. Al primo collegamento Google mostra "app non verificata": Avanzate → Continua.
+2. **Migrazioni**: esegui nel SQL Editor, in ordine, `0023_auto_close_voting.sql`, `0024_email_notifications.sql`, `0025_admin_acceptance.sql` e `0026_gmail_grants.sql`.
+3. **Funzione**: in Supabase → Edge Functions → Deploy a new function → Via Editor, nome `notify`, incolla il contenuto di `supabase/functions/notify/index.ts`. Nelle impostazioni **disattiva "Enforce JWT Verification"** (la funzione si protegge da sola: segreto condiviso per il database, login per il collegamento).
+4. **Segreti** (Edge Functions → Secrets): `NOTIFY_SECRET` (stringa lunga a caso), `GRANT_KEY` (32 byte in base64; in PowerShell: `[Convert]::ToBase64String((1..32 | % { Get-Random -Maximum 256 }))`), `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` (gli stessi dell'accesso con Google, in Google Cloud → Client OAuth), `SITE_URL` (`https://calcettagic.github.io/CalcettAgic/`). Conserva `GRANT_KEY` in un posto sicuro: se la perdi gli admin devono ricollegare il Gmail.
+5. **Collegamento**: apri `supabase/email_setup.sql`, metti l'indirizzo della funzione e lo **stesso** `NOTIFY_SECRET`, ed eseguilo nel SQL Editor (attiva anche `pg_net` e `pg_cron`).
+6. **Collega il tuo Gmail**: Admin → "Collega il mio Gmail" (ogni admin il proprio). Poi "Invia un'email di prova a me": se non arriva, guarda i log della funzione (Edge Functions → notify → Logs) e lo spam.
 7. **Accendi gli avvisi** che vuoi dalla stessa scheda.
 
-Con Gmail il limite è circa 500 invii al giorno, molto più del necessario. Per usare un dominio proprio con Resend basta cambiare solo la funzione `notify`.
+Con un Gmail personale il limite è circa 500 invii al giorno: con le email in copia nascosta (un messaggio per avviso) ne servono pochissimi.
 
 ## Regole da admin
 
@@ -265,5 +270,6 @@ select
   exists (select 1 from pg_proc where proname = 'submit_ratings'
           and prosrc like '%Hanno votato tutti%')                                     as m0023,
   to_regclass('public.email_opt_out') is not null                                     as m0024,
-  to_regclass('public.admin_acceptances') is not null                                 as m0025;
+  to_regclass('public.admin_acceptances') is not null                                 as m0025,
+  to_regclass('private.gmail_grants') is not null                                     as m0026;
 ```

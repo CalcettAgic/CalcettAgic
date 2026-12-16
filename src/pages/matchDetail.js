@@ -125,7 +125,7 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
       ),
       !match.result_at && rsvpControls({ supabase, match, userId: profile.id, onChange: refresh }),
     ),
-    (isAdmin || match.created_by === profile.id) && sharePanel({ match, players, summary }),
+    (isAdmin || match.created_by === profile.id) && sharePanel({ match, players, summary, supabase, isAdmin }),
     manager && organizerPanel({ supabase, match, groups, act, everyone: canSignUp ? everyone : null }),
     videoCard({ supabase, userId: profile.id, match, highlights, isAdmin: profile.app_role === 'admin', act }),
     isAdmin && adminTools({ supabase, match, act }),

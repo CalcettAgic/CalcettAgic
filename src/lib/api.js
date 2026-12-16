@@ -121,6 +121,18 @@ export const getEmailNotifications = async (sb, userId) =>
   (await run(sb.from('email_opt_out').select('profile_id').eq('profile_id', userId))).length === 0;
 export const setEmailNotifications = (sb, enabled) => run(sb.rpc('set_email_notifications', { p_enabled: enabled }));
 export const adminSendTestEmail = (sb) => run(sb.rpc('admin_send_test_email'));
+export const getMyGmailGrant = (sb) => run(sb.rpc('my_gmail_grant'));
+export const requestNotification = (sb, kind, matchId) => run(sb.rpc('admin_request_notification', { p_kind: kind, p_match_id: matchId }));
+
+// Consegna alla funzione del server il permesso Gmail appena concesso (vedi lib/gmail.js).
+export async function saveGmailGrant(sb, refreshToken) {
+  const { data, error } = await sb.functions.invoke('notify', { body: { action: 'grant', refresh_token: refreshToken } });
+  if (error) {
+    const body = await error.context?.json?.().catch(() => null);
+    throw new Error(body?.error || error.message);
+  }
+  return data;
+}
 export const listNotificationSettings = (sb) => run(sb.from('notification_settings').select('kind, enabled'));
 export const setNotification = (sb, kind, enabled) => run(sb.rpc('admin_set_notification', { p_kind: kind, p_enabled: enabled }));
 

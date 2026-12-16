@@ -1,4 +1,5 @@
 import { h } from '../lib/dom.js';
+import { requestNotification } from '../lib/api.js';
 import { posterModel, renderPoster } from '../lib/poster.js';
 import { matchLink, shareMessages, whatsappUrl } from '../lib/shareText.js';
 
@@ -77,8 +78,30 @@ function posterBlock({ match, players, summary }) {
     preview);
 }
 
+// Solo admin, solo per la nuova partita: manda l'email a tutti i colleghi dal proprio Gmail (con un permesso gia' concesso).
+function emailBlock({ supabase, match }) {
+  const status = h('span', { class: 'muted small', role: 'status' });
+  const button = h('button', { type: 'button', class: 'btn btn--sm btn--primary' }, '✉️ Invia l\'email al gruppo');
+  button.addEventListener('click', async () => {
+    if (!window.confirm('Mando l\'email di nuova partita a tutti i colleghi, dal tuo Gmail?')) return;
+    button.disabled = true;
+    status.textContent = 'Invio in corso…';
+    try {
+      await requestNotification(supabase, 'new_match', match.id);
+      status.textContent = 'Richiesta inviata: l\'email parte tra pochi secondi dal tuo Gmail.';
+    } catch (err) {
+      status.textContent = err.message;
+      button.disabled = false;
+    }
+  });
+  return h('div', { class: 'share__item' },
+    h('strong', {}, 'Email a tutti i colleghi'),
+    h('p', { class: 'muted small' }, 'Parte dal tuo Gmail, con i colleghi in copia nascosta (chi ha disattivato gli avvisi non la riceve). Si può mandare una volta sola per partita.'),
+    h('div', { class: 'btn-row' }, button, status));
+}
+
 // Messaggi pronti per il gruppo WhatsApp della fase in cui si trova la partita. Il testo si può ritoccare prima di inviarlo.
-export function sharePanel({ match, players, summary }) {
+export function sharePanel({ match, players, summary, supabase = null, isAdmin = false }) {
   const messages = shareMessages({ match, players, summary, link: matchLink(match.id) });
   if (messages.length === 0) return null;
 
@@ -100,5 +123,6 @@ export function sharePanel({ match, players, summary }) {
     h('h2', {}, '📣 Avvisa il gruppo'),
     h('p', { class: 'muted small' }, 'Messaggio pronto per WhatsApp: puoi ritoccarlo, poi copialo o aprilo direttamente e scegli la chat.'),
     posterBlock({ match, players, summary }),
-    messages.map(block));
+    messages.map(block),
+    isAdmin && supabase && messages[0].id === 'new' && emailBlock({ supabase, match }));
 }

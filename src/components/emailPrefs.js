@@ -1,5 +1,8 @@
 import { h } from '../lib/dom.js';
-import { adminSendTestEmail, getEmailNotifications, listNotificationSettings, setEmailNotifications, setNotification } from '../lib/api.js';
+import {
+  adminSendTestEmail, getEmailNotifications, getMyGmailGrant, listNotificationSettings, setEmailNotifications, setNotification,
+} from '../lib/api.js';
+import { startGmailConnect } from '../lib/gmail.js';
 import { errorBox } from './ui.js';
 
 // Interruttore personale degli avvisi via email (nuova partita, risultato, promemoria, chiusura). Lo stato si carica a parte.
@@ -37,9 +40,9 @@ export function emailPrefsCard({ supabase, userId }) {
     status, message);
 }
 
-// Solo admin: quali avvisi via email sono accesi (di partenza nessuno) e l'email di prova a sé stessi.
+// Solo admin: quali avvisi automatici sono accesi (di partenza nessuno), il collegamento del proprio Gmail e l'email di prova.
+// La nuova partita non e' qui: la manda a mano un admin dalla pagina della partita.
 const NOTICE_LABELS = {
-  new_match: 'Nuova partita',
   result_open: 'Risultato inserito e votazioni aperte',
   reminder: 'Promemoria per votare (circa 24 ore prima della chiusura)',
   closed: 'Partita chiusa con MVP',
@@ -48,6 +51,31 @@ const NOTICE_LABELS = {
 export function notificationSettingsCard({ supabase }) {
   const message = errorBox();
   const list = h('ul', { class: 'notice-list' }, h('li', { class: 'muted small' }, 'Carico…'));
+  const gmail = h('p', { class: 'gmail-status small' }, 'Controllo il tuo Gmail…');
+  const connect = h('button', { type: 'button', class: 'btn btn--sm' }, 'Collega il mio Gmail');
+  connect.addEventListener('click', async () => {
+    connect.disabled = true;
+    message.show('');
+    try {
+      await startGmailConnect(supabase);
+    } catch (err) {
+      message.show(err.message);
+      connect.disabled = false;
+    }
+  });
+
+  getMyGmailGrant(supabase)
+    .then((grant) => {
+      const text = { ok: `✅ Il tuo Gmail è collegato (${grant.email}): le email possono partire da te.`,
+        expired: '⚠️ Il permesso del tuo Gmail è scaduto: rinnovalo per far partire le email da te.',
+        none: 'Il tuo Gmail non è collegato: le email partono dal primo admin che l\'ha collegato.' }[grant.status];
+      gmail.textContent = text || '';
+      connect.textContent = grant.status === 'ok' ? 'Ricollega' : grant.status === 'expired' ? 'Rinnova il permesso' : 'Collega il mio Gmail';
+    })
+    .catch(() => {
+      gmail.textContent = 'Gmail non ancora configurato (migrazione 0026).';
+      connect.hidden = true;
+    });
 
   listNotificationSettings(supabase)
     .then((rows) => {
@@ -76,7 +104,8 @@ export function notificationSettingsCard({ supabase }) {
 
   return h('div', { class: 'card email-prefs' },
     h('h2', {}, '✉️ Avvisi via email'),
-    h('p', { class: 'muted small' }, 'Scegli quali avvisi partono da soli. Ognuno può comunque disattivarli dal proprio profilo.'),
+    h('p', { class: 'muted small' }, 'Le email partono dal Gmail degli admin. La nuova partita la manda a mano un admin dalla pagina della partita; gli altri avvisi partono da soli se sono accesi qui.'),
+    gmail, connect,
     list, message, testEmailButton({ supabase }));
 }
 
