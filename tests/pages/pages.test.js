@@ -52,6 +52,37 @@ describe('matchDetailPage', () => {
     profile, params: { id: m.id }, refresh() {},
   });
 
+  it('shows a guest as "Ospite" without a link, lets the organizer edit or remove him, and offers the form only before the result', async () => {
+    const guest = { ...player('g1', 'Pino Esterno'), is_guest: true, guest_skill: 8, preferred_role: 'FWD' };
+    const withGuest = (extra = {}) => match({
+      attendances: [
+        { player_id: 'u2', status: 'confirmed', waitlist_pos: null, player: MEMBER },
+        { player_id: 'g1', status: 'confirmed', waitlist_pos: null, player: guest },
+      ],
+      ...extra,
+    });
+    const root = await show(page(ORGANIZER, withGuest()));
+    const row = [...root.querySelectorAll('li.member')].find((li) => li.textContent.includes('Pino Esterno'));
+    expect(row.querySelector('.chip--guest').textContent).toBe('Ospite');
+    expect(row.querySelector('a')).toBeNull();
+    expect([...row.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Modifica', 'Togli']);
+    expect(root.querySelector('details.guest-panel summary').textContent).toContain('Aggiungi un esterno');
+    expect(root.querySelector('a[href="#/players/u2"]')).not.toBeNull();
+
+    row.querySelector('button').click();
+    expect(root.querySelector('.guest-panel input[type="text"]').value).toBe('Pino Esterno');
+    expect(root.querySelector('.guest-panel select[aria-label="Bravura da 1 a 10"]').value).toBe('8');
+    expect(root.querySelector('.guest-panel button[type="submit"]').textContent).toBe('Salva modifiche');
+
+    const member = await show(page(player('u7', 'Nuovo Giocatore'), withGuest()));
+    expect(member.querySelector('.guest-panel')).toBeNull();
+    expect([...member.querySelectorAll('li.member')].find((li) => li.textContent.includes('Pino Esterno')).querySelector('button')).toBeNull();
+
+    const soon = (h2) => new Date(Date.now() + h2 * 3600e3).toISOString();
+    const played = await show(page(ORGANIZER, withGuest({ starts_at: soon(-70), ends_at: soon(-69), result_at: soon(-5), ratings_close_at: soon(40), score_a: 1, score_b: 0 })));
+    expect(played.querySelector('.guest-panel')).toBeNull();
+  });
+
   it('loads the match and shows the admin tools on an open match: sign up and delete', async () => {
     const root = await show(page(ADMIN, match()));
     expect(root.textContent).toContain('Campo Prova');
@@ -744,6 +775,38 @@ describe('campioncini', () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
       const [, args] = calls.find(([name]) => name === 'submit_ratings');
       expect(args.p_mvp).toBe('u3');
+    });
+
+    it('never asks to rate a guest, but lets him be picked as MVP', async () => {
+      const guest = { ...player('g1', 'Pino Esterno'), is_guest: true, guest_skill: 6 };
+      const withGuest = {
+        ...votingMatch,
+        attendances: [...votingMatch.attendances, { player_id: 'g1', status: 'confirmed', waitlist_pos: null, player: guest }],
+        match_teams: [...votingMatch.match_teams, { player_id: 'g1', team: 'B', slot: 2, gk_order: 3 }],
+      };
+      const supabase = fakeSupabase({ tables: { matches: [withGuest] } });
+      const calls = [];
+      const rpc = supabase.rpc;
+      supabase.rpc = (name, args) => { calls.push([name, args]); return rpc(name, args); };
+      const root = await show(matchVotePage({ supabase, profile: MEMBER, params: { id: 'm7' } }));
+
+      expect(root.querySelector('input[name="mvp"][value="g1"]')).not.toBeNull();
+      expect(root.querySelector('input[name="vote-g1"]')).toBeNull();
+      expect(root.querySelector('.vote-progress').textContent).toBe('Hai votato 0 giocatori su 3');
+
+      for (const id of ['u3', 'u4', 'u5']) {
+        const input = root.querySelector(`input[name="vote-${id}"][value="7"]`);
+        input.checked = true;
+        input.dispatchEvent(new Event('change'));
+      }
+      const mvp = root.querySelector('input[name="mvp"][value="g1"]');
+      mvp.checked = true;
+      mvp.dispatchEvent(new Event('change'));
+      root.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const [, args] = calls.find(([name]) => name === 'submit_ratings');
+      expect(args.p_mvp).toBe('g1');
+      expect(args.p_ratings.map((r) => r.player_id).sort()).toEqual(['u3', 'u4', 'u5']);
     });
   });
 });

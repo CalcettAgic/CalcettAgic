@@ -180,6 +180,7 @@ export async function teamsEditorPage({ supabase, profile, params }) {
 
   function render() {
     const selectedName = [...state.a, ...state.b].find((p) => p.id === state.selected)?.name;
+    const selectedIsGuest = [...state.a, ...state.b].find((p) => p.id === state.selected)?.isGuest;
     view.replaceChildren(
       h('div', { class: 'card' },
         h('h2', {}, 'Genera'),
@@ -195,7 +196,7 @@ export async function teamsEditorPage({ supabase, profile, params }) {
           h('div', { class: 'grid grid--2' }, formationSelect('A'), formationSelect('B')),
           h('p', { class: 'muted small' }, selectedName
             ? [`Selezionato: ${selectedName}. Tocca un altro giocatore per scambiarli. `,
-              h('button', { type: 'button', class: 'btn btn--sm btn--ghost', onClick: () => openPlayerSheet({ supabase, profile, playerId: state.selected }) }, '📋 Apri la scheda')]
+              !selectedIsGuest && h('button', { type: 'button', class: 'btn btn--sm btn--ghost', onClick: () => openPlayerSheet({ supabase, profile, playerId: state.selected }) }, '📋 Apri la scheda')]
             : 'Tocca due giocatori per scambiarli (posizione o squadra).'),
           pitch({ ...state, selectedId: state.selected, onSelect })),
         h('div', { class: 'stack' },

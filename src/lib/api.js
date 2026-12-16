@@ -1,13 +1,13 @@
 // Accesso ai dati Supabase. Le scritture passano solo da RPC.
 import { newChampionPath } from './champion.js';
 import { pickCurrentMvp } from './currentMvp.js';
-const PLAYER_FIELDS = 'id, full_name, nickname, tagline, avatar_url, preferred_role, secondary_roles, foot, app_role, approved_at, champion_path, champion_theme';
+const PLAYER_FIELDS = 'id, full_name, nickname, tagline, avatar_url, preferred_role, secondary_roles, foot, app_role, approved_at, champion_path, champion_theme, is_guest, guest_skill';
 const MATCH_FIELDS = `id, starts_at, ends_at, rsvp_deadline, players_per_team, notes, status, created_by,
   formation_a, formation_b, teams_updated_at,
   score_a, score_b, result_at, ratings_close_at, finalized_at, mvp_id, match_quality, video_folder_id,
   venue:venues(id, name, address, maps_url),
   creator:profiles!matches_created_by_fkey(id, full_name, nickname),
-  mvp:profiles!matches_mvp_id_fkey(id, full_name, nickname, avatar_url, champion_path)`;
+  mvp:profiles!matches_mvp_id_fkey(id, full_name, nickname, avatar_url, champion_path, is_guest)`;
 
 async function run(query) {
   const { data, error } = await query;
@@ -18,11 +18,12 @@ async function run(query) {
 // L'MVP del momento (vedi lib/currentMvp.js): ultima partita chiusa con un MVP, finche' non inizia la successiva.
 export async function getCurrentMvp(sb, now = new Date()) {
   const finalized = await run(sb.from('matches')
-    .select('id, starts_at, mvp_id, mvp:profiles!matches_mvp_id_fkey(id, full_name, nickname, avatar_url, champion_path)')
+    .select('id, starts_at, mvp_id, mvp:profiles!matches_mvp_id_fkey(id, full_name, nickname, avatar_url, champion_path, is_guest)')
     .not('finalized_at', 'is', null)
     .order('finalized_at', { ascending: false })
     .limit(1));
-  if (!finalized.length || !finalized[0].mvp_id) return null;
+  // Un esterno puo' essere MVP della partita, ma non ha scheda ne' account: l'MVP "del momento" e' solo dei colleghi.
+  if (!finalized.length || !finalized[0].mvp_id || finalized[0].mvp?.is_guest) return null;
   const upcoming = await run(sb.from('matches')
     .select('id, starts_at, status')
     .eq('status', 'scheduled')
@@ -101,6 +102,14 @@ export const setAttendance = (sb, matchId, response) =>
 
 export const organizerAction = (sb, matchId, playerId, action) =>
   run(sb.rpc('organizer_set_attendance', { p_match_id: matchId, p_player_id: playerId, p_action: action }));
+
+// Esterni: persone senza account inserite a mano per una sola partita (vedi migrazione 0033).
+const guestParams = (g) => ({
+  p_name: g.name, p_role: g.role || null, p_secondary_roles: g.secondaryRoles || [], p_skill: g.skill,
+});
+export const addMatchGuest = (sb, matchId, g) => run(sb.rpc('add_match_guest', { p_match_id: matchId, ...guestParams(g) }));
+export const updateMatchGuest = (sb, guestId, g) => run(sb.rpc('update_match_guest', { p_guest_id: guestId, ...guestParams(g) }));
+export const removeMatchGuest = (sb, guestId) => run(sb.rpc('remove_match_guest', { p_guest_id: guestId }));
 
 export const createVenue = (sb, { name, address, mapsUrl }) =>
   run(sb.rpc('create_venue', { p_name: name, p_address: address, p_maps_url: mapsUrl }));

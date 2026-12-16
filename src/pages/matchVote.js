@@ -31,7 +31,9 @@ export async function matchVotePage({ supabase, profile, params }) {
   if (!isInRoster(match, profile.id)) return h('section', { class: 'stack' }, back, h('p', { class: 'alert' }, 'Può votare solo chi ha giocato.'));
 
   const teamOf = (id) => (match.match_teams || []).find((t) => t.player_id === id)?.team;
-  const others = confirmedPlayers(match, attributes).filter((p) => p.id !== profile.id && teamOf(p.id));
+  const candidates = confirmedPlayers(match, attributes).filter((p) => p.id !== profile.id && teamOf(p.id));
+  // Gli esterni non si votano (non hanno medie): si possono solo scegliere come MVP.
+  const others = candidates.filter((p) => !p.isGuest);
   const previous = new Map(mine.ratings.map((r) => [r.ratee_id, r]));
 
   // Stato per giocatore: voto generale + sotto-voti. Un sotto-voto non toccato resta null
@@ -161,7 +163,7 @@ export async function matchVotePage({ supabase, profile, params }) {
       h('span', { class: 'mvp-tile__name' }, label));
   };
   const mvpTiles = [
-    ...others.map((p) => mvpTile(p.id, p.shortName,
+    ...candidates.map((p) => mvpTile(p.id, p.shortName,
       miniCard(p, h('span', { class: 'mvp-tile__badge', 'aria-hidden': 'true' }, '🏆')), teamOf(p.id))),
     mvpTile('', 'Nessuno', h('span', { class: 'mini mvp-tile__none', 'aria-hidden': 'true' }, '–'), null),
   ];

@@ -64,8 +64,8 @@ export function resultCard({ match, players, summary, phase, actions }) {
           phase === 'finalized' && s?.mvp_votes ? h('span', { class: 'chip' }, `🏆 ${s.mvp_votes}`) : null,
           enough
             ? h('span', { class: 'rating-avg', title: 'Voto medio' }, Number(s.overall).toFixed(1))
-            : h('span', { class: 'muted small' }, `servono ${MIN_RATINGS_FOR_AVERAGE} voti`),
-          h('span', { class: 'muted small' }, `${s?.ratings ?? 0} voti`));
+            : h('span', { class: 'muted small' }, p.isGuest ? 'esterno: non si vota' : `servono ${MIN_RATINGS_FOR_AVERAGE} voti`),
+          !p.isGuest && h('span', { class: 'muted small' }, `${s?.ratings ?? 0} voti`));
       }))),
   );
 }

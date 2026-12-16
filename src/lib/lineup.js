@@ -1,6 +1,7 @@
 // Formazione di una partita: dai dati salvati (match_teams) ai giocatori ordinati per posto.
 import { displayName } from './labels.js';
 import { formationSlots } from './formations.js';
+import { guestAttributes, isGuest } from './guests.js';
 import { toPlayer } from './teams.js';
 
 // Il profilo di un membro disattivato non è leggibile dagli altri: si usa un segnaposto,
@@ -10,10 +11,13 @@ export function confirmedPlayers(match, attributesById = {}) {
     .filter((a) => a.status === 'confirmed')
     .map((a) => {
       const profile = a.player || { id: a.player_id, full_name: 'Ex membro', nickname: null, preferred_role: null, secondary_roles: [] };
+      const guest = isGuest(profile);
       return toPlayer({
         ...profile,
         id: a.player_id,
-        attrs: attributesById[a.player_id] || null,
+        // Un esterno non ha caratteristiche vere: per bilanciare le squadre vale il livello scelto da chi l'ha inserito.
+        attrs: guest ? guestAttributes(profile.guest_skill) : attributesById[a.player_id] || null,
+        isGuest: guest,
         name: a.player ? displayName(a.player) : 'Ex membro',
         shortName: profile.nickname || profile.full_name?.split(' ')[0] || 'Giocatore',
       });

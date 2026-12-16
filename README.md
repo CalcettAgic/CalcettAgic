@@ -154,6 +154,14 @@ Il sito si può aggiungere alla schermata Home del telefono (`manifest.webmanife
 - Lista d'attesa sempre manuale: l'organizzatore promuove, sposta in attesa (in testa alla coda) o rimuove.
 - Con partita piena e almeno 2 in attesa, l'app propone la modalità successiva (es. 6 vs 6).
 
+## Esterni (ospiti)
+
+- Se non si arriva a numero, chi gestisce la partita (organizzatore o admin) apre "Gestione organizzatore" → **➕ Aggiungi un esterno**: nome e cognome, ruolo/i facoltativi e una bravura da 1 a 10 (5 = un collega nella media). Ne servono pochi: al massimo 8 per partita.
+- L'esterno occupa un posto, compare nei **Confermati** con il segno "Ospite", entra nelle squadre (la bravura vale per il bilanciamento: 1 → 44, 5 → 60, 10 → 80), nel tabellino (gol, assist, parate) e nella locandina con il suo nome.
+- Si può **modificare** o **togliere** finché non c'è il risultato; dopo resta nello storico di quella partita.
+- Non entra mai in classifiche, medie voto, Overall, schede o elenco giocatori, non vota e non riceve voti singoli. Gli altri **possono votarlo MVP** (se vince è l'MVP di quella partita, ma non diventa l'"MVP del momento" con corona e carta).
+- Tecnicamente (migrazione 0033) è una riga di `profiles` con `is_guest`, stato "disabled" e senza account: per questo presenze, squadre e tabellino funzionano senza altre tabelle.
+
 ## Struttura
 
 ```
@@ -290,5 +298,6 @@ select
   exists (select 1 from information_schema.columns where table_schema = 'public'
           and table_name = 'match_player_stats' and column_name = 'conceded')         as m0030,
   exists (select 1 from pg_proc where proname = 'list_waiting_roster')                as m0031,
-  exists (select 1 from pg_proc where proname = 'admin_approve_member')               as m0032;
+  exists (select 1 from pg_proc where proname = 'admin_approve_member')               as m0032,
+  exists (select 1 from pg_proc where proname = 'add_match_guest')                    as m0033;
 ```

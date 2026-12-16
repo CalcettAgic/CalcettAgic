@@ -25,6 +25,14 @@ describe('lineup', () => {
     expect(confirmedPlayers(match([])).map((p) => p.id)).toEqual(['a', 'b', 'c', 'd']);
   });
 
+  it('gives a guest the level picked by who added him, instead of attributes he does not have', () => {
+    const m = match([]);
+    m.attendances[3] = { player_id: 'd', status: 'confirmed', player: { ...player('d'), is_guest: true, guest_skill: 10 } };
+    const [, , , guest] = confirmedPlayers(m, { d: { pace: 99 } });
+    expect(guest).toMatchObject({ isGuest: true, rated: true, overall: 80 });
+    expect(confirmedPlayers(m)[0]).toMatchObject({ isGuest: false, rated: false });
+  });
+
   it('keeps players whose profile is no longer visible, with a placeholder name', () => {
     const m = match(TEAMS);
     m.attendances[0] = { player_id: 'a', status: 'confirmed', player: null };

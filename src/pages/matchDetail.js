@@ -1,10 +1,11 @@
 import { h } from '../lib/dom.js';
 import {
   adminDeleteMatch, adminReopenMatch, adminCloseVoting, adminSetMatchVideo, cancelMatch, finalizeMatch, getMatch, getMatchSummary, listAttributes,
-  listHighlights, listPlayers, organizerAction, setPlayersPerTeam,
+  listHighlights, listPlayers, organizerAction, removeMatchGuest, setPlayersPerTeam,
 } from '../lib/api.js';
 import { driveFolderUrl } from '../lib/drive.js';
 import { peekFlash } from '../lib/flash.js';
+import { isGuest } from '../lib/guests.js';
 import { displayName, formatDateTime, formatTime } from '../lib/labels.js';
 import { confirmedPlayers, savedLineup } from '../lib/lineup.js';
 import { canManage, capacity, groupAttendances, modeLabel, upgradeSuggestion } from '../lib/matches.js';
@@ -12,6 +13,7 @@ import { canEnterResult, isInRoster, matchPhase } from '../lib/results.js';
 import { normalizeRotation } from '../lib/rotation.js';
 import { avatar } from '../components/avatar.js';
 import { gkRotation } from '../components/gkRotation.js';
+import { guestForm } from '../components/guestForm.js';
 import { highlightGrid } from '../components/highlights.js';
 import { pitch } from '../components/pitch.js';
 import { openPlayerSheet } from '../components/playerSheet.js';
@@ -56,6 +58,9 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
   const everyone = canSignUp ? await listPlayers(supabase) : [];
   const error = errorBox();
   const flash = peekFlash();
+  // Gli esterni si aggiungono, modificano e tolgono solo finche' non c'e' il risultato (poi restano nello storico).
+  const canEditGuests = manager && match.status === 'scheduled' && !match.result_at;
+  const guestPanel = canEditGuests ? guestForm({ supabase, match, act: (fn, button) => act(fn, button) }) : null;
 
   async function act(fn, button) {
     button.disabled = true;
@@ -68,19 +73,33 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
     }
   }
 
+  const guestActions = (p) => {
+    const edit = h('button', { type: 'button', class: 'btn btn--sm btn--ghost' }, 'Modifica');
+    edit.addEventListener('click', () => guestPanel.edit(p));
+    const remove = h('button', { type: 'button', class: 'btn btn--sm btn--ghost' }, 'Togli');
+    remove.addEventListener('click', () => {
+      if (window.confirm(`Togliere ${p.full_name} dalla partita?`)) act(() => removeMatchGuest(supabase, p.id), remove);
+    });
+    return [edit, remove];
+  };
+
   const playerRow = (attendance, index) => {
     const p = attendance.player;
+    const guest = isGuest(p);
     return h('li', { class: 'member' },
       attendance.status === 'waitlist' && h('span', { class: 'queue-pos' }, `${index + 1}°`),
       avatar(p, 36),
       h('div', { class: 'member__info' },
-        p ? h('a', { href: `#/players/${p.id}` }, displayName(p)) : h('span', { class: 'muted' }, 'Ex membro')),
+        guest ? h('span', {}, displayName(p), ' ', h('span', { class: 'chip chip--guest', title: 'Esterno: gioca solo questa partita' }, 'Ospite'))
+          : p ? h('a', { href: `#/players/${p.id}` }, displayName(p)) : h('span', { class: 'muted' }, 'Ex membro')),
       roleChip(p?.preferred_role),
-      manager && h('div', { class: 'member__actions' }, ROW_ACTIONS[attendance.status].map(([action, label]) => {
-        const button = h('button', { type: 'button', class: `btn btn--sm ${action === 'promote' ? 'btn--primary' : 'btn--ghost'}` }, label);
-        button.addEventListener('click', () => act(() => organizerAction(supabase, match.id, attendance.player_id, action), button));
-        return button;
-      })),
+      guest
+        ? canEditGuests && h('div', { class: 'member__actions' }, guestActions(p))
+        : manager && h('div', { class: 'member__actions' }, ROW_ACTIONS[attendance.status].map(([action, label]) => {
+          const button = h('button', { type: 'button', class: `btn btn--sm ${action === 'promote' ? 'btn--primary' : 'btn--ghost'}` }, label);
+          button.addEventListener('click', () => act(() => organizerAction(supabase, match.id, attendance.player_id, action), button));
+          return button;
+        })),
     );
   };
 
@@ -126,7 +145,7 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
       !match.result_at && rsvpControls({ supabase, match, userId: profile.id, onChange: refresh }),
     ),
     (isAdmin || match.created_by === profile.id) && sharePanel({ match, players, summary, supabase, isAdmin }),
-    manager && organizerPanel({ supabase, match, groups, act, everyone: canSignUp ? everyone : null }),
+    manager && organizerPanel({ supabase, match, groups, act, everyone: canSignUp ? everyone : null, guestPanel }),
     videoCard({ supabase, userId: profile.id, match, highlights, isAdmin: profile.app_role === 'admin', act }),
     isAdmin && adminTools({ supabase, match, act }),
     error,
@@ -224,7 +243,9 @@ function teamsSection({ supabase, profile, match, attributes, manager }) {
     h('div', { class: 'teams-layout' },
       pitch({
         a: lineup.a, b: lineup.b, formationA: lineup.formationA, formationB: lineup.formationB,
-        onOpen: (playerId) => openPlayerSheet({ supabase, profile, playerId }),
+        onOpen: (playerId) => {
+          if (!players.find((p) => p.id === playerId)?.isGuest) openPlayerSheet({ supabase, profile, playerId });
+        },
       }),
       h('div', { class: 'stack' },
         teamComparison(lineup.a, lineup.b),
@@ -234,7 +255,7 @@ function teamsSection({ supabase, profile, match, attributes, manager }) {
   );
 }
 
-function organizerPanel({ supabase, match, groups, act, everyone }) {
+function organizerPanel({ supabase, match, groups, act, everyone, guestPanel }) {
   const next = upgradeSuggestion(match.players_per_team, groups.confirmed.length, groups.waitlist.length);
 
   const upgrade = next && h('button', { type: 'button', class: 'btn btn--primary' }, `Passa a ${modeLabel(next)}`);
@@ -263,6 +284,7 @@ function organizerPanel({ supabase, match, groups, act, everyone }) {
       `Ci sono ${groups.waitlist.length} giocatori in lista d'attesa: potete passare a ${modeLabel(next)}. `,
       'Dopo il cambio, promuovi tu chi entra.'),
     picker && h('div', { class: 'video-link' }, picker, signUp),
+    guestPanel,
     h('div', { class: 'btn-row' },
       upgrade,
       h('a', { class: 'btn', href: `#/matches/${match.id}/edit` }, 'Modifica'),
