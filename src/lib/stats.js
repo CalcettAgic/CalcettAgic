@@ -41,13 +41,13 @@ export function winRate(stats) {
   return pct(stats.wins, stats.games);
 }
 
-// Classifica: valore decrescente; a parità di valore stesso piazzamento (e tutti i pari merito restano
-// in classifica). Si escludono i valori non positivi.
-export function rankBy(entries, getValue, { limit = 5, tieBreak } = {}) {
+// Classifica: valore decrescente (con lowest: crescente e lo zero conta); a parità di valore stesso piazzamento (e tutti i pari merito
+// restano in classifica). Si escludono i valori non positivi (con lowest solo i negativi).
+export function rankBy(entries, getValue, { limit = 5, tieBreak, lowest = false } = {}) {
   const rows = entries
     .map((entry) => ({ entry, value: getValue(entry) }))
-    .filter((row) => row.value != null && Number.isFinite(row.value) && row.value > 0);
-  rows.sort((a, b) => b.value - a.value
+    .filter((row) => row.value != null && Number.isFinite(row.value) && (lowest ? row.value >= 0 : row.value > 0));
+  rows.sort((a, b) => (lowest ? a.value - b.value : b.value - a.value)
     || (tieBreak ? tieBreak(a.entry, b.entry) : 0)
     || a.entry.name.localeCompare(b.entry.name, 'it'));
   const ranked = [];
@@ -69,7 +69,7 @@ const fewerGames = (a, b) => a.stats.games - b.stats.games;
 export function buildEntries({ profiles, statsRows, attributes, extremes = {} }) {
   const byId = new Map(statsRows.map((s) => [s.player_id, s]));
   return profiles.map((p) => {
-    const stats = byId.get(p.id) || { games: 0, wins: 0, draws: 0, losses: 0, goals: 0, own_goals: 0, mvps: 0, declined: 0, rated_matches: 0 };
+    const stats = byId.get(p.id) || { games: 0, wins: 0, draws: 0, losses: 0, goals: 0, own_goals: 0, assists: 0, conceded: 0, gk_turns: 0, mvps: 0, declined: 0, rated_matches: 0 };
     const attrs = attributes[p.id] || null;
     const role = p.preferred_role || 'MID';
     return {
@@ -89,13 +89,18 @@ export function buildEntries({ profiles, statsRows, attributes, extremes = {} })
 const n = (v) => (v == null ? null : Number(v));
 const fmt = (digits) => (v) => v.toFixed(digits);
 
-// Definizione delle classifiche. value() deve restituire un numero > 0 per entrare in classifica.
+// Turni in porta registrati necessari per entrare nella classifica dei portieri (un solo turno e' troppo poco).
+export const MIN_GK_TURNS = 2;
+const concededPerTurn = (e) => (Number(e.stats.gk_turns) >= MIN_GK_TURNS ? Number(e.stats.conceded) / Number(e.stats.gk_turns) : null);
+
+// Definizione delle classifiche. value() deve restituire un numero > 0 per entrare in classifica (>= 0 con lowest).
 export const BOARDS = [
   { id: 'overall', icon: '⭐', title: 'Overall più alto', value: (e) => e.overall, show: (v) => String(v) },
   { id: 'attacker', icon: '🎯', title: 'Miglior attaccante', value: (e) => e.roles?.FWD, show: fmt(1) },
   { id: 'midfielder', icon: '🧠', title: 'Miglior centrocampista', value: (e) => e.roles?.MID, show: fmt(1) },
-  { id: 'defender', icon: '🛡️', title: 'Miglior difensore', value: (e) => e.roles?.DEF, show: fmt(1) },
   { id: 'goalkeeper', icon: '🧤', title: 'Miglior portiere (doti)', value: (e) => e.roles?.GK, show: fmt(1) },
+  { id: 'keeper', icon: '🥅', title: 'Portiere: meno gol subiti', value: concededPerTurn, lowest: true, show: fmt(2),
+    note: (e) => `${e.stats.gk_turns} turni in porta`, tieBreak: (a, b) => b.stats.gk_turns - a.stats.gk_turns },
   { id: 'rating', icon: '📈', title: 'Miglior media voto', value: (e) => n(e.stats.avg_rating), show: fmt(2),
     note: (e) => `${e.stats.rated_matches} partite` },
   { id: 'fairplay', icon: '🤝', title: 'Miglior fair play', value: (e) => n(e.stats.avg_fair_play), show: fmt(2),
@@ -104,6 +109,8 @@ export const BOARDS = [
   { id: 'wins', icon: '🏆', title: 'Più vittorie', value: (e) => e.stats.wins, show: String,
     note: (e) => `${winRate(e.stats)}% su ${e.stats.games}`, tieBreak: fewerGames },
   { id: 'scorer', icon: '⚽', title: 'Capocannoniere', value: (e) => e.stats.goals, show: String,
+    note: (e) => `in ${e.stats.games} partite`, tieBreak: fewerGames },
+  { id: 'assistman', icon: '🅰️', title: 'Assistman', value: (e) => e.stats.assists, show: String,
     note: (e) => `in ${e.stats.games} partite`, tieBreak: fewerGames },
   { id: 'mvp', icon: '🌟', title: 'MVP', value: (e) => e.stats.mvps, show: String, tieBreak: fewerGames },
   { id: 'improved', icon: '🚀', title: 'Più migliorato', value: (e) => e.improvement, show: (v) => `+${v}` },
@@ -122,7 +129,7 @@ export function buildBoards(entries, definitions = BOARDS, limit = 5) {
     id: def.id,
     icon: def.icon,
     title: def.title,
-    rows: rankBy(entries, def.value, { limit, tieBreak: def.tieBreak }).map((row) => ({
+    rows: rankBy(entries, def.value, { limit, tieBreak: def.tieBreak, lowest: def.lowest }).map((row) => ({
       rank: row.rank,
       entry: row.entry,
       value: def.show(row.value),

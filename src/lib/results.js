@@ -45,6 +45,10 @@ export function validateResult(scoreA, scoreB, stats, teamOf) {
   if (!valid(scoreA) || !valid(scoreB)) return 'Inserisci un risultato valido (0-99).';
   const goals = goalsFromStats(stats, teamOf);
   if (goals.A > scoreA || goals.B > scoreB) return 'I gol dei marcatori superano il risultato.';
+  // Assist e gol subiti dai portieri: per squadra, non possono superare i gol della squadra e quelli degli avversari.
+  const sum = (team, key) => stats.filter((s) => teamOf(s.player_id) === team).reduce((total, s) => total + (Number(s[key]) || 0), 0);
+  if (sum('A', 'assists') > scoreA || sum('B', 'assists') > scoreB) return 'Gli assist superano i gol della squadra.';
+  if (sum('A', 'conceded') > scoreB || sum('B', 'conceded') > scoreA) return 'I gol subiti dai portieri superano i gol degli avversari.';
   return null;
 }
 

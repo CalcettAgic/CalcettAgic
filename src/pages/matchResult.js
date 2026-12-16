@@ -42,8 +42,10 @@ export async function matchResultPage({ supabase, profile, params }) {
       h('a', { class: 'btn btn--primary', href: `#/matches/${match.id}/teams` }, 'Componi squadre'));
   }
 
-  const stats = new Map((match.match_player_stats || []).map((s) => [s.player_id, { goals: s.goals, own_goals: s.own_goals }]));
-  const statOf = (id) => stats.get(id) || stats.set(id, { goals: 0, own_goals: 0 }).get(id);
+  const stats = new Map((match.match_player_stats || []).map((s) => [s.player_id, {
+    goals: s.goals, own_goals: s.own_goals, assists: s.assists ?? 0, conceded: s.conceded ?? null,
+  }]));
+  const statOf = (id) => stats.get(id) || stats.set(id, { goals: 0, own_goals: 0, assists: 0, conceded: null }).get(id);
 
   const score = (value, label) => h('input', {
     type: 'number', min: 0, max: 99, step: 1, required: true, inputmode: 'numeric', class: 'score-input',
@@ -52,12 +54,30 @@ export async function matchResultPage({ supabase, profile, params }) {
   const scoreA = score(match.score_a, 'Gol squadra A');
   const scoreB = score(match.score_b, 'Gol squadra B');
 
+  // Gol subiti dal portiere di turno: solo per chi ha fatto un turno in porta (casella), cosi' la maggior parte non ha niente da compilare.
+  function goalkeeperControl(p) {
+    const turn = statOf(p.id);
+    const box = h('input', { type: 'checkbox', 'aria-label': `${p.name} ha fatto un turno in porta` });
+    box.checked = turn.conceded != null;
+    const counter = stepper(turn.conceded ?? 0, `Gol subiti da ${p.name} in porta`, (v) => { turn.conceded = v; });
+    counter.hidden = !box.checked;
+    box.addEventListener('change', () => {
+      turn.conceded = box.checked ? Number(counter.querySelector('output').textContent) : null;
+      counter.hidden = !box.checked;
+    });
+    return h('span', { class: 'result-row__gk' },
+      h('label', { class: 'result-row__label', title: 'Ha fatto un turno in porta' }, box, '🧤'), counter);
+  }
+
   const playerRow = (p) => h('li', { class: 'result-row' },
     h('span', { class: 'result-row__name' }, p.name),
     h('span', { class: 'result-row__label' }, '⚽'),
     stepper(statOf(p.id).goals, `Gol di ${p.name}`, (v) => { statOf(p.id).goals = v; }),
+    h('span', { class: 'result-row__label', title: 'Assist' }, '🅰️'),
+    stepper(statOf(p.id).assists, `Assist di ${p.name}`, (v) => { statOf(p.id).assists = v; }),
     h('span', { class: 'result-row__label', title: 'Autogol' }, 'AG'),
-    stepper(statOf(p.id).own_goals, `Autogol di ${p.name}`, (v) => { statOf(p.id).own_goals = v; }));
+    stepper(statOf(p.id).own_goals, `Autogol di ${p.name}`, (v) => { statOf(p.id).own_goals = v; }),
+    goalkeeperControl(p));
 
   const error = errorBox();
   const submit = h('button', { type: 'submit', class: 'btn btn--primary' }, match.result_at ? 'Salva correzione' : 'Salva risultato');
@@ -67,7 +87,7 @@ export async function matchResultPage({ supabase, profile, params }) {
     const a = Number(scoreA.value);
     const b = Number(scoreB.value);
     const list = [...stats.entries()].map(([player_id, s]) => ({ player_id, ...s }))
-      .filter((s) => s.goals > 0 || s.own_goals > 0);
+      .filter((s) => s.goals > 0 || s.own_goals > 0 || s.assists > 0 || s.conceded != null);
     const invalid = validateResult(a, b, list, teamOf);
     if (invalid) return error.show(invalid);
     submit.disabled = true;
@@ -91,7 +111,7 @@ export async function matchResultPage({ supabase, profile, params }) {
         h('span', { class: 'scoreboard__team scoreboard__team--a' }, 'Squadra A'), scoreA,
         h('span', { class: 'scoreboard__sep' }, '–'),
         scoreB, h('span', { class: 'scoreboard__team scoreboard__team--b' }, 'Squadra B')),
-      h('p', { class: 'muted small' }, 'Marcatori facoltativi: i gol valgono per la propria squadra, gli autogol (AG) per gli avversari.'),
+      h('p', { class: 'muted small' }, 'Facoltativi: i gol valgono per la propria squadra, gli autogol (AG) per gli avversari. 🅰️ sono gli assist. Con 🧤 segni chi ha fatto un turno in porta e quanti gol ha subito in quel turno.'),
       h('h2', {}, 'Squadra A'), h('ul', { class: 'result-list' }, lineup.a.map(playerRow)),
       h('h2', {}, 'Squadra B'), h('ul', { class: 'result-list' }, lineup.b.map(playerRow)),
       !match.result_at && h('p', { class: 'notice' }, 'Dopo il salvataggio squadre e presenze si bloccano e si aprono le votazioni per 48 ore.'),

@@ -11,6 +11,7 @@ import { renderHeader } from '../../src/components/header.js';
 import { highlightsPage } from '../../src/pages/highlights.js';
 import { matchDetailPage } from '../../src/pages/matchDetail.js';
 import { matchVotePage } from '../../src/pages/matchVote.js';
+import { matchResultPage } from '../../src/pages/matchResult.js';
 import { pitch } from '../../src/components/pitch.js';
 import { playerEditPage } from '../../src/pages/playerEdit.js';
 import { playerPage, playersPage } from '../../src/pages/players.js';
@@ -362,6 +363,51 @@ describe('profile editing', () => {
     expect(inputOf(admin).readOnly).toBe(false);
     const other = await show(playerEditPage({ supabase, profile: MEMBER, params: { id: 'u2' }, refresh() {} }));
     expect(other.textContent).toContain('Solo gli admin');
+  });
+});
+
+describe('result form', () => {
+  const wait = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const hours = (n) => new Date(Date.now() + n * 3600e3).toISOString();
+
+  it('records goals, assists and the goals conceded only by who took a turn in goal', async () => {
+    const ps = { u2: MEMBER, u3: player('u3', 'Fede Coppola'), u4: player('u4', 'Anna Neri'), u5: player('u5', 'Luca Blu') };
+    const rows = [['u2', 'A'], ['u3', 'A'], ['u4', 'B'], ['u5', 'B']];
+    const played = match({
+      starts_at: hours(-3), ends_at: hours(-2), result_at: hours(-1), ratings_close_at: hours(40), score_a: 2, score_b: 1,
+      attendances: rows.map(([id]) => ({ player_id: id, status: 'confirmed', waitlist_pos: null, player: ps[id] })),
+      match_teams: rows.map(([id, team], i) => ({ player_id: id, team, slot: i % 2, gk_order: (i % 2) + 1 })),
+      match_player_stats: [{ player_id: 'u2', goals: 1, own_goals: 0, assists: 0, conceded: null }],
+    });
+    const calls = [];
+    const supabase = fakeSupabase({ tables: { matches: [played], profiles: Object.values(ps) } });
+    const rpc = supabase.rpc;
+    supabase.rpc = (name, args) => { calls.push([name, args]); return rpc(name, args); };
+    const root = await show(matchResultPage({ supabase, profile: ORGANIZER, params: { id: played.id } }));
+
+    const rowOf = (name) => [...root.querySelectorAll('li.result-row')].find((li) => li.textContent.includes(name));
+    const press = (row, label) => row.querySelector(`[aria-label$="${label}"]`).click();
+    expect(root.querySelectorAll('.result-row__gk .stepper[hidden]')).toHaveLength(4);
+
+    press(rowOf('Fede'), 'Assist di Fede Coppola: più uno');
+    const keeper = rowOf('Luca');
+    const box = keeper.querySelector('input[type="checkbox"]');
+    box.checked = true;
+    box.dispatchEvent(new Event('change'));
+    expect(keeper.querySelector('.stepper[aria-label^="Gol subiti"]').hidden).toBe(false);
+    press(keeper, 'Gol subiti da Luca Blu in porta: più uno');
+
+    root.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    await wait();
+    const [name, args] = calls.find(([n]) => n === 'set_match_result');
+    expect(name).toBe('set_match_result');
+    expect(args.p_stats).toEqual(expect.arrayContaining([
+      expect.objectContaining({ player_id: 'u2', goals: 1, assists: 0, conceded: null }),
+      expect.objectContaining({ player_id: 'u3', assists: 1, conceded: null }),
+      expect.objectContaining({ player_id: 'u5', conceded: 1 }),
+    ]));
+    expect(args.p_stats.some((s) => s.player_id === 'u4')).toBe(false);
+    window.location.hash = '';
   });
 });
 

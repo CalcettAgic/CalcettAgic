@@ -39,6 +39,14 @@ describe('result validation', () => {
     expect(validateResult(-1, 2, [], teamOf)).toMatch(/valido/);
     expect(validateResult(1.5, 2, [], teamOf)).toMatch(/valido/);
   });
+
+  it('checks that assists and goals conceded by goalkeepers fit the score of each team', () => {
+    expect(validateResult(3, 2, [{ player_id: 'a1', assists: 3 }, { player_id: 'b1', assists: 2 }], teamOf)).toBeNull();
+    expect(validateResult(3, 2, [{ player_id: 'a1', assists: 4 }], teamOf)).toMatch(/assist/);
+    expect(validateResult(3, 2, [{ player_id: 'a1', conceded: 2 }, { player_id: 'b1', conceded: 3 }], teamOf)).toBeNull();
+    expect(validateResult(3, 2, [{ player_id: 'a1', conceded: 3 }], teamOf)).toMatch(/subiti/);
+    expect(validateResult(3, 0, [{ player_id: 'b1', conceded: 0 }, { player_id: 'a1', conceded: null }], teamOf)).toBeNull();
+  });
 });
 
 describe('helpers', () => {

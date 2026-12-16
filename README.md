@@ -67,7 +67,8 @@ I video non stanno sul sito: restano su Google Drive. Il database salva solo l'I
 ## Statistiche e classifiche
 
 - **Match Quality (1-100)**: calcolato una sola volta alla chiusura della partita. Pesi: equilibrio del risultato 20, gol 15, voti 25, fair play 10, intensità 15, divertimento 15. Le voci senza dati sufficienti (voti: almeno 3 per giocatore; feedback: almeno 3 risposte) si escludono e i pesi si ridistribuiscono.
-- **Classifiche** di sempre (le stagioni arriveranno dopo): Overall, ruoli, media voto, fair play, presenze, vittorie, capocannoniere, MVP, più migliorato. Niente assist.
+- **Classifiche** di sempre (le stagioni arriveranno dopo): Overall, miglior attaccante / centrocampista / portiere (doti per ruolo), **portiere: meno gol subiti**, media voto, fair play, presenze, vittorie, capocannoniere, **Assistman**, MVP, più migliorato. "Miglior difensore" è stato tolto.
+- **Assist e portiere** (migrazione 0030): nel modulo del risultato, accanto ai gol, ci sono gli **assist** (🅰️) e una casella 🧤 per chi ha fatto un turno in porta, con i **gol subiti in quel turno** (il portiere ruota, quindi il sito non può saperlo da solo). Tutto è facoltativo: la classifica dei portieri conta solo i turni registrati (da 2 in su) e mostra i gol subiti per turno; una porta inviolata (0) vale come dato. Gli assist di una squadra non possono superare i suoi gol; i gol subiti dai suoi portieri non possono superare quelli degli avversari. Assist e gol subiti non cambiano le valutazioni dei giocatori.
 - **Riconoscimenti scherzosi**: Re dell'autogol, Il Pareggiatore, Mister Sconfitta, Il Fantasma (risposte "Non partecipo" date dal giocatore).
 - Le medie voto contano solo da partite chiuse e con almeno 3 voti per giocatore: i voti singoli restano segreti.
 
@@ -284,5 +285,7 @@ select
   to_regclass('private.gmail_grants') is not null                                     as m0026,
   exists (select 1 from pg_proc where proname = 'my_gmail_grant' and provolatile = 'v') as m0027,
   to_regclass('private.notification_pending') is not null                             as m0028,
-  exists (select 1 from pg_proc where proname = 'admin_export_data')                  as m0029;
+  exists (select 1 from pg_proc where proname = 'admin_export_data')                  as m0029,
+  exists (select 1 from information_schema.columns where table_schema = 'public'
+          and table_name = 'match_player_stats' and column_name = 'conceded')         as m0030;
 ```

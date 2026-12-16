@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BOARDS, FUN_BOARDS, buildBoards, buildEntries,   formString, improvement, improvementFromExtremes, medal, overallSeries, overallTrend,
+  BOARDS, FUN_BOARDS, MIN_GK_TURNS, buildBoards, buildEntries, formString, improvement, improvementFromExtremes, medal, overallSeries, overallTrend,
   qualityLabel, rankBy, winRate,
 } from '../src/lib/stats.js';
 
@@ -94,8 +94,31 @@ describe('boards', () => {
 
   it('ranks players by role quality and skips the ones never rated', () => {
     expect(board('attacker').rows[0].entry.name).toBe('Anna');
-    expect(board('defender').rows[0].entry.name).toBe('Bruno');
+    expect(board('defender')).toBeUndefined();
     expect(board('overall').rows.map((r) => r.entry.name)).toEqual(['Bruno', 'Anna']);
+  });
+
+  it('ranks assists like scorers, with fewer games ahead on equal assists', () => {
+    const withAssists = buildEntries({
+      profiles, attributes, statsRows: [stat('a', { games: 4, assists: 3 }), stat('b', { games: 2, assists: 3 }), stat('c', { games: 1, assists: 1 })],
+    });
+    const rows = buildBoards(withAssists, BOARDS).find((b) => b.id === 'assistman').rows;
+    expect(rows.map((r) => [r.entry.name, r.rank, r.note])).toEqual([['Bruno', 1, 'in 2 partite'], ['Anna', 1, 'in 4 partite'], ['Carla', 3, 'in 1 partite']]);
+  });
+
+  it('ranks goalkeepers by fewer goals conceded per turn, only from 2 recorded turns, and lets a clean sheet count', () => {
+    const keepers = buildEntries({
+      profiles, attributes,
+      statsRows: [stat('a', { games: 4, gk_turns: 4, conceded: 6 }), stat('b', { games: 3, gk_turns: 3, conceded: 0 }), stat('c', { games: 1, gk_turns: 1, conceded: 0 })],
+    });
+    const rows = buildBoards(keepers, BOARDS).find((b) => b.id === 'keeper').rows;
+    expect(rows.map((r) => [r.entry.name, r.value, r.note])).toEqual([['Bruno', '0.00', '3 turni in porta'], ['Anna', '1.50', '4 turni in porta']]);
+    expect(MIN_GK_TURNS).toBe(2);
+  });
+
+  it('can rank from the lowest value, keeping zeros and dropping missing values', () => {
+    const rows = rankBy([{ name: 'A', v: 2 }, { name: 'B', v: 0 }, { name: 'C', v: null }, { name: 'D', v: 1 }], (e) => e.v, { lowest: true });
+    expect(rows.map((r) => [r.entry.name, r.rank])).toEqual([['B', 1], ['D', 2], ['A', 3]]);
   });
 
   it('only lists players with MVPs, rating averages from closed matches and wins with percentage', () => {

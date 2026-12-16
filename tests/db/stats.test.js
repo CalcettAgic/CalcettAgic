@@ -125,6 +125,45 @@ describe('get_leaderboard', () => {
   });
 });
 
+describe('assists and goalkeeper turns', () => {
+  it('stores assists and goals conceded, and sums them in the leaderboard and in the player history', async () => {
+    const { id, a, b } = await playedMatch();
+    await result(id, 3, 1, [
+      { player_id: a[0], goals: 2, assists: 1 }, { player_id: a[1], goals: 1, assists: 2, conceded: 1 },
+      { player_id: a[2], conceded: 0 }, { player_id: b[0], goals: 1, assists: 1, conceded: 3 },
+    ]);
+    const board = await leaderboard(organizer);
+    expect(statsOf(board, a[0])).toMatchObject({ goals: 2, assists: 1, conceded: 0, gk_turns: 0 });
+    expect(statsOf(board, a[1])).toMatchObject({ assists: 2, conceded: 1, gk_turns: 1 });
+    // Un turno in porta senza gol subiti conta come turno (porta inviolata) e non e' un dato mancante.
+    expect(statsOf(board, a[2])).toMatchObject({ assists: 0, conceded: 0, gk_turns: 1 });
+    expect(statsOf(board, b[0])).toMatchObject({ assists: 1, conceded: 3, gk_turns: 1 });
+    expect(statsOf(board, b[1])).toMatchObject({ gk_turns: 0, conceded: 0 });
+
+    const history = (await rpc(db, organizer, `select public.get_player_history($1) as h`, [a[1]]))[0].h;
+    expect(history.find((r) => r.match_id === id)).toMatchObject({ assists: 2, conceded: 1 });
+    const other = (await rpc(db, organizer, `select public.get_player_history($1) as h`, [b[1]]))[0].h;
+    expect(other.find((r) => r.match_id === id)).toMatchObject({ assists: 0, conceded: null });
+  });
+
+  it('refuses assists above the team goals and goals conceded above the opponent goals', async () => {
+    const { id, a, b } = await playedMatch();
+    await expect(result(id, 1, 0, [{ player_id: a[0], assists: 1 }, { player_id: a[1], assists: 1 }])).rejects.toThrow(/assist superano/);
+    await expect(result(id, 1, 0, [{ player_id: b[0], assists: 1 }])).rejects.toThrow(/assist superano/);
+    await expect(result(id, 1, 2, [{ player_id: a[0], conceded: 2 }, { player_id: a[1], conceded: 1 }])).rejects.toThrow(/gol subiti/);
+    await expect(result(id, 1, 0, [{ player_id: a[0], assists: 51 }])).rejects.toThrow(/non validi/);
+    await expect(result(id, 1, 0, [{ player_id: a[0], conceded: -1 }])).rejects.toThrow(/non validi/);
+    await result(id, 2, 1, [{ player_id: a[0], assists: 2, conceded: 1 }, { player_id: b[0], conceded: 2 }]);
+  });
+
+  it('keeps the old payload working: goals and own goals only, with nothing recorded for goalkeepers', async () => {
+    const { id, a } = await playedMatch();
+    await result(id, 2, 0, [{ player_id: a[0], goals: 2, own_goals: 0 }]);
+    const rows = (await db.query(`select goals, assists, conceded from public.match_player_stats where match_id = $1`, [id])).rows;
+    expect(rows).toEqual([{ goals: 2, assists: 0, conceded: null }]);
+  });
+});
+
 describe('get_attribute_extremes', () => {
   it('returns the first and last snapshot of each active player', async () => {
     const player = await createUser(db);

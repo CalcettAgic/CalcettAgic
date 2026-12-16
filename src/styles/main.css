@@ -447,6 +447,10 @@ button.token { cursor: pointer; }
 .result-row__label { font-size: 0.8rem; font-weight: 800; color: var(--muted); }
 .stepper { display: inline-flex; align-items: center; gap: 0.2rem; }
 .stepper__value { min-width: 1.6rem; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
+.stepper[hidden] { display: none; }
+.result-row__gk { display: inline-flex; align-items: center; gap: 0.4rem; }
+.result-row__gk label { display: inline-flex; align-items: center; gap: 0.25rem; cursor: pointer; }
+.result-row__gk input { width: 1.1rem; height: 1.1rem; accent-color: var(--primary); }
 
 .vote-progress { font-weight: 700; color: var(--primary); margin: 0; }
 .vote-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
