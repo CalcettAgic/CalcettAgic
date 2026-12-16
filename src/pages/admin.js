@@ -7,7 +7,7 @@ import { FOOT_LABELS, ROLE_LABELS } from '../lib/labels.js';
 import { overall, overallTier } from '../lib/ratings.js';
 import { avatar } from '../components/avatar.js';
 import { championUploader } from '../components/championAdmin.js';
-import { notificationSettingsCard } from '../components/emailPrefs.js';
+import { notificationSettingsCard, pendingEmailsCard } from '../components/emailPrefs.js';
 import { peekFlash } from '../lib/flash.js';
 import { errorBox, options, roleChip } from '../components/ui.js';
 
@@ -27,7 +27,7 @@ const ACTIONS = {
   disabled: [['active', 'Riattiva', 'btn--primary']],
 };
 
-export async function adminPage({ supabase, refresh }) {
+export async function adminPage({ supabase, profile, refresh }) {
   const { data, error } = await supabase.rpc('admin_list_members');
   if (error) return h('p', { class: 'alert', role: 'alert' }, `Errore: ${error.message}`);
   const roster = await adminListRoster(supabase).catch((err) => ({ error: err.message }));
@@ -103,6 +103,7 @@ export async function adminPage({ supabase, refresh }) {
     h('div', { class: 'btn-row' },
       h('a', { class: 'btn btn--ghost', href: '#/admin/ratings' }, '⭐ Valutazione base dei giocatori'),
       h('a', { class: 'btn btn--ghost', href: '#/highlights' }, '🎬 Highlights')),
+    pendingEmailsCard({ supabase, profile, refresh }),
     notificationSettingsCard({ supabase }),
     message,
     section('Richieste in attesa', by('pending')),

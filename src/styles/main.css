@@ -549,6 +549,8 @@ button.token { cursor: pointer; }
 }
 .banner > span:first-child { flex: 1 1 18rem; }
 .gmail-status { margin: 0; }
+.pending-email { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.75rem; }
+.pending-email > span:first-child { flex: 1 1 14rem; }
 .admin-welcome { max-width: 680px; margin-inline: auto; padding-top: 1.5rem; }
 .admin-welcome .brand { justify-self: center; }
 .admin-welcome__block h2 { font-size: 1.2rem; margin: 0.5rem 0 0.3rem; }

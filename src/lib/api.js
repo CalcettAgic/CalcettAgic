@@ -122,6 +122,8 @@ export const getEmailNotifications = async (sb, userId) =>
 export const setEmailNotifications = (sb, enabled) => run(sb.rpc('set_email_notifications', { p_enabled: enabled }));
 export const adminSendTestEmail = (sb) => run(sb.rpc('admin_send_test_email'));
 export const getMyGmailGrant = (sb) => run(sb.rpc('my_gmail_grant'));
+export const listPendingNotifications = (sb) => run(sb.rpc('admin_list_pending_notifications'));
+export const dismissNotification = (sb, kind, matchId) => run(sb.rpc('admin_dismiss_notification', { p_kind: kind, p_match_id: matchId }));
 export const requestNotification = (sb, kind, matchId) => run(sb.rpc('admin_request_notification', { p_kind: kind, p_match_id: matchId }));
 
 // Consegna alla funzione del server il permesso Gmail appena concesso (vedi lib/gmail.js).

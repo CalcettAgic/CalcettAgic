@@ -1,6 +1,7 @@
 import { h } from '../lib/dom.js';
 import {
-  adminSendTestEmail, getEmailNotifications, getMyGmailGrant, listNotificationSettings, setEmailNotifications, setNotification,
+  adminSendTestEmail, dismissNotification, getEmailNotifications, getMyGmailGrant, listNotificationSettings, listPendingNotifications,
+  requestNotification, setEmailNotifications, setNotification,
 } from '../lib/api.js';
 import { startGmailConnect } from '../lib/gmail.js';
 import { errorBox } from './ui.js';
@@ -107,6 +108,57 @@ export function notificationSettingsCard({ supabase }) {
     h('p', { class: 'muted small' }, 'Le email partono dal Gmail degli admin. La nuova partita la manda a mano un admin dalla pagina della partita; gli altri avvisi partono da soli se sono accesi qui.'),
     gmail, connect,
     list, message, testEmailButton({ supabase }));
+}
+
+// Solo admin: email rimaste in attesa (nessun permesso valido o invio fallito). Si inviano a mano dal proprio Gmail, o si scartano.
+const KIND_LABELS = {
+  result_open: 'Risultato e votazioni aperte',
+  reminder: 'Promemoria per votare',
+  closed: 'Partita chiusa con MVP',
+  new_match: 'Nuova partita',
+};
+
+export function pendingEmailsCard({ supabase, profile, refresh }) {
+  const message = errorBox();
+  const list = h('ul', { class: 'notice-list' }, h('li', { class: 'muted small' }, 'Carico…'));
+  const card = h('div', { class: 'card email-prefs', hidden: true },
+    h('h2', {}, '📬 Email da inviare'),
+    h('p', { class: 'muted small' }, 'Queste email non sono potute partire da sole (di solito perché nessun admin aveva il permesso Gmail valido). Rinnova il permesso e premi "Invia ora", oppure scartale.'),
+    list, message);
+  const canSend = profile.gmail_status === 'ok';
+
+  listPendingNotifications(supabase)
+    .then((rows) => {
+      card.hidden = rows.length === 0;
+      list.replaceChildren(...rows.map((row) => {
+        const day = new Date(row.starts_at).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+        const score = row.score_a != null ? ` (${row.score_a}–${row.score_b})` : '';
+        const send = h('button', { type: 'button', class: 'btn btn--sm btn--primary', disabled: !canSend, title: canSend ? '' : 'Prima collega o rinnova il tuo Gmail' }, 'Invia ora');
+        const skip = h('button', { type: 'button', class: 'btn btn--sm btn--ghost' }, 'Non inviare');
+        const run = (button, action, done) => button.addEventListener('click', async () => {
+          send.disabled = true;
+          skip.disabled = true;
+          message.show('');
+          try {
+            await action();
+            done();
+          } catch (err) {
+            message.show(err.message);
+            send.disabled = !canSend;
+            skip.disabled = false;
+          }
+        });
+        run(send, () => requestNotification(supabase, row.kind, row.match_id), () => {
+          list.append(h('li', { class: 'muted small', role: 'status' }, 'Richiesta inviata: l\'email parte tra pochi secondi dal tuo Gmail.'));
+          setTimeout(refresh, 4000);
+        });
+        run(skip, () => dismissNotification(supabase, row.kind, row.match_id), refresh);
+        return h('li', { class: 'pending-email' },
+          h('span', {}, `${KIND_LABELS[row.kind] || row.kind} · partita del ${day}${score}`), send, skip);
+      }));
+    })
+    .catch(() => { card.hidden = true; });
+  return card;
 }
 
 // Solo admin: manda un'email di prova a sé stessi per controllare che l'invio funzioni.

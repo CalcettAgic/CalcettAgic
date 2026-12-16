@@ -394,19 +394,56 @@ describe('email notices', () => {
     expect(buttonsOf(admin)).toEqual(expect.arrayContaining(['Rinnova il permesso', '✉️ Invia un\'email di prova a me']));
   });
 
-  it('shows the banner to an admin whose Gmail permission is missing or expired, and to nobody else', async () => {
+  it('shows the banner to an admin whose Gmail permission is missing or expired, or with emails waiting, and to nobody else', async () => {
     const admin = (extra) => ({ ...ADMIN, ...extra });
     const supabase = fakeSupabase();
     expect(gmailBanner({ supabase, profile: admin({ gmail_status: 'ok', notices_on: true }) })).toBeNull();
     expect(gmailBanner({ supabase, profile: admin({ gmail_status: 'none', notices_on: false }) })).toBeNull();
     expect(gmailBanner({ supabase, profile: admin({ gmail_status: undefined, notices_on: true }) })).toBeNull();
-    expect(gmailBanner({ supabase, profile: { ...MEMBER, gmail_status: 'expired', notices_on: true } })).toBeNull();
+    expect(gmailBanner({ supabase, profile: { ...MEMBER, gmail_status: 'expired', notices_on: true, pending_emails: 2 } })).toBeNull();
 
     const missing = gmailBanner({ supabase, profile: admin({ gmail_status: 'none', notices_on: true }) });
     expect(missing.textContent).toContain('Collega il mio Gmail');
     const expired = gmailBanner({ supabase, profile: admin({ gmail_status: 'expired', notices_on: false }) });
     expect(expired.textContent).toContain('scaduto');
     expect(expired.querySelector('button').textContent).toBe('Rinnova il permesso');
+
+    const waitingOk = gmailBanner({ supabase, profile: admin({ gmail_status: 'ok', pending_emails: 2 }) });
+    expect(waitingOk.textContent).toContain('2 email non sono partite');
+    expect(waitingOk.textContent).toContain('inviala dalla pagina Admin');
+    expect(waitingOk.querySelector('button')).toBeNull();
+    expect(waitingOk.querySelector('a').getAttribute('href')).toBe('#/admin');
+    const waitingExpired = gmailBanner({ supabase, profile: admin({ gmail_status: 'expired', pending_emails: 1 }) });
+    expect(waitingExpired.textContent).toContain('1 email non è partita');
+    expect(waitingExpired.querySelector('button').textContent).toBe('Rinnova il permesso');
+  });
+
+  it('lists the emails waiting for an admin, sends them with their own Gmail or dismisses them', async () => {
+    const calls = [];
+    const rows = [{ match_id: 'm1', kind: 'closed', created_at: '2026-12-16T10:00:00Z', starts_at: '2026-12-14T17:00:00Z', score_a: 5, score_b: 3 }];
+    const supabase = fakeSupabase({ rpc: { admin_list_members: members, admin_list_roster: [], admin_list_pending_notifications: rows } });
+    const rpc = supabase.rpc;
+    supabase.rpc = (name, args) => { calls.push([name, args]); return rpc(name, args); };
+    const refresh = vi.fn();
+
+    const noPermission = await show(adminPage({ supabase, profile: { ...ADMIN, gmail_status: 'expired' }, refresh }));
+    await wait();
+    const blocked = [...noPermission.querySelectorAll('.pending-email button')];
+    expect(noPermission.querySelector('.pending-email').textContent).toContain('Partita chiusa con MVP');
+    expect(noPermission.querySelector('.pending-email').textContent).toContain('(5–3)');
+    expect(blocked[0].disabled).toBe(true);
+
+    const ready = await show(adminPage({ supabase, profile: { ...ADMIN, gmail_status: 'ok' }, refresh }));
+    await wait();
+    const [send, skip] = [...ready.querySelectorAll('.pending-email button')];
+    expect(send.disabled).toBe(false);
+    send.click();
+    await wait();
+    expect(calls).toContainEqual(['admin_request_notification', { p_kind: 'closed', p_match_id: 'm1' }]);
+    skip.disabled = false;
+    skip.click();
+    await wait();
+    expect(calls).toContainEqual(['admin_dismiss_notification', { p_kind: 'closed', p_match_id: 'm1' }]);
   });
 
   it('lets an admin send the new-match email only after a confirmation, and nobody else sees the button', async () => {

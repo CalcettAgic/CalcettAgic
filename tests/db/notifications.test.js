@@ -111,7 +111,7 @@ describe('notification_payload', () => {
     await expect(rpc(db, admin, `select * from private.gmail_grants`)).rejects.toThrow();
   });
 
-  it('without any admin Gmail it says so and does not mark anything as sent, so it can be retried', async () => {
+  it('without any admin Gmail it says so and does not mark a new match as sent', async () => {
     await db.query(`delete from private.gmail_grants`);
     const { id } = await createMatch(db, organizer);
     const result = await payload('new_match', id);
@@ -259,7 +259,8 @@ describe('manual new match and test email', () => {
     const { id } = await createMatch(db, organizer);
     await expect(rpc(db, organizer, `select public.admin_request_notification('new_match', $1)`, [id])).rejects.toThrow(/riservata agli admin/);
     await expect(rpc(db, admin, `select public.admin_request_notification('new_match', $1)`, [id])).rejects.toThrow(/Collega prima il tuo Gmail/);
-    await expect(rpc(db, admin, `select public.admin_request_notification('closed', $1)`, [id])).rejects.toThrow(/non valido/);
+    await expect(rpc(db, admin, `select public.admin_request_notification('boh', $1)`, [id])).rejects.toThrow(/non valido/);
+    await expect(rpc(db, admin, `select public.admin_request_notification('closed', $1)`, [id])).rejects.toThrow(/nessuna email in attesa/);
 
     await grant(admin);
     await grant(admin2);
@@ -299,27 +300,112 @@ describe('manual new match and test email', () => {
 describe('hourly check', () => {
   const pending = async () => (await db.query(`select private.send_pending_notifications() as n`)).rows[0].n;
 
-  it('asks again for notices that never went out (last 3 days only) and for the 24-hour reminder, once', async () => {
+  it('asks only for the 24-hour reminder, once, and never for a notice already waiting for an admin', async () => {
     await switches(true);
     await db.query(`delete from private.notification_log`);
+    await db.query(`delete from private.notification_pending`);
     const soon = await playedMatch();
     await setResult(soon.id, 1, 1);
     await db.query(`update public.matches set ratings_close_at = now() + interval '20 hours' where id = $1`, [soon.id]);
-    const old = await playedMatch();
-    await setResult(old.id, 1, 1);
-    await db.query(`update public.matches set result_at = now() - interval '4 days', ratings_close_at = now() + interval '30 hours' where id = $1`, [old.id]);
+    const far = await playedMatch();
+    await setResult(far.id, 1, 1);
+    const waiting = await playedMatch();
+    await setResult(waiting.id, 1, 1);
+    await db.query(`update public.matches set ratings_close_at = now() + interval '10 hours' where id = $1`, [waiting.id]);
+    await db.query(`insert into private.notification_pending (match_id, kind) values ($1, 'reminder')`, [waiting.id]);
     await reset();
 
-    expect(await pending()).toBeGreaterThanOrEqual(2);
-    const asked = await calls();
-    expect(asked).toContainEqual({ kind: 'reminder', match_id: soon.id, profile_id: null });
-    expect(asked).toContainEqual({ kind: 'result_open', match_id: soon.id, profile_id: null });
-    expect(asked.some((c) => c.match_id === old.id)).toBe(false);
+    expect(await pending()).toBe(1);
+    expect(await calls()).toEqual([{ kind: 'reminder', match_id: soon.id, profile_id: null }]);
 
     await payload('reminder', soon.id);
-    await payload('result_open', soon.id);
     await reset();
-    await pending();
-    expect((await calls()).some((c) => c.match_id === soon.id)).toBe(false);
+    expect(await pending()).toBe(0);
+    expect(await calls()).toEqual([]);
+  });
+});
+
+describe('notices waiting for an admin', () => {
+  const waiting = async () => (await db.query(`select kind from private.notification_pending order by kind`)).rows.map((r) => r.kind);
+
+  it('puts an unsendable notice on hold (not retried), and takes it off when it goes out or is no longer needed', async () => {
+    await db.query(`delete from private.notification_pending`);
+    await db.query(`delete from private.notification_log`);
+    await switches(true);
+    await db.query(`delete from private.gmail_grants`);
+    const { id } = await playedMatch();
+    await setResult(id, 3, 1);
+
+    expect(await payload('result_open', id)).toMatchObject({ skip: true, no_sender: true });
+    expect(await waiting()).toEqual(['result_open']);
+    expect(await logRows()).toEqual([]);
+
+    await grant(admin);
+    expect((await payload('result_open', id)).skip).toBe(false);
+    expect(await waiting()).toEqual([]);
+
+    await db.query(`select public.release_notification('result_open', $1)`, [id]);
+    expect(await waiting()).toEqual(['result_open']);
+    expect(await logRows()).toEqual([]);
+
+    await rpc(db, admin, `select public.admin_close_voting($1)`, [id]);
+    expect(await payload('result_open', id)).toEqual({ skip: true, reason: 'avviso non più necessario' });
+    expect(await waiting().then((rows) => rows.filter((kind) => kind === 'result_open'))).toEqual([]);
+  });
+
+  it('does not hold a notice that is switched off, a new match, or the test email', async () => {
+    await db.query(`delete from private.notification_pending`);
+    await db.query(`delete from private.gmail_grants`);
+    await switches(false);
+    const { id } = await playedMatch();
+    await setResult(id, 1, 1);
+    expect(await payload('result_open', id)).toMatchObject({ reason: 'avviso disattivato' });
+    await switches(true);
+    const fresh = await createMatch(db, organizer);
+    expect(await payload('new_match', fresh.id)).toMatchObject({ no_sender: true });
+    expect(await payload('test', null, admin)).toMatchObject({ no_sender: true });
+    expect(await waiting()).toEqual([]);
+    await grant(admin);
+  });
+
+  it('lets only admins list, send or dismiss the waiting notices; sending works even with the switch off and needs their own Gmail', async () => {
+    await db.query(`delete from private.notification_pending`);
+    await db.query(`delete from private.notification_log`);
+    await db.query(`delete from private.gmail_grants`);
+    await switches(true);
+    const { id } = await playedMatch();
+    await setResult(id, 5, 0);
+    await payload('result_open', id);
+    await payload('reminder', id).catch(() => null);
+
+    await expect(rpc(db, organizer, `select public.admin_list_pending_notifications() as p`)).rejects.toThrow(/riservata agli admin/);
+    const list = (await rpc(db, admin, `select public.admin_list_pending_notifications() as p`))[0].p;
+    expect(list).toHaveLength(2);
+    expect(list.map((row) => row.kind).sort()).toEqual(['reminder', 'result_open']);
+    expect(list[0]).toMatchObject({ match_id: id, score_a: 5, score_b: 0 });
+
+    await expect(rpc(db, organizer, `select public.admin_request_notification('result_open', $1)`, [id])).rejects.toThrow(/riservata agli admin/);
+    await expect(rpc(db, admin, `select public.admin_request_notification('result_open', $1)`, [id])).rejects.toThrow(/Collega prima il tuo Gmail/);
+    await grant(admin);
+    await switches(false);
+    await reset();
+    await rpc(db, admin, `select public.admin_request_notification('result_open', $1)`, [id]);
+    expect(await calls()).toEqual([{ kind: 'result_open', match_id: id, profile_id: admin }]);
+    // Con p_profile_id valorizzato l'interruttore spento non ferma l'avviso: lo ha chiesto un admin.
+    expect((await payload('result_open', id, admin)).skip).toBe(false);
+    expect(await waiting()).toEqual(['reminder']);
+
+    await expect(rpc(db, admin, `select public.admin_request_notification('closed', $1)`, [id])).rejects.toThrow(/nessuna email in attesa/);
+    await expect(rpc(db, organizer, `select public.admin_dismiss_notification('reminder', $1)`, [id])).rejects.toThrow(/riservata agli admin/);
+    await rpc(db, admin, `select public.admin_dismiss_notification('reminder', $1)`, [id]);
+    expect(await waiting()).toEqual([]);
+    // Scartata resta scartata: non la rimettono in coda ne' il controllo orario ne' una nuova richiesta dei trigger.
+    expect(await logRows()).toContain('reminder');
+    await db.query(`update public.matches set ratings_close_at = now() + interval '10 hours' where id = $1`, [id]);
+    await reset();
+    await db.query(`select private.send_pending_notifications()`);
+    expect(await calls()).toEqual([]);
+    expect(await payload('reminder', id, admin)).toEqual({ skip: true, reason: 'già inviato' });
+    await switches(true);
   });
 });

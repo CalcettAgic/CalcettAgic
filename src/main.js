@@ -24,7 +24,7 @@ import { matchVotePage } from './pages/matchVote.js';
 import { leaderboardsPage } from './pages/leaderboards.js';
 import { highlightsPage } from './pages/highlights.js';
 import { adminWelcomePage } from './pages/adminWelcome.js';
-import { getAdminTermsVersion, getMyGmailGrant, listNotificationSettings, saveGmailGrant } from './lib/api.js';
+import { getAdminTermsVersion, getMyGmailGrant, listNotificationSettings, listPendingNotifications, saveGmailGrant } from './lib/api.js';
 import { finishGmailConnect } from './lib/gmail.js';
 import { setFlash } from './lib/flash.js';
 import { gmailBanner } from './components/gmailBanner.js';
@@ -74,6 +74,7 @@ async function fetchProfile(session) {
     data.gmail_status = (await getMyGmailGrant(supabase).catch(() => null))?.status;
     const notices = await listNotificationSettings(supabase).catch(() => []);
     data.notices_on = notices.some((row) => row.enabled && row.kind !== 'new_match');
+    data.pending_emails = (await listPendingNotifications(supabase).catch(() => [])).length;
   }
   return data;
 }
