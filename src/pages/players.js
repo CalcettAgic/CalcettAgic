@@ -28,21 +28,21 @@ export async function playersPage({ supabase, profile }) {
   const unrated = players.filter((p) => score(p) < 0).length;
   const trendOf = (p) => trendBadge(overallTrend(overallSeries(histories.get(p.id) || [], p.preferred_role || 'MID')));
 
-  // Colleghi gia' nell'elenco che non hanno ancora fatto il primo accesso: non hanno una scheda, quindi niente link.
+  // Colleghi gia' nell'elenco che non hanno ancora fatto il primo accesso: hanno solo il campioncino, che si apre in una pagina a parte.
   const waitingRow = (entry) => h('li', {},
-    h('div', { class: 'member member--waiting' },
+    h('a', { class: 'member member--link member--waiting', href: `#/waiting/${entry.id}` },
       h('span', { class: 'ovr-trend' }, overallBadge(entry.attributes, entry.preferred_role)),
       avatar({ full_name: entry.full_name, champion_path: entry.champion_path }, 40),
       h('div', { class: 'member__info' },
         h('strong', {}, entry.full_name),
-        h('span', { class: 'muted small' }, 'Non ha ancora fatto il primo accesso')),
+        h('span', { class: 'muted small' }, 'Vedi la scheda')),
       roleChip(entry.preferred_role)));
 
   return h('section', { class: 'stack' },
     h('h1', {}, `Giocatori (${players.length})`),
     profile.app_role === 'admin' && unrated > 0
       && h('p', { class: 'notice' }, `${unrated} giocatori da valutare: apri la scheda e usa "Modifica valutazioni".`),
-    h('ul', { class: 'member-list card' }, sorted.map((p) =>
+    h('ul', { class: 'member-list member-list--tiles card' }, sorted.map((p) =>
       h('li', {},
         h('a', { class: 'member member--link', href: `#/players/${p.id}` },
           h('span', { class: 'ovr-trend' }, overallBadge(attributes[p.id], p.preferred_role), trendOf(p)),
@@ -54,10 +54,34 @@ export async function playersPage({ supabase, profile }) {
           roleChip(p.preferred_role),
         )))),
     waiting.length > 0 && h('div', { class: 'stack waiting-roster' },
-      h('h2', {}, `Devono ancora entrare (${waiting.length})`),
-      h('p', { class: 'muted small' }, 'Sono già nell\'elenco: al primo accesso scelgono il proprio nome e un admin li conferma. Poi compaiono qui sopra con la loro scheda.'),
-      h('ul', { class: 'member-list card' }, waiting.map(waitingRow))),
+      h('h2', {}, `🆕 In arrivo (${waiting.length})`),
+      h('p', { class: 'muted small' }, 'Colleghi già nell\'elenco: al primo accesso entrano in squadra e compaiono qui sopra. Intanto puoi vedere il loro campioncino.'),
+      h('ul', { class: 'member-list member-list--tiles card' }, waiting.map(waitingRow))),
   );
+}
+
+// Scheda di un collega che non ha ancora fatto il primo accesso: solo il campioncino (e la carta, se è già stato valutato).
+export async function waitingPage({ supabase, params }) {
+  const waiting = await listWaitingRoster(supabase).catch(() => []);
+  const entry = waiting.find((e) => e.id === params.id);
+  if (!entry) {
+    return h('section', { class: 'stack' },
+      h('a', { class: 'muted small', href: '#/players' }, '← Giocatori'),
+      h('p', { class: 'alert' }, 'Questo collega ha già fatto il primo accesso: lo trovi tra i giocatori.'));
+  }
+  const attrs = entry.attributes;
+  const hasChampion = Boolean(championUrl(entry.champion_path));
+  return h('section', { class: 'stack' },
+    h('a', { class: 'muted small', href: '#/players' }, '← Giocatori'),
+    h('div', { class: 'player-layout' },
+      hasChampion ? championCard(entry, attrs) : playerCard(entry, attrs),
+      h('div', { class: 'card' },
+        h('h1', {}, entry.full_name),
+        h('p', { class: 'muted' }, 'Non ha ancora fatto il primo accesso: appena entra, questa scheda diventa sua.'),
+        h('dl', { class: 'facts' },
+          h('dt', {}, 'Ruolo preferito'), h('dd', {}, ROLE_LABELS[entry.preferred_role] || '-'),
+          h('dt', {}, 'Piede'), h('dd', {}, FOOT_LABELS[entry.foot] || '-')))),
+    hasChampion && hasAttributes(attrs) && h('div', { class: 'fut-wrap' }, playerCard(entry, attrs)));
 }
 
 export async function playerPage({ supabase, profile, params, embedded = false }) {

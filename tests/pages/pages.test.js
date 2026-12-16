@@ -14,7 +14,7 @@ import { matchVotePage } from '../../src/pages/matchVote.js';
 import { matchResultPage } from '../../src/pages/matchResult.js';
 import { pitch } from '../../src/components/pitch.js';
 import { playerEditPage } from '../../src/pages/playerEdit.js';
-import { playerPage, playersPage } from '../../src/pages/players.js';
+import { playerPage, playersPage, waitingPage } from '../../src/pages/players.js';
 import { profilePage } from '../../src/pages/profile.js';
 import { buttonsOf, closedMatch, fakeSupabase, linksOf, match, player } from './fakes.js';
 
@@ -368,18 +368,25 @@ describe('player pages', () => {
     expect(root.querySelector('.waiting-roster')).toBeNull();
   });
 
-  it('shows apart, without links, the colleagues who have not signed in yet', async () => {
+  it('shows apart the colleagues who have not signed in yet; each one opens his champion page', async () => {
     const waiting = [
       { id: 'r1', full_name: 'Anna Bianchi', preferred_role: 'FWD', foot: null, champion_path: null, champion_theme: 'nerazzurro', attributes: null },
-      { id: 'r2', full_name: 'Bruno Verdi', preferred_role: 'DEF', foot: null, champion_path: null, champion_theme: 'nerazzurro', attributes: null },
+      { id: 'r2', full_name: 'Bruno Verdi', preferred_role: 'DEF', foot: 'left', champion_path: null, champion_theme: 'nerazzurro', attributes: null },
     ];
-    const root = await show(playersPage({ supabase: fakeSupabase({ tables: { profiles: [MEMBER] }, rpc: { list_waiting_roster: waiting } }), profile: MEMBER }));
+    const supabase = fakeSupabase({ tables: { profiles: [MEMBER] }, rpc: { list_waiting_roster: waiting } });
+    const root = await show(playersPage({ supabase, profile: MEMBER }));
     const section = root.querySelector('.waiting-roster');
-    expect(section.querySelector('h2').textContent).toBe('Devono ancora entrare (2)');
+    expect(section.querySelector('h2').textContent).toBe('🆕 In arrivo (2)');
     expect([...section.querySelectorAll('li strong')].map((s) => s.textContent)).toEqual(['Anna Bianchi', 'Bruno Verdi']);
-    expect(section.querySelector('a')).toBeNull();
+    expect([...section.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['#/waiting/r1', '#/waiting/r2']);
     expect(root.querySelector('h1').textContent).toBe('Giocatori (1)');
-    expect(root.querySelectorAll('a.member--link')).toHaveLength(1);
+    expect(root.querySelectorAll('.member-list--tiles')).toHaveLength(2);
+
+    const page = await show(waitingPage({ supabase, params: { id: 'r2' } }));
+    expect(page.querySelector('h1').textContent).toBe('Bruno Verdi');
+    expect(page.textContent).toContain('Non ha ancora fatto il primo accesso');
+    const gone = await show(waitingPage({ supabase, params: { id: 'zzz' } }));
+    expect(gone.textContent).toContain('ha già fatto il primo accesso');
   });
 
   it('shows a green up arrow, a red down arrow or an equals sign for the Overall trend', async () => {

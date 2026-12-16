@@ -15,6 +15,7 @@ const ROUTES = [
   [/^leaderboards$/, 'leaderboards'],
   [/^highlights$/, 'highlights'],
   [new RegExp(`^players/${UUID}$`), 'player'],
+  [new RegExp(`^waiting/${UUID}$`), 'waiting'],
   [new RegExp(`^players/${UUID}/ratings$`), 'player-ratings'],
   [new RegExp(`^players/${UUID}/edit$`), 'player-edit'],
   [/^profile$/, 'profile'],

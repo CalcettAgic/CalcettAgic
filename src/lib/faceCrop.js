@@ -2,14 +2,15 @@
 // Il risultato serve a centrare il cerchio dell'avatar sul volto, qualunque sia la posa del personaggio.
 const ANALYSIS_WIDTH = 216;
 const FACE_SPAN = 1.9; // il cerchio copre 1,9 volte la larghezza del volto: restano visibili spazio sopra i capelli e un po' di maglia
-const CACHE_KEY = 'calcettagic-face-v3:';
+const CACHE_KEY = 'calcettagic-face-v4:';
 
 const isSkin = (r, g, b, a) => {
   if (a <= 128 || r <= 90 || g <= 40 || b <= 20 || r <= g || r <= b) return false;
   const y = 0.299 * r + 0.587 * g + 0.114 * b;
   const cr = (r - y) * 0.713 + 128;
   const cb = (b - y) * 0.564 + 128;
-  return cr >= 135 && cr <= 180 && cb >= 85 && cb <= 135;
+  // Soglie strette: capelli castani, biondi o rossi non devono sembrare pelle.
+  return y >= 125 && cr >= 148 && cr <= 178 && cb >= 93 && cb <= 115;
 };
 
 // Minimo o massimo su una finestra 5x5, in due passate (orizzontale e verticale).
@@ -76,7 +77,7 @@ export function findFace(data, w, h) {
   if (!blobs.length) return null;
   const biggest = Math.max(...blobs.map((b) => b.length));
   const topOf = (blob) => Math.floor(Math.min(...blob) / w);
-  // Tra le macchie grandi vince la piÃ¹ alta: il volto sta sopra sassi, mani e oggetti color pelle.
+  // Tra le macchie grandi vince la più alta: il volto sta sopra sassi, mani e oggetti color pelle.
   const blob = blobs
     .filter((b) => b.length >= biggest * 0.5)
     .reduce((best, b) => (topOf(b) < topOf(best) ? b : best));
@@ -94,15 +95,23 @@ export function findFace(data, w, h) {
   const faceWidth = widths[Math.min(widths.length - 1, Math.floor(widths.length * 0.9))];
   if (!(faceWidth >= w * 0.08)) return null;
 
-  let left = w;
-  let right = 0;
+  // Il centro del volto è dove la macchia è più larga (guance e orecchie): non dipende da capelli o collo che si confondono con la pelle.
+  const widest = widths[widths.length - 1];
+  let rowSum = 0;
+  let centreSum = 0;
+  let rows = 0;
   for (const [y, [a, b]] of spans) {
-    if (y < top + faceWidth * 1.15) { if (a < left) left = a; if (b > right) right = b; }
+    if (b - a >= widest * 0.92 && y < top + faceWidth * 1.6) { rowSum += y; centreSum += (a + b) / 2; rows += 1; }
   }
-  return { cx: (left + right) / 2 / w, cy: (top + faceWidth * 0.5) / h, size: faceWidth / w, aspect: h / w };
+  return {
+    cx: centreSum / rows / w,
+    cy: (rowSum / rows - faceWidth * 0.05) / h, // un po' più su: resta spazio sopra i capelli
+    size: faceWidth / w,
+    aspect: h / w,
+  };
 }
 
-// Posizione e dimensione dell'immagine dentro il cerchio (in % del cerchio) perchÃ© il volto sia al centro in primo piano.
+// Posizione e dimensione dell'immagine dentro il cerchio (in % del cerchio) perché il volto sia al centro in primo piano.
 export function faceFrame({ cx, cy, size, aspect }) {
   const width = 100 / (size * FACE_SPAN);
   return { width, left: 50 - cx * width, top: 50 - cy * aspect * width };
@@ -111,7 +120,7 @@ export function faceFrame({ cx, cy, size, aspect }) {
 const memory = new Map();
 const failed = new Set();
 
-// Risultato giÃ  calcolato (memoria o localStorage): serve a disegnare l'avatar subito, senza salti.
+// Risultato già calcolato (memoria o localStorage): serve a disegnare l'avatar subito, senza salti.
 export function cachedFace(url) {
   if (memory.has(url) && !(memory.get(url) instanceof Promise)) return memory.get(url);
   try {

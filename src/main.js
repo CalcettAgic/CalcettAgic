@@ -14,7 +14,7 @@ import { adminRatingsPage } from './pages/adminRatings.js';
 import { matchesPage } from './pages/matches.js';
 import { matchFormPage } from './pages/matchForm.js';
 import { matchDetailPage } from './pages/matchDetail.js';
-import { playerPage, playersPage } from './pages/players.js';
+import { playerPage, playersPage, waitingPage } from './pages/players.js';
 import { profilePage } from './pages/profile.js';
 import { ratingsPage } from './pages/ratings.js';
 import { playerEditPage } from './pages/playerEdit.js';
@@ -49,6 +49,7 @@ const PAGES = {
   highlights: highlightsPage,
   players: playersPage,
   player: playerPage,
+  waiting: waitingPage,
   'player-ratings': ratingsPage,
   'roster-ratings': ratingsPage,
   'player-edit': playerEditPage,

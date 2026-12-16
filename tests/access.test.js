@@ -51,6 +51,7 @@ describe('parseRoute', () => {
     expect(parseRoute(`#/matches/${id}`)).toEqual({ name: 'match', id });
     expect(parseRoute(`#/matches/${id}/edit`)).toEqual({ name: 'match-edit', id });
     expect(parseRoute(`#/players/${id}/`)).toEqual({ name: 'player', id });
+    expect(parseRoute(`#/waiting/${id}`)).toEqual({ name: 'waiting', id });
     expect(parseRoute(`#/players/${id}/ratings`)).toEqual({ name: 'player-ratings', id });
     expect(parseRoute(`#/admin/roster/${id}/ratings`)).toEqual({ name: 'roster-ratings', id });
     expect(resolveView({ session, profile: { status: 'active', app_role: 'user' }, route: { name: 'roster-ratings', id } })).toBe('home');
