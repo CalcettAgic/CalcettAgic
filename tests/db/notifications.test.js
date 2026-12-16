@@ -58,6 +58,16 @@ const setResult = async (id, a, b, caller = organizer) => {
 const ballot = (voter, all) => all.filter((p) => p !== voter).map((p) => ({ player_id: p, overall: 7 }));
 const vote = (voter, id, all, mvp = null) => rpc(db, voter, `select public.submit_ratings($1, $2::jsonb, $3, null, null)`, [id, JSON.stringify(ballot(voter, all)), mvp]);
 
+describe('read-only transactions', () => {
+  it('no function that takes locks is declared stable: PostgREST runs those read-only, so the call would fail from the site', async () => {
+    const { rows } = await db.query(
+      `select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname = 'public' and p.provolatile <> 'v'
+         and (p.prosrc like '%lock_active_caller%' or p.prosrc like '%lock_match%' or p.prosrc ilike '%for share%' or p.prosrc ilike '%for update%')`);
+    expect(rows).toEqual([]);
+  });
+});
+
 describe('triggers', () => {
   it('do nothing without configuration, and never break the match', async () => {
     await switches(true);
