@@ -149,6 +149,17 @@ describe('matchDetailPage', () => {
 });
 
 describe('adminPage', () => {
+  it('shows the counters, keeps rarely used sections folded and the tools in folds', async () => {
+    const root = await show(adminPage({ supabase: fakeSupabase({ rpc: { admin_list_members: members, admin_list_roster: [] } }), profile: ADMIN, refresh() {} }));
+    const tiles = [...root.querySelectorAll('.admin-tile')].map((t) => [t.querySelector('span').textContent, t.querySelector('strong').textContent]);
+    expect(tiles).toEqual([['Membri attivi', '2'], ['Richieste in attesa', '1'], ['Admin', '1']]);
+    expect(root.querySelector('.admin-tile.is-alert span').textContent).toBe('Richieste in attesa');
+    const folds = [...root.querySelectorAll('details.admin-fold')];
+    expect(folds.map((f) => f.querySelector('summary').textContent)).toEqual(['Disattivati (1)', 'Rifiutati (0)', '✉️ Avvisi via email', '💾 Copia dei dati']);
+    expect(folds.every((f) => !f.open)).toBe(true);
+    expect(root.textContent).toContain('Richieste in attesa (1)');
+  });
+
   it('renders every member action as a real button, and "Rendi admin" only for active non-admins', async () => {
     const root = await show(adminPage({ supabase: fakeSupabase({ rpc: { admin_list_members: members, admin_list_roster: [] } }), profile: ADMIN, refresh() {} }));
     const rows = Object.fromEntries([...root.querySelectorAll('li.member')]

@@ -124,6 +124,14 @@ Con un Gmail personale il limite è circa 500 invii al giorno: con le email in c
 
 Alla prima apertura da admin (e a ogni versione nuova) il sito mostra una schermata a tutto schermo con le novità, cosa può e non può fare un admin e le sue responsabilità, e chiede di accettare prima di continuare (migrazione 0025, tabella `admin_acceptances`: chi ha accettato quale versione e quando; ognuno vede solo le proprie righe). Quando cambiano i poteri o ne arrivano di nuovi si alza `ADMIN_TERMS_VERSION` in [src/lib/adminTerms.js](src/lib/adminTerms.js) e si aggiorna l'elenco: gli admin la rivedono una volta. Se la migrazione non è stata eseguita nessuno viene bloccato.
 
+## Copia dei dati
+
+Dalla pagina Admin → "💾 Copia dei dati" un admin scarica un file JSON con partite, presenze, squadre, marcatori, valutazioni e storico, highlights, reazioni, impostazioni e profili (migrazione 0029, `admin_export_data`). **Non contiene** email dei colleghi, voti singoli, MVP votati, risposte "com'è stata la partita" né permessi Gmail. Il sito ricorda da quanti giorni non scarichi una copia (da questo browser): una al mese basta, da conservare fuori dal sito (per esempio sul Drive aziendale). Le immagini dei campioncini sono nello Storage di Supabase e non sono nel file.
+
+## Installazione come app
+
+Il sito si può aggiungere alla schermata Home del telefono (`manifest.webmanifest` e icone in `public/`): su Android da Chrome → "Installa app" o "Aggiungi a schermata Home", su iPhone da Safari → Condividi → "Aggiungi alla schermata Home". Si apre a schermo intero, con l'icona di CalcettAgic. Non c'è una versione offline: serve sempre la connessione. Le icone sono ricavate da `favicon.png` (96 px); con un logo più grande (almeno 512 px, PNG) si rigenerano più nitide.
+
 ## Overall e squadre
 
 - Caratteristiche: velocità, tiro, passaggio, dribbling, difesa, fisico, resistenza, visione + 5 da portiere. Le imposta un admin.
@@ -275,5 +283,6 @@ select
   to_regclass('public.admin_acceptances') is not null                                 as m0025,
   to_regclass('private.gmail_grants') is not null                                     as m0026,
   exists (select 1 from pg_proc where proname = 'my_gmail_grant' and provolatile = 'v') as m0027,
-  to_regclass('private.notification_pending') is not null                             as m0028;
+  to_regclass('private.notification_pending') is not null                             as m0028,
+  exists (select 1 from pg_proc where proname = 'admin_export_data')                  as m0029;
 ```

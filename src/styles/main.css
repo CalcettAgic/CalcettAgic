@@ -642,6 +642,74 @@ html, body { overflow-x: clip; }
 .mvp-strip .eyebrow { color: var(--mvp); }
 .mvp-strip__name { font-family: var(--font-display); font-size: 1.6rem; text-transform: uppercase; letter-spacing: 0.02em; }
 .pending-email > span:first-child { flex: 1 1 14rem; }
+
+/* ---------- Revisione grafica: Login, Classifiche, Admin ---------- */
+/* Login */
+.login { position: relative; min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-items: center; padding: 1.5rem 1rem; overflow: hidden; isolation: isolate; }
+.login::before {
+  content: ''; position: absolute; inset: 0; z-index: -2;
+  background: radial-gradient(60% 45% at 50% 0%, rgba(36, 220, 131, 0.22), transparent 70%), radial-gradient(50% 40% at 100% 100%, rgba(90, 169, 255, 0.16), transparent 70%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 70px, transparent 70px 140px), var(--bg);
+}
+.login__lines { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; fill: none; stroke: rgba(255, 255, 255, 0.07); stroke-width: 2; pointer-events: none; }
+.login__card {
+  width: min(100%, 460px); display: grid; gap: 1rem; justify-items: center; text-align: center; padding: 2rem 1.6rem 1.6rem;
+  border: 1px solid var(--border-strong); border-radius: 22px; background: rgba(12, 20, 36, 0.86); backdrop-filter: blur(10px);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(36, 220, 131, 0.08); animation: rise 0.4s ease-out;
+}
+.login__card .brand__logo img { height: 56px; }
+.login__card .brand__name { font-size: 2.6rem; }
+.login__title { margin: 0; font-size: clamp(1.9rem, 6vw, 2.6rem); }
+.login__title span { color: var(--primary); }
+.login__lead { margin: 0; color: var(--muted); max-width: 30ch; }
+.login__features { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+.login__features li { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.8rem; border-radius: 999px; background: var(--row); border: 1px solid var(--border); font-size: 0.85rem; font-weight: 600; }
+.login__cta { min-height: 52px; font-size: 1.1rem; }
+
+/* Classifiche */
+.section-title { margin-top: 0.5rem; }
+.podium { display: flex; align-items: flex-end; justify-content: center; gap: 0.6rem; padding: 1.2rem 0.5rem 0; }
+.podium__place {
+  position: relative; flex: 1 1 0; max-width: 11.5rem; display: grid; justify-items: center; gap: 0.35rem; padding-top: 0.8rem; text-decoration: none; min-width: 0;
+}
+.podium__medal { position: absolute; top: -0.2rem; right: 18%; z-index: 2; font-size: 1.5rem; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)); }
+.podium__name { font-family: var(--font-display); font-size: 1.25rem; text-transform: uppercase; letter-spacing: 0.03em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.podium__step {
+  display: block; width: 100%; border-radius: 12px 12px 0 0; border: 1px solid var(--border-strong); border-bottom: 0;
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+}
+.podium__place--1 .podium__step { height: 4.6rem; border-color: rgba(245, 200, 76, 0.7); background: linear-gradient(180deg, rgba(245, 200, 76, 0.35), var(--surface)); }
+.podium__place--2 .podium__step { height: 3.2rem; border-color: rgba(200, 214, 235, 0.5); background: linear-gradient(180deg, rgba(200, 214, 235, 0.22), var(--surface)); }
+.podium__place--3 .podium__step { height: 2.2rem; border-color: rgba(224, 163, 112, 0.5); background: linear-gradient(180deg, rgba(224, 163, 112, 0.22), var(--surface)); }
+.podium__place--1 .avatar, .podium__place--1 .avatar-mvp > .avatar { box-shadow: 0 0 0 3px rgba(245, 200, 76, 0.9), 0 0 24px rgba(245, 200, 76, 0.5); }
+.podium__place.is-me .podium__name { color: var(--primary); }
+.board__icon { display: inline-grid; place-items: center; width: 2.1rem; height: 2.1rem; margin-right: 0.55rem; border-radius: 10px; background: var(--row); border: 1px solid var(--border); font-size: 1.1rem; vertical-align: middle; }
+.board__title { display: flex; align-items: center; }
+.board__row--2 { background: linear-gradient(90deg, rgba(200, 214, 235, 0.14), var(--row)); }
+.board__row--3 { background: linear-gradient(90deg, rgba(224, 163, 112, 0.14), var(--row)); }
+.board__row--1 .board__name { font-weight: 700; }
+.board__value { font-family: var(--font-display); font-size: 1.25rem; }
+.board__row.is-me { outline: 1px solid var(--primary); background-image: linear-gradient(90deg, rgba(36, 220, 131, 0.14), transparent); }
+
+/* Admin */
+.admin-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; }
+.admin-tile { display: grid; justify-items: center; gap: 0.1rem; padding: 0.8rem 0.4rem; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); text-align: center; }
+.admin-tile strong { font-family: var(--font-display); font-size: 2.1rem; line-height: 1; }
+.admin-tile span { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.admin-tile.is-alert { border-color: var(--gold); background: linear-gradient(180deg, rgba(245, 200, 76, 0.14), var(--surface)); }
+.admin-tile.is-alert strong { color: var(--gold); }
+.admin-fold { padding: 0; }
+.admin-fold > summary { cursor: pointer; padding: 1rem 1.15rem; font-family: var(--font-display); font-size: 1.35rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; list-style: none; display: flex; align-items: center; justify-content: space-between; }
+.admin-fold > summary::-webkit-details-marker { display: none; }
+.admin-fold > summary::after { content: '▾'; color: var(--muted); transition: transform 0.15s ease; }
+.admin-fold[open] > summary::after { transform: rotate(180deg); }
+.admin-fold__body { padding: 0 1.15rem 1.15rem; }
+.admin-fold .card { background: none; border: 0; padding: 0; box-shadow: none; animation: none; }
+.admin-fold .card > h2 { display: none; }
+.member { transition: background 0.15s ease; }
+.member:hover { background: rgba(255, 255, 255, 0.07); }
+.member__info strong { font-size: 1.02rem; }
+@media (max-width: 520px) { .admin-tile strong { font-size: 1.7rem; } .podium__name { font-size: 1.05rem; } }
 .admin-welcome { max-width: 680px; margin-inline: auto; padding-top: 1.5rem; }
 .admin-welcome .brand { justify-self: center; }
 .admin-welcome__block h2 { font-size: 1.2rem; margin: 0.5rem 0 0.3rem; }

@@ -8,6 +8,7 @@ import { overall, overallTier } from '../lib/ratings.js';
 import { avatar } from '../components/avatar.js';
 import { championUploader } from '../components/championAdmin.js';
 import { notificationSettingsCard, pendingEmailsCard } from '../components/emailPrefs.js';
+import { backupCard } from '../components/backupCard.js';
 import { peekFlash } from '../lib/flash.js';
 import { errorBox, options, roleChip } from '../components/ui.js';
 
@@ -97,20 +98,34 @@ export async function adminPage({ supabase, profile, refresh }) {
 
   const by = (status) => data.filter((m) => m.status === status);
 
+  // Sezioni poco usate (disattivati, rifiutati) e strumenti: chiusi di partenza, si aprono con un tocco.
+  const fold = (title, content, { open = false } = {}) =>
+    h('details', { class: 'card admin-fold', open }, h('summary', {}, title), h('div', { class: 'admin-fold__body' }, content));
+  const foldedMembers = (title, members) => fold(`${title} (${members.length})`,
+    members.length ? h('ul', { class: 'member-list' }, members.map(row)) : h('p', { class: 'muted' }, 'Nessuno.'));
+
+  const tile = (label, value, { alert = false } = {}) => h('div', { class: `admin-tile ${alert ? 'is-alert' : ''}` },
+    h('strong', {}, String(value)), h('span', {}, label));
+
   return h('section', { class: 'stack' },
     h('h1', {}, 'Gestione membri'),
     peekFlash() && h('p', { class: 'notice', role: 'status' }, peekFlash()),
+    h('div', { class: 'admin-tiles' },
+      tile('Membri attivi', by('active').length),
+      tile('Richieste in attesa', by('pending').length, { alert: by('pending').length > 0 }),
+      tile('Admin', data.filter((m) => m.app_role === 'admin' && m.status === 'active').length)),
     h('div', { class: 'btn-row' },
       h('a', { class: 'btn btn--ghost', href: '#/admin/ratings' }, '⭐ Valutazione base dei giocatori'),
       h('a', { class: 'btn btn--ghost', href: '#/highlights' }, '🎬 Highlights')),
     pendingEmailsCard({ supabase, profile, refresh }),
-    notificationSettingsCard({ supabase }),
     message,
     section('Richieste in attesa', by('pending')),
     rosterCard({ supabase, roster, act, button }),
     section('Membri attivi', by('active')),
-    section('Disattivati', by('disabled')),
-    section('Rifiutati', by('rejected')),
+    foldedMembers('Disattivati', by('disabled')),
+    foldedMembers('Rifiutati', by('rejected')),
+    fold('✉️ Avvisi via email', notificationSettingsCard({ supabase })),
+    fold('💾 Copia dei dati', backupCard({ supabase })),
   );
 }
 
