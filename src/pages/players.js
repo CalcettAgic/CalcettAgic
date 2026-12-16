@@ -1,6 +1,7 @@
 import { h } from '../lib/dom.js';
 import {
   getAttributes, getLeaderboard, getPlayer, getPlayerHistory, listAllAttributeHistory, listAttributeHistory, listAttributes, listPlayerHighlights, listPlayers,
+  listWaitingRoster,
 } from '../lib/api.js';
 import { peekFlash } from '../lib/flash.js';
 import { FOOT_LABELS, ROLE_LABELS, displayName } from '../lib/labels.js';
@@ -17,13 +18,25 @@ import { trendBadge } from '../components/trendBadge.js';
 import { roleChip } from '../components/ui.js';
 
 export async function playersPage({ supabase, profile }) {
-  const [players, attributes, histories] = await Promise.all([
+  const [players, attributes, histories, waiting] = await Promise.all([
     listPlayers(supabase), listAttributes(supabase), listAllAttributeHistory(supabase).catch(() => new Map()),
+    // Se la funzione non c'e' ancora (migrazione non eseguita) la sezione resta semplicemente nascosta.
+    listWaitingRoster(supabase).catch(() => []),
   ]);
   const score = (p) => (hasAttributes(attributes[p.id]) ? overall(attributes[p.id], p.preferred_role) : -1);
   const sorted = [...players].sort((x, y) => score(y) - score(x) || x.full_name.localeCompare(y.full_name));
   const unrated = players.filter((p) => score(p) < 0).length;
   const trendOf = (p) => trendBadge(overallTrend(overallSeries(histories.get(p.id) || [], p.preferred_role || 'MID')));
+
+  // Colleghi gia' nell'elenco che non hanno ancora fatto il primo accesso: non hanno una scheda, quindi niente link.
+  const waitingRow = (entry) => h('li', {},
+    h('div', { class: 'member member--waiting' },
+      h('span', { class: 'ovr-trend' }, overallBadge(entry.attributes, entry.preferred_role)),
+      avatar({ full_name: entry.full_name, champion_path: entry.champion_path }, 40),
+      h('div', { class: 'member__info' },
+        h('strong', {}, entry.full_name),
+        h('span', { class: 'muted small' }, 'Non ha ancora fatto il primo accesso')),
+      roleChip(entry.preferred_role)));
 
   return h('section', { class: 'stack' },
     h('h1', {}, `Giocatori (${players.length})`),
@@ -40,6 +53,10 @@ export async function playersPage({ supabase, profile }) {
             p.foot && h('span', { class: 'muted small' }, `Piede ${FOOT_LABELS[p.foot].toLowerCase()}`)),
           roleChip(p.preferred_role),
         )))),
+    waiting.length > 0 && h('div', { class: 'stack waiting-roster' },
+      h('h2', {}, `Devono ancora entrare (${waiting.length})`),
+      h('p', { class: 'muted small' }, 'Sono già nell\'elenco: al primo accesso scelgono il proprio nome e un admin li conferma. Poi compaiono qui sopra con la loro scheda.'),
+      h('ul', { class: 'member-list card' }, waiting.map(waitingRow))),
   );
 }
 

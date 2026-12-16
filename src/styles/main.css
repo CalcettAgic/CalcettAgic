@@ -553,6 +553,9 @@ button.token { cursor: pointer; }
 }
 .banner > span:first-child { flex: 1 1 18rem; }
 .gmail-status { margin: 0; }
+.member--waiting { opacity: 0.82; }
+.member--waiting .avatar { filter: grayscale(0.35); }
+.waiting-roster h2 { margin-top: 0.5rem; }
 .pending-email { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.75rem; }
 
 /* Barra in alto: sfondo quasi opaco e largo quanto lo schermo (non solo il contenuto), cosi' niente le passa sotto o di lato. */

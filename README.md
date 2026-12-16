@@ -61,6 +61,7 @@ I video non stanno sul sito: restano su Google Drive. Il database salva solo l'I
 - Se l'admin ha davanti una richiesta vecchia (l'utente nel frattempo ha cambiato scelta) l'approvazione viene rifiutata e va ricaricata la pagina.
 - Scelta sbagliata: "Scollega" riporta il profilo in attesa (nome Google ripristinato, iscrizioni future liberate) e può scegliere di nuovo.
 - Nome e cognome li cambiano solo gli admin ("Nome" nella lista membri, oppure "Modifica profilo" nella scheda del giocatore); tutto il resto lo modifica ognuno dal proprio profilo.
+- **Chi deve ancora entrare**: i colleghi dell'elenco che non hanno ancora fatto il primo accesso compaiono a tutti i membri nella pagina Giocatori, in una sezione a parte "Devono ancora entrare" (senza link, perché non hanno ancora una scheda), con campioncino, ruolo e Overall se impostato (migrazione 0031, `list_waiting_roster`). Non si vedono email né chi ha chiesto un nome in attesa di conferma. Dopo la conferma di un admin passano tra i giocatori.
 - **Modifica profilo da admin**: dalla scheda di un giocatore, "Modifica profilo" (`#/players/ID/edit`) permette a un admin di cambiare nome, nickname, frase, ruoli e piede di chiunque, con le stesse regole del profilo normale (nickname unico, frase 2-40 caratteri). Un admin modifica il proprio profilo con la stessa funzione.
 - **Valutazione base** (Admin → ⭐): un solo numero per giocatore non ancora valutato (tutte le caratteristiche uguali, stelle a 3, quindi Overall uguale in ogni ruolo). Si compilano tutti i vuoti con un valore e si salva in blocco; poi si affina dal "Dettaglio".
 
@@ -287,5 +288,6 @@ select
   to_regclass('private.notification_pending') is not null                             as m0028,
   exists (select 1 from pg_proc where proname = 'admin_export_data')                  as m0029,
   exists (select 1 from information_schema.columns where table_schema = 'public'
-          and table_name = 'match_player_stats' and column_name = 'conceded')         as m0030;
+          and table_name = 'match_player_stats' and column_name = 'conceded')         as m0030,
+  exists (select 1 from pg_proc where proname = 'list_waiting_roster')                as m0031;
 ```

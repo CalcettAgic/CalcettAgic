@@ -325,6 +325,21 @@ describe('player pages', () => {
   it('lists the players', async () => {
     const root = await show(playersPage({ supabase, profile: ADMIN }));
     expect(root.textContent).toContain('Mario Rossi');
+    expect(root.querySelector('.waiting-roster')).toBeNull();
+  });
+
+  it('shows apart, without links, the colleagues who have not signed in yet', async () => {
+    const waiting = [
+      { id: 'r1', full_name: 'Anna Bianchi', preferred_role: 'FWD', foot: null, champion_path: null, champion_theme: 'nerazzurro', attributes: null },
+      { id: 'r2', full_name: 'Bruno Verdi', preferred_role: 'DEF', foot: null, champion_path: null, champion_theme: 'nerazzurro', attributes: null },
+    ];
+    const root = await show(playersPage({ supabase: fakeSupabase({ tables: { profiles: [MEMBER] }, rpc: { list_waiting_roster: waiting } }), profile: MEMBER }));
+    const section = root.querySelector('.waiting-roster');
+    expect(section.querySelector('h2').textContent).toBe('Devono ancora entrare (2)');
+    expect([...section.querySelectorAll('li strong')].map((s) => s.textContent)).toEqual(['Anna Bianchi', 'Bruno Verdi']);
+    expect(section.querySelector('a')).toBeNull();
+    expect(root.querySelector('h1').textContent).toBe('Giocatori (1)');
+    expect(root.querySelectorAll('a.member--link')).toHaveLength(1);
   });
 
   it('shows a green up arrow, a red down arrow or an equals sign for the Overall trend', async () => {

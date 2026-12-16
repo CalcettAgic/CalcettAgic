@@ -224,6 +224,8 @@ export const claimRosterEntry = (sb, entryId) => run(sb.rpc('claim_roster_entry'
 export const cancelRosterClaim = (sb) => run(sb.rpc('cancel_roster_claim'));
 
 export const adminListRoster = (sb) => run(sb.rpc('admin_list_roster'));
+// Colleghi dell'elenco che non hanno ancora fatto il primo accesso (visibili a tutti i membri).
+export const listWaitingRoster = (sb) => run(sb.rpc('list_waiting_roster'));
 export const adminSetRosterAttributes = (sb, entryId, attributes) =>
   run(sb.rpc('admin_set_roster_attributes', { p_entry_id: entryId, p_attributes: attributes }));
 export const adminAddRosterEntry = (sb, { fullName, role, foot }) =>
