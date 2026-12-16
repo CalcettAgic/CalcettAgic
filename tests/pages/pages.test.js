@@ -224,6 +224,19 @@ describe('highlightsPage', () => {
     expect(buttonsOf(member)).not.toContain('Aggiungi highlight');
   });
 
+  it('preselects the player when an admin arrives from that player\'s page, ignoring unknown ids', async () => {
+    window.location.hash = '#/highlights?player=u2';
+    const root = await show(page(ADMIN));
+    const checked = [...root.querySelectorAll('.highlight-form input[type="checkbox"]')].filter((box) => box.checked).map((box) => box.value);
+    expect(checked).toEqual(['u2']);
+    expect(root.querySelector('details.highlight-add').open).toBe(true);
+
+    window.location.hash = '#/highlights?player=nope';
+    const other = await show(page(ADMIN));
+    expect([...other.querySelectorAll('.highlight-form input[type="checkbox"]')].some((box) => box.checked)).toBe(false);
+    window.location.hash = '';
+  });
+
   it('puts the latest clip in evidence, opens a large viewer on tap and moves through the list', async () => {
     const root = await show(page(MEMBER));
     await new Promise((resolve) => setTimeout(resolve, 0));

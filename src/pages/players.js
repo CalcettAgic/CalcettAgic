@@ -63,7 +63,7 @@ export async function playerPage({ supabase, profile, params, embedded = false }
       highlights.length
         ? highlightGrid(highlights, { showPlayers: false, supabase, userId: profile.id })
         : h('p', { class: 'muted' }, 'Ancora nessun highlight per questo giocatore.'),
-      profile.app_role === 'admin' && h('a', { class: 'small', href: '#/highlights' }, 'Aggiungi un highlight →')),
+      profile.app_role === 'admin' && h('a', { class: 'small', href: `#/highlights?player=${p.id}` }, 'Aggiungi un highlight →')),
     stats
       ? h('div', { class: 'card' }, h('h2', {}, 'Statistiche'), playerStats(stats, history))
       : h('div', { class: 'card' }, h('h2', {}, 'Statistiche'), h('p', { class: 'muted' }, 'Non disponibili: il giocatore non è più attivo.')),
@@ -77,8 +77,8 @@ export async function playerPage({ supabase, profile, params, embedded = false }
         h('h1', {}, p.full_name),
         p.nickname && h('p', { class: 'muted' }, `"${p.nickname}"`),
         p.tagline && h('p', { class: 'tagline' }, `“${p.tagline}”`),
-        form.length > 0 && h('p', { class: 'form-strip', 'aria-label': 'Forma recente' },
-          h('span', { class: 'muted small' }, 'Forma '), form.map((l) => h('span', { class: `result-badge result-badge--${l}` }, l))),
+        form.length > 0 && h('p', { class: 'form-strip', 'aria-label': 'Ultime partite' },
+          h('span', { class: 'muted small' }, 'Ultime partite '), form.map((l) => h('span', { class: `result-badge result-badge--${l}` }, l))),
         h('dl', { class: 'facts' },
           fact('Ruolo preferito', ROLE_LABELS[p.preferred_role]),
           fact('Ruoli secondari', (p.secondary_roles || []).map((r) => ROLE_LABELS[r]).join(', ')),

@@ -24,6 +24,9 @@ export async function highlightsPage({ supabase, profile, refresh }) {
   ]);
 
   const message = errorBox();
+  // Dalla scheda di un giocatore si arriva con "?player=<id>": quel giocatore è già spuntato nel form (solo se esiste e non si sta modificando).
+  const requested = new URLSearchParams((window.location.hash.split('?')[1] || '')).get('player');
+  const preselect = !editing && players.some((p) => p.id === requested) ? requested : null;
   const grid = h('div', {});
   const more = h('button', { type: 'button', class: 'btn btn--ghost', hidden: true }, 'Mostra altri');
   let items = [];
@@ -35,6 +38,8 @@ export async function highlightsPage({ supabase, profile, refresh }) {
     try {
       await action();
       editing = null;
+      // Salvato: la preselezione del giocatore ha fatto il suo lavoro, il form riparte vuoto.
+      if (window.location.hash.includes('?')) window.history.replaceState(null, '', window.location.hash.split('?')[0]);
       refresh();
     } catch (err) {
       message.show(err.message);
@@ -126,7 +131,7 @@ export async function highlightsPage({ supabase, profile, refresh }) {
   return h('section', { class: 'stack' },
     h('h1', {}, 'Highlights'),
     h('p', { class: 'muted small' }, 'Gol, giocate e parate dalle riprese del campo. Tocca un clip per guardarlo in grande.'),
-    isAdmin && adminForm({ supabase, players, matches, act, refresh, message }),
+    isAdmin && adminForm({ supabase, players, matches, act, refresh, message, preselect }),
     message,
     h('div', { class: 'highlight-filters' }, chips, h('div', { class: 'highlight-filters__selects' }, playerSelect, matchSelect)),
     grid,
@@ -134,10 +139,10 @@ export async function highlightsPage({ supabase, profile, refresh }) {
   );
 }
 
-function adminForm({ supabase, players, matches, act, refresh, message }) {
+function adminForm({ supabase, players, matches, act, refresh, message, preselect = null }) {
   // Il bersaglio è fissato qui: se nel frattempo si preme "Modifica" su un altro clip, questo form non cambia destinazione.
   const target = editing;
-  const draft = target || { kind: 'goal', title: '', url: '', matchId: '', playerIds: [] };
+  const draft = target || { kind: 'goal', title: '', url: '', matchId: '', playerIds: preselect ? [preselect] : [] };
 
   const matchOptions = matches.map((m) => [m.id, formatDateTime(m.starts_at)]);
   // La partita collegata a un clip vecchio può non essere tra le ultime caricate: va comunque offerta, altrimenti si scollega salvando.
@@ -166,7 +171,7 @@ function adminForm({ supabase, players, matches, act, refresh, message }) {
     refresh();
   });
 
-  return h('details', { class: 'highlight-add', open: Boolean(target) },
+  return h('details', { class: 'highlight-add', open: Boolean(target || preselect) },
     h('summary', { class: 'btn' }, target ? 'Modifica highlight' : '+ Aggiungi un highlight'),
     h('form', {
       class: 'card highlight-form',

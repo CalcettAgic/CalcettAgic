@@ -120,7 +120,7 @@ export function buildBoards(entries, definitions = BOARDS, limit = 5) {
   }));
 }
 
-// Forma recente: ultime partite del giocatore come V / P / S.
+// Ultime partite del giocatore come V / P / S.
 export function formString(history = [], limit = 5) {
   return history.slice(0, limit).map((h) => {
     const mine = h.team === 'A' ? h.score_a : h.score_b;
