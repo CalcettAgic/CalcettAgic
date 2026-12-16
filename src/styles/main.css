@@ -551,6 +551,18 @@ button.token { cursor: pointer; }
 .gmail-status { margin: 0; }
 .pending-email { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.75rem; }
 
+/* Barra in alto: sfondo quasi opaco e largo quanto lo schermo (non solo il contenuto), cosi' niente le passa sotto o di lato. */
+.topbar { background: transparent; border-bottom: 0; backdrop-filter: none; }
+.topbar::before {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); z-index: -1; pointer-events: none;
+  background: rgba(7, 13, 26, 0.96); border-bottom: 1px solid var(--border); backdrop-filter: blur(14px) saturate(1.3);
+}
+html, body { overflow-x: clip; }
+@media (max-width: 860px) { .topbar::before { background: var(--bg); backdrop-filter: none; } }
+
+/* La cornice dell'MVP esce di lato (cristalli): si lascia lo spazio, cosi' non allarga la pagina sul telefono. */
+.fut-wrap:has(.mvp-frame) { max-width: 340px; }
+
 /* ---------- MVP del momento (fino all'inizio della partita successiva) ---------- */
 :root { --mvp: #f5c84c; }
 .avatar-mvp { position: relative; display: inline-block; flex-shrink: 0; line-height: 0; border-radius: 50%; }
@@ -564,7 +576,7 @@ button.token { cursor: pointer; }
 /* Carta MVP del momento: scudo rosso rubino con bordo oro e cristalli (disegno originale), al posto dello stile della fascia di Overall. */
 .mvp-frame {
   --shield: polygon(50% 0, 90% 4%, 100% 10%, 100% 92%, 50% 100%, 0 92%, 0 10%, 10% 4%);
-  position: relative; width: 100%; max-width: 340px; filter: drop-shadow(0 0 22px rgba(255, 176, 48, 0.5)); animation: pop 0.35s ease-out;
+  position: relative; width: min(100% - 3rem, 340px); margin-inline: auto; filter: drop-shadow(0 0 22px rgba(255, 176, 48, 0.5)); animation: pop 0.35s ease-out;
 }
 .mvp-frame__lines { position: absolute; left: -5%; top: -5%; width: 110%; height: 110%; z-index: 0; overflow: visible; pointer-events: none; }
 .mvp-frame__lines polygon { fill: none; stroke: #c23049; stroke-width: 1.4; vector-effect: non-scaling-stroke; opacity: 0.85; }
