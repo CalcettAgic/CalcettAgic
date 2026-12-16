@@ -57,8 +57,8 @@ I video non stanno sul sito: restano su Google Drive. Il database salva solo l'I
 ## Elenco colleghi e identità
 
 - Gli admin creano i colleghi in anticipo (nome, ruolo, piede) dalla pagina Admin. Non sono profili veri: un profilo nasce solo con il login Google. Prima dell'accesso si possono già caricare il campioncino e impostare le **valutazioni** ("Valutazioni" accanto al nome): ognuno parte da una base diversa. Quando un admin conferma "chi sei", campioncino e valutazioni passano al profilo (le valutazioni solo se il giocatore non ha ancora chiuso nessuna partita).
-- Al primo accesso chi è in attesa sceglie il proprio nome tra quelli liberi; l'admin vede "Dice di essere: X" e approva. L'approvazione copia nome, ruolo e piede sul profilo e l'account resta legato per sempre a quella persona.
-- Se l'admin ha davanti una richiesta vecchia (l'utente nel frattempo ha cambiato scelta) l'approvazione viene rifiutata e va ricaricata la pagina.
+- Al primo accesso chi è in attesa **non sceglie chi è**: vede solo "Richiesta inviata". Gli admin trovano in Admin → "Richieste in attesa" la richiesta con scritto "Sta provando ad accedere" (nome del suo account Google ed email) e una **proposta** calcolata dal sito (`src/lib/rosterMatch.js`): confronta nome Google ed email con i nomi dei colleghi ancora liberi, e propone solo se è abbastanza sicuro. L'admin risponde a "È corretto?" con **Conferma** (anche cambiando il collega dal menu, oppure "Nessuno dell'elenco" per un nuovo giocatore), **Rifiuta** o **Nome**. L'approvazione (migrazione 0032, `admin_approve_member`) copia nome, ruolo e piede sul profilo e l'account resta legato per sempre a quella persona.
+- Se un altro profilo in attesa aveva chiesto lo stesso collega, quella richiesta viene tolta: decide l'admin.
 - Scelta sbagliata: "Scollega" riporta il profilo in attesa (nome Google ripristinato, iscrizioni future liberate) e può scegliere di nuovo.
 - Nome e cognome li cambiano solo gli admin ("Nome" nella lista membri, oppure "Modifica profilo" nella scheda del giocatore); tutto il resto lo modifica ognuno dal proprio profilo.
 - **Chi deve ancora entrare**: i colleghi dell'elenco che non hanno ancora fatto il primo accesso compaiono a tutti i membri nella pagina Giocatori, in una sezione a parte "Devono ancora entrare" (senza link, perché non hanno ancora una scheda), con campioncino, ruolo e Overall se impostato (migrazione 0031, `list_waiting_roster`). Non si vedono email né chi ha chiesto un nome in attesa di conferma. Dopo la conferma di un admin passano tra i giocatori.
@@ -289,5 +289,6 @@ select
   exists (select 1 from pg_proc where proname = 'admin_export_data')                  as m0029,
   exists (select 1 from information_schema.columns where table_schema = 'public'
           and table_name = 'match_player_stats' and column_name = 'conceded')         as m0030,
-  exists (select 1 from pg_proc where proname = 'list_waiting_roster')                as m0031;
+  exists (select 1 from pg_proc where proname = 'list_waiting_roster')                as m0031,
+  exists (select 1 from pg_proc where proname = 'admin_approve_member')               as m0032;
 ```

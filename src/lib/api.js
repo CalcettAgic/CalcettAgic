@@ -238,6 +238,8 @@ export const adminReleaseRosterEntry = (sb, entryId, expectedMember = null) =>
 export const adminSetMemberStatus = (sb, target, status, expectedClaim = null) =>
   run(sb.rpc('admin_set_member_status', { target, new_status: status, p_expected_claim: expectedClaim }));
 export const adminClearClaim = (sb, target) => run(sb.rpc('admin_clear_claim', { target }));
+// Approva un profilo in attesa abbinandolo a un collega dell'elenco (o a nessuno: nuovo giocatore).
+export const adminApproveMember = (sb, target, entryId) => run(sb.rpc('admin_approve_member', { target, p_entry: entryId || null }));
 export const adminSetMemberName = (sb, target, fullName) => run(sb.rpc('admin_set_member_name', { target, p_full_name: fullName }));
 
 // Campioncini (caricature). Il file va su Storage solo se un admin: lo impone la policy del bucket.

@@ -1,8 +1,9 @@
 import { h } from '../lib/dom.js';
 import {
-  adminAddRosterEntry, adminClearClaim, adminDeleteRosterEntry, adminListRoster, adminReleaseRosterEntry,
+  adminAddRosterEntry, adminApproveMember, adminClearClaim, adminDeleteRosterEntry, adminListRoster, adminReleaseRosterEntry,
   adminMakeAdmin, adminSetMemberName, adminSetMemberStatus, adminUpdateRosterEntry, removeChampion,
 } from '../lib/api.js';
+import { suggestEntry } from '../lib/rosterMatch.js';
 import { FOOT_LABELS, ROLE_LABELS } from '../lib/labels.js';
 import { overall, overallTier } from '../lib/ratings.js';
 import { avatar } from '../components/avatar.js';
@@ -57,8 +58,43 @@ export async function adminPage({ supabase, profile, refresh }) {
     return el;
   };
 
+  // Colleghi dell'elenco ancora liberi (non presi): a uno di loro si abbina chi chiede l'accesso.
+  const freeEntries = Array.isArray(roster) ? roster.filter((e) => e.state !== 'claimed') : [];
+
+  // Richiesta di accesso: il sito propone a chi corrisponde (dal nome Google e dall'email), l'admin conferma, cambia o rifiuta.
+  const pendingRow = (member) => {
+    const proposal = member.claim_entry_id ? null : suggestEntry(member, freeEntries);
+    const initial = member.claim_entry_id || proposal?.entry.id || '';
+    const select = h('select', { 'aria-label': `Chi è ${member.full_name || member.email}?` },
+      options([['', 'Nessuno dell\'elenco (nuovo giocatore)'], ...freeEntries.map((e) => [e.id, e.full_name])], initial));
+    const chosen = () => freeEntries.find((e) => e.id === select.value);
+    const confirm = button('Conferma', 'btn--primary', (el) => {
+      const entry = chosen();
+      const question = entry
+        ? `Confermi che ${member.full_name || member.email} è ${entry.full_name}?`
+        : `Approvare ${member.full_name || member.email} come nuovo giocatore, senza collegarlo a nessuno dell'elenco?`;
+      if (window.confirm(question)) act(el, () => adminApproveMember(supabase, member.id, select.value || null));
+    });
+    const reject = button('Rifiuta', 'btn--danger', (el) => setStatus(member, 'rejected', el));
+    const rename = button('Nome', 'btn--ghost', (el) => {
+      const name = window.prompt('Nome e cognome:', member.full_name || '');
+      if (name != null && name.trim() && name.trim() !== member.full_name) act(el, () => adminSetMemberName(supabase, member.id, name));
+    });
+    const hint = member.claim_entry_id
+      ? `Aveva già scelto: ${member.claim_name}.`
+      : proposal ? `Proposta: ${proposal.entry.full_name} (${proposal.reason}).` : 'Nessuna proposta sicura: scegli tu chi è.';
+    return h('li', { class: 'member member--request' },
+      avatar(member, 40),
+      h('div', { class: 'member__info' },
+        h('span', { class: 'claim-note' }, '🙋 Sta provando ad accedere'),
+        h('strong', {}, member.full_name || '(senza nome)'),
+        h('span', { class: 'muted small' }, member.email),
+        h('span', { class: 'request__hint' }, `${hint} È corretto?`)),
+      h('div', { class: 'request__choose' }, select, h('div', { class: 'member__actions' }, confirm, reject, rename)));
+  };
+
   const row = (member) =>
-    h('li', { class: 'member' },
+    member.status === 'pending' ? pendingRow(member) : h('li', { class: 'member' },
       avatar(member, 40),
       h('div', { class: 'member__info' },
         h('strong', {}, member.full_name || '(senza nome)'),

@@ -168,8 +168,38 @@ describe('adminPage', () => {
       .map((li) => [li.querySelector('strong').textContent, [...li.querySelectorAll('.member__actions > *')].map((e) => e.textContent.trim())]));
     expect(rows['Gabriel']).toEqual(['Nome', 'Admin']);
     expect(rows['Mario Rossi']).toEqual(['Nome', 'Rendi admin', 'Disattiva']);
-    expect(rows['Luca Neri']).toEqual(['Nome', 'Togli richiesta', 'Approva', 'Rifiuta']);
+    expect(rows['Luca Neri']).toEqual(['Conferma', 'Rifiuta', 'Nome']);
     expect(rows['Ugo Blu']).toEqual(['Nome', 'Riattiva']);
+  });
+
+  it('proposes who an access request is from the Google name and the email, and approves with the chosen colleague', async () => {
+    const entry = (id, name) => ({ id, full_name: name, preferred_role: null, foot: null, state: 'free', champion_path: null, champion_theme: 'nerazzurro', attributes: null });
+    const roster = [entry('r1', 'Anna Bianchi'), entry('r2', 'Marco Verdi'), entry('r3', 'Luca Neri')];
+    const request = (id, full, email) => ({ id, email, full_name: full, status: 'pending', app_role: 'user', created_at: '2026-01-05', claim_entry_id: null, claim_name: null });
+    const people = [request('p1', 'Anna Bianchi', 'a.bianchi@gmail.com'), request('p2', 'Boh', 'mverdi82@gmail.com'), request('p3', 'Zeta', 'zeta@gmail.com')];
+    const calls = [];
+    const supabase = fakeSupabase({ rpc: { admin_list_members: people, admin_list_roster: roster } });
+    const rpc = supabase.rpc;
+    supabase.rpc = (name, args) => { calls.push([name, args]); return rpc(name, args); };
+    const root = await show(adminPage({ supabase, profile: ADMIN, refresh() {} }));
+
+    const rows = [...root.querySelectorAll('li.member--request')];
+    expect(rows.map((r) => r.querySelector('.request__hint').textContent)).toEqual([
+      'Proposta: Anna Bianchi (dal nome del suo account Google). È corretto?',
+      'Proposta: Marco Verdi (dalla sua email (iniziale e cognome)). È corretto?',
+      'Nessuna proposta sicura: scegli tu chi è. È corretto?',
+    ]);
+    expect(rows[0].querySelector('select').value).toBe('r1');
+    expect(rows[2].querySelector('select').value).toBe('');
+
+    const original = window.confirm;
+    window.confirm = vi.fn().mockReturnValue(true);
+    rows[1].querySelector('select').value = 'r3';
+    [...rows[1].querySelectorAll('button')].find((b) => b.textContent === 'Conferma').click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    window.confirm = original;
+    expect(window.confirm).toBe(original);
+    expect(calls).toContainEqual(['admin_approve_member', { target: 'p2', p_entry: 'r3' }]);
   });
 
   it('offers the champion upload for roster colleagues who have not signed in yet, but not for those who already have a profile', async () => {

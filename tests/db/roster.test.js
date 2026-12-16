@@ -21,6 +21,51 @@ const profileOf = async (id) => (await db.query(
   `select full_name, status, preferred_role, foot, claim_entry_id from public.profiles where id = $1`, [id])).rows[0];
 const roster = () => rpc(db, admin, `select public.admin_list_roster() as r`).then((r) => r[0].r);
 
+describe('admin_approve_member', () => {
+  const approveWith = (caller, id, entry) => rpc(db, caller, `select public.admin_approve_member($1, $2)`, [id, entry]);
+
+  it('lets an admin match a pending person to a colleague of the list and approve in one step', async () => {
+    const entry = await add(admin, 'Paola Gialli', 'MID', 'right');
+    const pending = await createUser(db, { status: 'pending', name: 'p.gialli' });
+    await approveWith(admin, pending, entry);
+    expect(await profileOf(pending)).toMatchObject({ full_name: 'Paola Gialli', status: 'active', preferred_role: 'MID', foot: 'right', claim_entry_id: null });
+    expect((await roster()).find((e) => e.id === entry)).toMatchObject({ state: 'claimed' });
+  });
+
+  it('overrides what the person had picked, and frees the other pending request for the same name', async () => {
+    const wanted = await add(admin, 'Rita Blu');
+    const other = await add(admin, 'Sara Rosa');
+    const first = await createUser(db, { status: 'pending', name: 'Rita' });
+    const second = await createUser(db, { status: 'pending', name: 'Sara' });
+    await claim(first, wanted);
+    await approveWith(admin, second, wanted);
+    expect(await profileOf(second)).toMatchObject({ full_name: 'Rita Blu', status: 'active' });
+    expect((await profileOf(first)).claim_entry_id).toBeNull();
+    await approveWith(admin, first, other);
+    expect(await profileOf(first)).toMatchObject({ full_name: 'Sara Rosa', status: 'active' });
+  });
+
+  it('approves as a new player when no colleague is chosen, and keeps the Google name', async () => {
+    const pending = await createUser(db, { status: 'pending', name: 'Nuovo Arrivato' });
+    await approveWith(admin, pending, null);
+    expect(await profileOf(pending)).toMatchObject({ full_name: 'Nuovo Arrivato', status: 'active' });
+  });
+
+  it('refuses non admins, taken names, people who are not pending and unknown entries', async () => {
+    const user = await createUser(db);
+    const pending = await createUser(db, { status: 'pending', name: 'Tizio' });
+    const taken = await add(admin, 'Gia Preso');
+    const owner = await createUser(db, { status: 'pending', name: 'Gia' });
+    await approveWith(admin, owner, taken);
+
+    await expect(approveWith(user, pending, null)).rejects.toThrow(/riservata agli admin/);
+    await expect(approveWith(admin, pending, taken)).rejects.toThrow(/non è disponibile/);
+    await expect(approveWith(admin, pending, '00000000-0000-4000-8000-00000000ffff')).rejects.toThrow(/non è disponibile/);
+    await expect(approveWith(admin, owner, null)).rejects.toThrow(/non è più in attesa/);
+    expect((await profileOf(pending)).status).toBe('pending');
+  });
+});
+
 describe('roster management', () => {
   it('only admins manage the list; names are unique and checked against active members', async () => {
     const user = await createUser(db);
