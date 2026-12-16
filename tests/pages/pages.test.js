@@ -172,11 +172,11 @@ describe('adminPage', () => {
     expect(rows['Ugo Blu']).toEqual(['Nome', 'Riattiva']);
   });
 
-  it('proposes who an access request is from the Google name and the email, and approves with the chosen colleague', async () => {
+  it('leaves the choice to the admin: nothing is preselected, and approval needs a colleague or "new player"', async () => {
     const entry = (id, name) => ({ id, full_name: name, preferred_role: null, foot: null, state: 'free', champion_path: null, champion_theme: 'nerazzurro', attributes: null });
     const roster = [entry('r1', 'Anna Bianchi'), entry('r2', 'Marco Verdi'), entry('r3', 'Luca Neri')];
     const request = (id, full, email) => ({ id, email, full_name: full, status: 'pending', app_role: 'user', created_at: '2026-01-05', claim_entry_id: null, claim_name: null });
-    const people = [request('p1', 'Anna Bianchi', 'a.bianchi@gmail.com'), request('p2', 'Boh', 'mverdi82@gmail.com'), request('p3', 'Zeta', 'zeta@gmail.com')];
+    const people = [request('p1', 'Anna Bianchi', 'a.bianchi@gmail.com'), request('p2', 'Boh', 'mverdi82@gmail.com')];
     const calls = [];
     const supabase = fakeSupabase({ rpc: { admin_list_members: people, admin_list_roster: roster } });
     const rpc = supabase.rpc;
@@ -184,22 +184,32 @@ describe('adminPage', () => {
     const root = await show(adminPage({ supabase, profile: ADMIN, refresh() {} }));
 
     const rows = [...root.querySelectorAll('li.member--request')];
-    expect(rows.map((r) => r.querySelector('.request__hint').textContent)).toEqual([
-      'Proposta: Anna Bianchi (dal nome del suo account Google). È corretto?',
-      'Proposta: Marco Verdi (dalla sua email (iniziale e cognome)). È corretto?',
-      'Nessuna proposta sicura: scegli tu chi è. È corretto?',
-    ]);
-    expect(rows[0].querySelector('select').value).toBe('r1');
-    expect(rows[2].querySelector('select').value).toBe('');
+    expect(rows).toHaveLength(2);
+    expect(root.querySelector('.request__hint')).toBeNull();
+    expect(rows.map((r) => r.querySelector('select').value)).toEqual(['', '']);
+    expect([...rows[0].querySelectorAll('option')].map((o) => o.textContent)).toEqual(
+      ['Scegli chi è…', 'Anna Bianchi', 'Marco Verdi', 'Luca Neri', 'Nessuno dell\'elenco (nuovo giocatore)']);
 
-    const original = window.confirm;
+    const click = async (row, label) => {
+      [...row.querySelectorAll('button')].find((b) => b.textContent === label).click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    };
+    const [originalConfirm, originalAlert] = [window.confirm, window.alert];
     window.confirm = vi.fn().mockReturnValue(true);
+    window.alert = vi.fn();
+    await click(rows[0], 'Conferma');
+    expect(window.alert).toHaveBeenCalled();
+    expect(calls.some(([name]) => name === 'admin_approve_member')).toBe(false);
+
     rows[1].querySelector('select').value = 'r3';
-    [...rows[1].querySelectorAll('button')].find((b) => b.textContent === 'Conferma').click();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    window.confirm = original;
-    expect(window.confirm).toBe(original);
+    await click(rows[1], 'Conferma');
     expect(calls).toContainEqual(['admin_approve_member', { target: 'p2', p_entry: 'r3' }]);
+
+    rows[0].querySelector('select').value = '__new';
+    await click(rows[0], 'Conferma');
+    window.confirm = originalConfirm;
+    window.alert = originalAlert;
+    expect(calls).toContainEqual(['admin_approve_member', { target: 'p1', p_entry: null }]);
   });
 
   it('offers the champion upload for roster colleagues who have not signed in yet, but not for those who already have a profile', async () => {

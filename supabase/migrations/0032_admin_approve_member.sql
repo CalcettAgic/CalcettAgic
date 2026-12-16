@@ -1,6 +1,6 @@
--- CalcettAgic - Step 5.16: chi entra non sceglie piu' "chi sei": lo abbina un admin (con una proposta calcolata dal sito).
--- admin_approve_member: l'admin approva un profilo in attesa scegliendo (o confermando) il collega dell'elenco a cui corrisponde,
--- in un'unica operazione. Se un altro profilo in attesa aveva chiesto lo stesso nome, quella richiesta viene tolta: decide l'admin.
+-- CalcettAgic - Step 5.16: chi entra non sceglie piu' "chi sei": lo decide solo l'admin.
+-- admin_approve_member: l'admin approva un profilo in attesa scegliendo il collega dell'elenco a cui corrisponde (o nessuno: nuovo giocatore),
+-- in un'unica operazione. Eventuali vecchie scelte fatte dagli utenti per lo stesso nome vengono tolte: conta solo la decisione dell'admin.
 -- claim_roster_entry e get_free_roster restano disponibili ma la pagina di attesa non li usa piu'.
 
 create function public.admin_approve_member(target uuid, p_entry uuid default null)

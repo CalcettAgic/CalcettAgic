@@ -555,7 +555,6 @@ button.token { cursor: pointer; }
 .gmail-status { margin: 0; }
 .member--waiting { opacity: 0.82; }
 .member--request { align-items: flex-start; }
-.request__hint { font-weight: 600; color: var(--gold); font-size: 0.9rem; }
 .request__choose { display: grid; gap: 0.5rem; flex: 1 1 18rem; min-width: 0; }
 .request__choose select { width: 100%; }
 .member--waiting .avatar { filter: grayscale(0.35); }
