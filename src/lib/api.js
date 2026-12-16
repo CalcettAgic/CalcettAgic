@@ -142,6 +142,20 @@ export async function listAttributeHistory(sb, playerId) {
   return rows.reverse();
 }
 
+// Storico di tutti i giocatori (per le frecce di andamento nell'elenco): è limitato, ma con una riga per partita e giocatore dura anni.
+export async function listAllAttributeHistory(sb) {
+  const rows = await run(sb.from('attribute_history')
+    .select('player_id, changed_at, attributes')
+    .order('changed_at', { ascending: false })
+    .limit(3000));
+  const byPlayer = new Map();
+  for (const row of [...rows].reverse()) {
+    if (!byPlayer.has(row.player_id)) byPlayer.set(row.player_id, []);
+    byPlayer.get(row.player_id).push(row);
+  }
+  return byPlayer;
+}
+
 // Prima e ultima fotografia di ogni giocatore attivo, mappate per giocatore (per "Più migliorato").
 export async function getAttributeExtremes(sb) {
   const rows = await run(sb.rpc('get_attribute_extremes'));

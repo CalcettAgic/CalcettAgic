@@ -19,6 +19,17 @@ export function improvement(series) {
   return series.length < 2 ? null : series.at(-1).value - series[0].value;
 }
 
+// Andamento recente dell'Overall: confronta l'ultimo valore con quello di 30 giorni fa (l'ultima fotografia di allora);
+// se il giocatore è stato valutato da meno di un mese, con la prima valutazione. Null con meno di 2 punti.
+export function overallTrend(series, now = Date.now(), days = 30) {
+  if (series.length < 2) return null;
+  const limit = now - days * 86400e3;
+  const older = series.filter((p) => new Date(p.at).getTime() <= limit);
+  const reference = older.length ? older.at(-1) : series[0];
+  const delta = series.at(-1).value - reference.value;
+  return { delta, dir: delta > 0 ? 'up' : delta < 0 ? 'down' : 'same', since: older.length ? 'month' : 'start' };
+}
+
 // Come improvement, ma dalle sole fotografie estreme (get_attribute_extremes). Null con una sola fotografia.
 export function improvementFromExtremes(extremes, role = 'MID') {
   if (!extremes || extremes.first_at === extremes.last_at) return null;

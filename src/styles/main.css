@@ -531,6 +531,13 @@ button.token { cursor: pointer; }
 .result-badge--S { background: var(--danger); color: #fff; }
 .result-badge--none { background: var(--surface-2); color: var(--muted); }
 .form-strip { display: flex; align-items: center; gap: 0.25rem; margin: 0 0 0.5rem; }
+.trend { display: inline-block; font-weight: 800; font-size: 0.8rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.trend--up { color: var(--primary); }
+.trend--down { color: var(--danger); }
+.trend--same { color: var(--muted); }
+.trend-line { display: flex; align-items: baseline; gap: 0.35rem; margin: 0 0 0.5rem; }
+.trend-line .trend { font-size: 1rem; }
+.ovr-trend { display: grid; justify-items: center; gap: 0.15rem; flex-shrink: 0; }
 
 .chart-wrap { display: grid; gap: 0.4rem; }
 .chart { width: 100%; max-width: 560px; height: auto; }

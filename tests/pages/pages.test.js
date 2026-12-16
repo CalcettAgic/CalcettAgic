@@ -310,6 +310,24 @@ describe('player pages', () => {
     const root = await show(playersPage({ supabase, profile: ADMIN }));
     expect(root.textContent).toContain('Mario Rossi');
   });
+
+  it('shows a green up arrow, a red down arrow or an equals sign for the Overall trend', async () => {
+    const flat = (value) => Object.fromEntries(['pace', 'shooting', 'passing', 'dribbling', 'defending', 'physical', 'stamina', 'vision', 'gk_reflexes', 'gk_positioning', 'gk_handling', 'gk_diving', 'gk_kicking'].map((key) => [key, value]));
+    const history = [
+      { player_id: 'u2', changed_at: '2026-12-01T10:00:00Z', attributes: flat(50) },
+      { player_id: 'u2', changed_at: '2026-12-10T10:00:00Z', attributes: flat(53) },
+    ];
+    const withHistory = (rows) => fakeSupabase({ tables: { profiles: [MEMBER], highlights: clips, attribute_history: rows } });
+
+    const up = await show(playersPage({ supabase: withHistory(history), profile: ADMIN }));
+    expect(up.querySelector('.trend--up').textContent).toBe('▲ +3');
+    const down = await show(playersPage({ supabase: withHistory([history[1], { ...history[0], attributes: flat(56) }]), profile: ADMIN }));
+    expect(down.querySelector('.trend--down').textContent).toBe('▼ −3');
+    const same = await show(playersPage({ supabase: withHistory([history[0], { ...history[1], attributes: flat(50) }]), profile: ADMIN }));
+    expect(same.querySelector('.trend--same').textContent).toBe('＝');
+    const none = await show(playersPage({ supabase, profile: ADMIN }));
+    expect(none.querySelector('.trend')).toBeNull();
+  });
 });
 
 describe('profile editing', () => {

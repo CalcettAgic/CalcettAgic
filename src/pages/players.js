@@ -1,11 +1,11 @@
 import { h } from '../lib/dom.js';
 import {
-  getAttributes, getLeaderboard, getPlayer, getPlayerHistory, listAttributeHistory, listAttributes, listPlayerHighlights, listPlayers,
+  getAttributes, getLeaderboard, getPlayer, getPlayerHistory, listAllAttributeHistory, listAttributeHistory, listAttributes, listPlayerHighlights, listPlayers,
 } from '../lib/api.js';
 import { peekFlash } from '../lib/flash.js';
 import { FOOT_LABELS, ROLE_LABELS, displayName } from '../lib/labels.js';
 import { hasAttributes, overall } from '../lib/ratings.js';
-import { formString, overallSeries } from '../lib/stats.js';
+import { formString, overallSeries, overallTrend } from '../lib/stats.js';
 import { championCard } from '../components/championCard.js';
 import { championUrl } from '../lib/champion.js';
 import { avatar } from '../components/avatar.js';
@@ -13,13 +13,17 @@ import { highlightGrid } from '../components/highlights.js';
 import { overallChart } from '../components/overallChart.js';
 import { overallBadge, playerCard } from '../components/playerCard.js';
 import { playerStats } from '../components/playerStats.js';
+import { trendBadge } from '../components/trendBadge.js';
 import { roleChip } from '../components/ui.js';
 
 export async function playersPage({ supabase, profile }) {
-  const [players, attributes] = await Promise.all([listPlayers(supabase), listAttributes(supabase)]);
+  const [players, attributes, histories] = await Promise.all([
+    listPlayers(supabase), listAttributes(supabase), listAllAttributeHistory(supabase).catch(() => new Map()),
+  ]);
   const score = (p) => (hasAttributes(attributes[p.id]) ? overall(attributes[p.id], p.preferred_role) : -1);
   const sorted = [...players].sort((x, y) => score(y) - score(x) || x.full_name.localeCompare(y.full_name));
   const unrated = players.filter((p) => score(p) < 0).length;
+  const trendOf = (p) => trendBadge(overallTrend(overallSeries(histories.get(p.id) || [], p.preferred_role || 'MID')));
 
   return h('section', { class: 'stack' },
     h('h1', {}, `Giocatori (${players.length})`),
@@ -28,7 +32,7 @@ export async function playersPage({ supabase, profile }) {
     h('ul', { class: 'member-list card' }, sorted.map((p) =>
       h('li', {},
         h('a', { class: 'member member--link', href: `#/players/${p.id}` },
-          overallBadge(attributes[p.id], p.preferred_role),
+          h('span', { class: 'ovr-trend' }, overallBadge(attributes[p.id], p.preferred_role), trendOf(p)),
           avatar(p, 40),
           h('div', { class: 'member__info' },
             h('strong', {}, displayName(p)),
@@ -51,6 +55,7 @@ export async function playerPage({ supabase, profile, params, embedded = false }
   const stats = board.find((s) => s.player_id === p.id) || null;
   const series = overallSeries(attrHistory, p.preferred_role || 'MID');
   const form = formString(history);
+  const trend = overallTrend(series);
 
   const fact = (label, value) => [h('dt', {}, label), h('dd', {}, value || '-')];
   const isMe = p.id === profile.id;
@@ -77,6 +82,8 @@ export async function playerPage({ supabase, profile, params, embedded = false }
         h('h1', {}, p.full_name),
         p.nickname && h('p', { class: 'muted' }, `"${p.nickname}"`),
         p.tagline && h('p', { class: 'tagline' }, `“${p.tagline}”`),
+        trend && h('p', { class: 'trend-line' }, h('span', { class: 'muted small' }, 'Overall '), trendBadge(trend),
+          h('span', { class: 'muted small' }, trend.since === 'month' ? ' negli ultimi 30 giorni' : ' dalla prima valutazione')),
         form.length > 0 && h('p', { class: 'form-strip', 'aria-label': 'Ultime partite' },
           h('span', { class: 'muted small' }, 'Ultime partite '), form.map((l) => h('span', { class: `result-badge result-badge--${l}` }, l))),
         h('dl', { class: 'facts' },

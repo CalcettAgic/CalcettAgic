@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BOARDS, FUN_BOARDS, buildBoards, buildEntries, formString, improvement, improvementFromExtremes, medal, overallSeries,
+  BOARDS, FUN_BOARDS, buildBoards, buildEntries,   formString, improvement, improvementFromExtremes, medal, overallSeries, overallTrend,
   qualityLabel, rankBy, winRate,
 } from '../src/lib/stats.js';
 
@@ -63,6 +63,16 @@ describe('overall series and improvement', () => {
     expect(series[1].value).toBeGreaterThan(60);
     expect(improvement(series)).toBe(series[1].value - 60);
     expect(improvement(series.slice(0, 1))).toBeNull();
+  });
+
+  it('compares the latest Overall with the one 30 days ago, or with the first rating when younger', () => {
+    const now = Date.parse('2026-12-20T12:00:00Z');
+    const point = (at, value) => ({ at, value });
+    const old = [point('2026-11-01T10:00:00Z', 60), point('2026-11-15T10:00:00Z', 64), point('2026-12-10T10:00:00Z', 62)];
+    expect(overallTrend(old, now)).toEqual({ delta: -2, dir: 'down', since: 'month' });
+    expect(overallTrend([point('2026-12-01T10:00:00Z', 50), point('2026-12-10T10:00:00Z', 53)], now)).toEqual({ delta: 3, dir: 'up', since: 'start' });
+    expect(overallTrend([point('2026-12-01T10:00:00Z', 50), point('2026-12-10T10:00:00Z', 50)], now).dir).toBe('same');
+    expect(overallTrend([point('2026-12-01T10:00:00Z', 50)], now)).toBeNull();
   });
 });
 
