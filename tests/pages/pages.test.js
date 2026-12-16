@@ -11,6 +11,9 @@ import { renderHeader } from '../../src/components/header.js';
 import { highlightsPage } from '../../src/pages/highlights.js';
 import { homePage } from '../../src/pages/home.js';
 import { matchesPage } from '../../src/pages/matches.js';
+import { photosPage } from '../../src/pages/photos.js';
+import { photoGallery } from '../../src/components/photoGallery.js';
+import { deleteMatchPhoto } from '../../src/lib/api.js';
 import { matchDetailPage } from '../../src/pages/matchDetail.js';
 import { matchVotePage } from '../../src/pages/matchVote.js';
 import { matchResultPage } from '../../src/pages/matchResult.js';
@@ -658,6 +661,96 @@ describe('email notices', () => {
     expect(refreshed).toHaveBeenCalled();
     window.location.hash = '';
     await wait();
+  });
+});
+
+describe('photos', () => {
+  const photo = (id, match_id, extra = {}) => ({ id, match_id, caption: null, created_at: '2026-12-10T10:00:00Z', match: { id: match_id, starts_at: '2026-12-09T20:00:00Z', venue: { name: 'Campo Uno' } }, ...extra });
+  const rows = [photo('p1', 'm1', { caption: 'Il gol' }), photo('p2', 'm1'), photo('p3', 'm2', { match: { id: 'm2', starts_at: '2026-12-01T20:00:00Z', venue: { name: 'Campo Due' } } })];
+  const withStorage = (supabase, removed = []) => {
+    supabase.storage = { from: () => ({
+      createSignedUrls: async (paths) => ({ data: paths.map((path) => ({ path, signedUrl: `https://signed.test/${path}` })), error: null }),
+      remove: async (paths) => { removed.push(...paths); return { error: null }; },
+    }) };
+    return supabase;
+  };
+  const wait = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it('groups the photos into one album per match, newest match first, with signed thumbnails', async () => {
+    const supabase = withStorage(fakeSupabase({ tables: { match_photos: rows } }));
+    const root = await show(photosPage({ supabase, profile: MEMBER, refresh() {} }));
+    await wait();
+    expect(root.querySelector('h1').textContent).toBe('Foto');
+    expect(root.querySelector('.media-tab.is-active').textContent).toContain('Foto');
+    const albums = [...root.querySelectorAll('.card')];
+    expect(albums).toHaveLength(2);
+    expect(albums[0].textContent).toContain('2 foto');
+    expect(albums[0].querySelectorAll('.photo-grid__cell')).toHaveLength(2);
+    expect(albums[0].querySelector('img').getAttribute('src')).toBe('https://signed.test/m1/p1_t.jpg');
+    expect(albums[1].textContent).toContain('Campo Due');
+  });
+
+  it('says there are no photos yet, and tells only an admin where to add them', async () => {
+    const supabase = withStorage(fakeSupabase());
+    expect((await show(photosPage({ supabase, profile: MEMBER, refresh() {} }))).textContent).not.toContain('Aggiungi foto');
+    expect((await show(photosPage({ supabase, profile: ADMIN, refresh() {} }))).textContent).toContain('Aggiungi foto');
+  });
+
+  it('opens a full-screen viewer with arrows; only an admin can edit the caption or delete', async () => {
+    const supabase = withStorage(fakeSupabase());
+    const photos = rows.slice(0, 2).map(({ match, ...p }) => p);
+    const asMember = photoGallery({ supabase, photos, isAdmin: false, onChange() {} });
+    document.body.replaceChildren(asMember);
+    asMember.querySelector('.photo-grid__cell').click();
+    await wait();
+    const viewer = document.querySelector('dialog.lightbox');
+    expect(viewer.textContent).toContain('1 / 2');
+    expect(viewer.textContent).toContain('Il gol');
+    expect(viewer.textContent).not.toMatch(/Elimina|Didascalia/);
+    expect(viewer.querySelector('img').getAttribute('src')).toBe('https://signed.test/m1/p1.jpg');
+    [...viewer.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Foto successiva').click();
+    await wait();
+    expect(viewer.textContent).toContain('2 / 2');
+    expect(viewer.querySelector('img').getAttribute('src')).toBe('https://signed.test/m1/p2.jpg');
+    viewer.querySelector('button.btn:not(.lightbox__nav)').click();
+    expect(document.querySelector('dialog.lightbox')).toBeNull();
+
+    const asAdmin = photoGallery({ supabase, photos, isAdmin: true, onChange() {} });
+    document.body.replaceChildren(asAdmin);
+    asAdmin.querySelector('.photo-grid__cell').click();
+    await wait();
+    expect(document.querySelector('dialog.lightbox').textContent).toMatch(/Elimina/);
+    document.querySelector('dialog.lightbox').remove();
+  });
+
+  it('deletes a photo: the row first, then the two files from the archive', async () => {
+    const removed = [];
+    const supabase = withStorage(fakeSupabase({ rpc: { admin_delete_match_photo: 'm1' } }), removed);
+    const calls = [];
+    const rpc = supabase.rpc;
+    supabase.rpc = (name, args) => { calls.push([name, args]); return rpc(name, args); };
+    expect(await deleteMatchPhoto(supabase, { id: 'p1', match_id: 'm1' })).toBeNull();
+    expect(calls).toEqual([['admin_delete_match_photo', { p_id: 'p1' }]]);
+    expect(removed).toEqual(['m1/p1.jpg', 'm1/p1_t.jpg']);
+  });
+
+  it('shows the photos card on a match to members and admins (with the upload form), and never to a viewer', async () => {
+    const m = match();
+    const base = { tables: { matches: [m], profiles: [MEMBER], match_photos: rows.slice(0, 2) } };
+    const asMember = await show(matchDetailPage({ supabase: withStorage(fakeSupabase(base)), profile: MEMBER, params: { id: m.id }, refresh() {} }));
+    expect(asMember.textContent).toContain('📸 Foto (2)');
+    expect(asMember.textContent).not.toContain('Aggiungi foto');
+
+    const asAdmin = await show(matchDetailPage({ supabase: withStorage(fakeSupabase(base)), profile: ADMIN, params: { id: m.id }, refresh() {} }));
+    expect(asAdmin.textContent).toContain('Aggiungi foto');
+    expect(asAdmin.querySelector('input[type="file"][accept="image/*"][multiple]')).not.toBeNull();
+
+    const none = await show(matchDetailPage({ supabase: withStorage(fakeSupabase({ tables: { matches: [m], profiles: [MEMBER] } })), profile: MEMBER, params: { id: m.id }, refresh() {} }));
+    expect(none.textContent).not.toContain('📸 Foto');
+
+    const viewer = { ...player('v1', 'Zia Pina'), status: 'viewer' };
+    const asViewer = await show(matchDetailPage({ supabase: withStorage(fakeSupabase(base)), profile: viewer, params: { id: m.id }, refresh() {} }));
+    expect(asViewer.textContent).not.toContain('📸 Foto');
   });
 });
 

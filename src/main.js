@@ -23,6 +23,7 @@ import { matchResultPage } from './pages/matchResult.js';
 import { matchVotePage } from './pages/matchVote.js';
 import { leaderboardsPage } from './pages/leaderboards.js';
 import { highlightsPage } from './pages/highlights.js';
+import { photosPage } from './pages/photos.js';
 import { adminWelcomePage } from './pages/adminWelcome.js';
 import { getAdminTermsVersion, getCurrentMvp, getMyGmailGrant, listNotificationSettings, listPendingNotifications, saveGmailGrant } from './lib/api.js';
 import { setCurrentMvp } from './lib/currentMvp.js';
@@ -47,6 +48,7 @@ const PAGES = {
   'match-vote': matchVotePage,
   leaderboards: leaderboardsPage,
   highlights: highlightsPage,
+  photos: photosPage,
   players: playersPage,
   player: playerPage,
   waiting: waitingPage,

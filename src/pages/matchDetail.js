@@ -1,7 +1,7 @@
 import { h } from '../lib/dom.js';
 import {
   adminDeleteMatch, adminReopenMatch, adminCloseVoting, adminSetMatchVideo, cancelMatch, finalizeMatch, getMatch, getMatchSummary, listAttributes,
-  listHighlights, listPlayers, organizerAction, removeMatchGuest, setPlayersPerTeam,
+  listHighlights, listMatchPhotos, listPlayers, organizerAction, removeMatchGuest, removePhotoFiles, setPlayersPerTeam,
 } from '../lib/api.js';
 import { driveFolderUrl } from '../lib/drive.js';
 import { peekFlash } from '../lib/flash.js';
@@ -14,6 +14,7 @@ import { normalizeRotation } from '../lib/rotation.js';
 import { avatar } from '../components/avatar.js';
 import { gkRotation } from '../components/gkRotation.js';
 import { guestForm } from '../components/guestForm.js';
+import { photoGallery, photoUploader } from '../components/photoGallery.js';
 import { highlightGrid } from '../components/highlights.js';
 import { pitch } from '../components/pitch.js';
 import { openPlayerSheet } from '../components/playerSheet.js';
@@ -33,10 +34,11 @@ const ROW_ACTIONS = {
 export async function matchDetailPage({ supabase, profile, params, refresh }) {
   // Lo spettatore guarda soltanto: niente iscrizioni, voti, highlights e video.
   const viewer = profile.status === 'viewer';
-  const [match, attributes, highlights] = await Promise.all([
+  const [match, attributes, highlights, photos] = await Promise.all([
     getMatch(supabase, params.id),
     listAttributes(supabase),
     viewer ? [] : listHighlights(supabase, { matchId: params.id }).catch(() => []),
+    viewer ? [] : listMatchPhotos(supabase, params.id).catch(() => []),
   ]);
   if (!match) return h('p', { class: 'alert' }, 'Partita non trovata.');
 
@@ -149,7 +151,8 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
     (isAdmin || match.created_by === profile.id) && sharePanel({ match, players, summary, supabase, isAdmin }),
     manager && organizerPanel({ supabase, match, groups, act, everyone: canSignUp ? everyone : null, guestPanel }),
     !viewer && videoCard({ supabase, userId: profile.id, match, highlights, isAdmin: profile.app_role === 'admin', act }),
-    isAdmin && adminTools({ supabase, match, act }),
+    !viewer && photosCard({ supabase, match, photos, isAdmin, refresh }),
+    isAdmin && adminTools({ supabase, match, photos, act }),
     error,
     match.status === 'scheduled' && teamsSection({ supabase, profile, match, attributes, manager }),
     ),
@@ -182,6 +185,18 @@ function videoCard({ supabase, userId, match, highlights, isAdmin, act }) {
     isAdmin && h('div', { class: 'video-link' }, input, save));
 }
 
+// Foto della partita: le vedono i membri, le carica solo un admin (si riducono nel browser prima dell'invio).
+function photosCard({ supabase, match, photos, isAdmin, refresh }) {
+  if (!photos.length && !isAdmin) return null;
+  return h('div', { class: 'card' },
+    h('h2', {}, `📸 Foto${photos.length ? ` (${photos.length})` : ''}`),
+    photos.length
+      ? photoGallery({ supabase, photos, isAdmin, onChange: refresh })
+      : h('p', { class: 'muted' }, 'Ancora nessuna foto per questa partita.'),
+    isAdmin && h('details', { class: 'guest-panel' }, h('summary', {}, '➕ Aggiungi foto'),
+      photoUploader({ supabase, matchId: match.id, onDone: refresh })));
+}
+
 // Solo admin: chiude subito le votazioni (per esempio quando hanno votato tutti) invece di aspettare le 48 ore.
 function closeVotingButton({ supabase, match, summary, act }) {
   const button = h('button', { type: 'button', class: 'btn' }, '⏹️ Chiudi le votazioni ora');
@@ -197,7 +212,7 @@ function closeVotingButton({ supabase, match, summary, act }) {
 }
 
 // Strumenti riservati agli admin: riaprire una partita chiusa (per correggerla) o eliminarla.
-function adminTools({ supabase, match, act }) {
+function adminTools({ supabase, match, photos, act }) {
   const closed = Boolean(match.finalized_at);
   const reopen = closed ? h('button', { type: 'button', class: 'btn' }, '🔓 Riapri la partita') : null;
   reopen?.addEventListener('click', () => {
@@ -211,6 +226,7 @@ function adminTools({ supabase, match, act }) {
     if (window.confirm('Eliminare definitivamente la partita?\n\nSi cancellano presenze, squadre, risultato e voti. Gli highlights restano. Non si può annullare.')) {
       act(async () => {
         await adminDeleteMatch(supabase, match.id);
+        await removePhotoFiles(supabase, match.id, photos).catch(() => null);
         window.location.hash = '#/matches';
       }, remove);
     }

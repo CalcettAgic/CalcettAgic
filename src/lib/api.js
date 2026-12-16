@@ -1,5 +1,6 @@
 // Accesso ai dati Supabase. Le scritture passano solo da RPC.
 import { newChampionPath } from './champion.js';
+import { photoPaths } from './photos.js';
 import { pickCurrentMvp } from './currentMvp.js';
 const PLAYER_FIELDS = 'id, full_name, nickname, tagline, avatar_url, preferred_role, secondary_roles, foot, app_role, approved_at, champion_path, champion_theme, is_guest, guest_skill';
 const MATCH_FIELDS = `id, starts_at, ends_at, rsvp_deadline, players_per_team, notes, status, created_by,
@@ -304,6 +305,59 @@ export async function removeChampion(sb, id, kind = 'profile') {
   await championTarget(kind).setPath(sb, id, null);
   return { warning: leftover(await removeFiles(sb.storage.from('champions'), [previous])) };
 }
+
+// Foto delle partite (Storage privato 'photos': file grande + miniatura, entrambi JPEG già ridotti nel browser).
+const PHOTO_FIELDS = 'id, match_id, caption, created_at';
+export const listMatchPhotos = (sb, matchId) => run(sb.from('match_photos').select(PHOTO_FIELDS)
+  .eq('match_id', matchId).order('created_at').order('id'));
+// Ultime foto caricate, con la partita a cui appartengono (per la pagina Foto).
+export const listRecentPhotos = (sb, limit = 200) => run(sb.from('match_photos')
+  .select(`${PHOTO_FIELDS}, match:matches(id, starts_at, venue:venues(name))`)
+  .order('created_at', { ascending: false }).order('id').limit(limit));
+
+// Indirizzi temporanei (un'ora) per mostrare i file del bucket privato: una mappa percorso -> indirizzo.
+export async function signPhotoUrls(sb, paths, seconds = 3600) {
+  const list = [...new Set(paths)].filter(Boolean);
+  if (!list.length) return new Map();
+  const { data, error } = await sb.storage.from('photos').createSignedUrls(list, seconds);
+  if (error) throw new Error(error.message);
+  return new Map((data || []).filter((row) => row.signedUrl).map((row) => [row.path, row.signedUrl]));
+}
+
+// Carica una foto già ridotta ({ full, thumb }) e la collega alla partita; se il collegamento fallisce toglie i file appena caricati.
+export async function addMatchPhoto(sb, matchId, { full, thumb }, caption = null) {
+  const id = crypto.randomUUID();
+  const paths = photoPaths(matchId, id);
+  const bucket = sb.storage.from('photos');
+  for (const [path, blob] of [[paths.full, full], [paths.thumb, thumb]]) {
+    const { error } = await bucket.upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+    if (error) {
+      await removeFiles(bucket, [paths.full, paths.thumb]);
+      throw new Error(error.message);
+    }
+  }
+  try {
+    await run(sb.rpc('admin_add_match_photo', { p_id: id, p_match_id: matchId, p_caption: caption }));
+  } catch (err) {
+    await removeFiles(bucket, [paths.full, paths.thumb]);
+    throw err;
+  }
+  return id;
+}
+
+export const setPhotoCaption = (sb, id, caption) => run(sb.rpc('admin_set_photo_caption', { p_id: id, p_caption: caption || '' }));
+
+// Elimina la foto: prima la riga nel database, poi i due file. Restituisce un avviso se i file non sono stati tolti.
+export async function deleteMatchPhoto(sb, photo) {
+  const matchId = await run(sb.rpc('admin_delete_match_photo', { p_id: photo.id }));
+  const { full, thumb } = photoPaths(matchId || photo.match_id, photo.id);
+  const failure = await removeFiles(sb.storage.from('photos'), [full, thumb]);
+  return failure ? `Foto eliminata, ma i file non sono stati tolti dall'archivio (${failure}).` : null;
+}
+
+// Toglie dall'archivio i file delle foto (dopo che le righe sono già state eliminate con la partita). Restituisce l'errore, o null.
+export const removePhotoFiles = (sb, matchId, photos) =>
+  removeFiles(sb.storage.from('photos'), photos.flatMap((p) => Object.values(photoPaths(matchId, p.id))));
 
 // Highlights (video su Google Drive: nel database solo l'ID del file).
 const HIGHLIGHT_FIELDS = 'id, kind, title, drive_file_id, match_id, created_at, '

@@ -6,6 +6,7 @@ import { HIGHLIGHT_KINDS, driveFileUrl, taggedPlayers } from '../lib/drive.js';
 import { displayName, formatDateTime } from '../lib/labels.js';
 import { avatar } from '../components/avatar.js';
 import { highlightCard } from '../components/highlights.js';
+import { mediaTabs } from '../components/mediaTabs.js';
 import { openHighlightViewer } from '../components/highlightViewer.js';
 import { errorBox, options } from '../components/ui.js';
 
@@ -130,6 +131,7 @@ export async function highlightsPage({ supabase, profile, refresh }) {
 
   return h('section', { class: 'stack' },
     h('h1', {}, 'Highlights'),
+    mediaTabs('video'),
     h('p', { class: 'muted small' }, 'Gol, giocate e parate dalle riprese del campo. Tocca un clip per guardarlo in grande.'),
     isAdmin && adminForm({ supabase, players, matches, act, refresh, message, preselect }),
     message,

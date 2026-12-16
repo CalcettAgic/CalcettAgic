@@ -14,6 +14,7 @@ const ROUTES = [
   [/^players$/, 'players'],
   [/^leaderboards$/, 'leaderboards'],
   [/^highlights$/, 'highlights'],
+  [/^photos$/, 'photos'],
   [new RegExp(`^players/${UUID}$`), 'player'],
   [new RegExp(`^waiting/${UUID}$`), 'waiting'],
   [new RegExp(`^players/${UUID}/ratings$`), 'player-ratings'],

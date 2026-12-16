@@ -6,7 +6,7 @@ import { icon } from './icons.js';
 const NAV_GROUPS = {
   home: ['home'],
   matches: ['matches', 'match-new', 'match', 'match-edit', 'match-teams', 'match-result', 'match-vote'],
-  highlights: ['highlights'],
+  highlights: ['highlights', 'photos'],
   players: ['players', 'player', 'player-ratings', 'player-edit'],
   leaderboards: ['leaderboards'],
   profile: ['profile'],
