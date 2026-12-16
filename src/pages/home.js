@@ -12,6 +12,7 @@ import { boardCard } from './leaderboards.js';
 import { rsvpControls } from '../components/rsvp.js';
 import { roleChip } from '../components/ui.js';
 import { dateTile } from '../components/dateTile.js';
+import { currentMvpProfile } from '../lib/currentMvp.js';
 
 const HOME_BOARDS = ['overall', 'scorer', 'mvp'];
 
@@ -52,6 +53,7 @@ export async function homePage({ supabase, profile, refresh }) {
           !profile.preferred_role && h('a', { class: 'small', href: '#/profile' }, 'Completa il tuo profilo'),
         ),
       ),
+      mvpStrip(),
       next ? nextMatchCard({ supabase, match: next, profile, refresh }) : h('div', { class: 'card' },
         h('h2', {}, 'Prossima partita'),
         h('p', { class: 'muted' }, 'Nessuna partita programmata.'),
@@ -70,6 +72,17 @@ export async function homePage({ supabase, profile, refresh }) {
       recent.length > 0 && recentResults(recent, profile.id),
     ),
   );
+}
+
+// L'MVP del momento, in evidenza fino all'inizio della prossima partita.
+function mvpStrip() {
+  const mvp = currentMvpProfile();
+  if (!mvp) return null;
+  return h('a', { class: 'card mvp-strip', href: `#/players/${mvp.id}` },
+    avatar(mvp, 52),
+    h('div', {},
+      h('p', { class: 'eyebrow' }, '👑 MVP dell\'ultima partita'),
+      h('strong', { class: 'mvp-strip__name' }, displayName(mvp))));
 }
 
 function myStats(mine) {

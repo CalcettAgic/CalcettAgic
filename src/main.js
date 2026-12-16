@@ -24,7 +24,8 @@ import { matchVotePage } from './pages/matchVote.js';
 import { leaderboardsPage } from './pages/leaderboards.js';
 import { highlightsPage } from './pages/highlights.js';
 import { adminWelcomePage } from './pages/adminWelcome.js';
-import { getAdminTermsVersion, getMyGmailGrant, listNotificationSettings, listPendingNotifications, saveGmailGrant } from './lib/api.js';
+import { getAdminTermsVersion, getCurrentMvp, getMyGmailGrant, listNotificationSettings, listPendingNotifications, saveGmailGrant } from './lib/api.js';
+import { setCurrentMvp } from './lib/currentMvp.js';
 import { finishGmailConnect } from './lib/gmail.js';
 import { setFlash } from './lib/flash.js';
 import { gmailBanner } from './components/gmailBanner.js';
@@ -79,11 +80,22 @@ async function fetchProfile(session) {
   return data;
 }
 
+// L'MVP del momento serve a molti componenti: si legge una volta ogni mezzo minuto (e dopo ogni refresh) solo per chi e' dentro.
+const mvpCache = { at: 0 };
+async function loadCurrentMvp(view) {
+  if (['login', 'pending', 'blocked', 'admin-welcome'].includes(view)) return;
+  if (Date.now() - mvpCache.at > 30000) {
+    setCurrentMvp(await getCurrentMvp(supabase).catch(() => null));
+    mvpCache.at = Date.now();
+  }
+}
+
 async function render() {
   const id = ++renderId;
   const route = parseRoute(window.location.hash);
   const view = resolveView({ session: state.session, profile: state.profile, route });
   const ctx = { supabase, profile: state.profile, route: view, params: { id: route.id }, refresh, authError: state.authError };
+  await loadCurrentMvp(view);
   const content = await PAGES[view](ctx);
   if (id !== renderId) return;
   const bare = view === 'login' || view === 'admin-welcome';
@@ -98,6 +110,7 @@ function showError(err) {
 // Solo l'ultima richiesta conta: evita che il profilo di una sessione precedente sovrascriva quello attuale.
 async function refresh() {
   const id = ++loadId;
+  mvpCache.at = 0;
   try {
     const profile = await fetchProfile(state.session);
     if (id !== loadId) return;

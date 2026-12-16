@@ -1,5 +1,6 @@
 import { h } from '../lib/dom.js';
 import { GK_ATTRIBUTES, OUTFIELD_ATTRIBUTES, STAR_ATTRIBUTES, hasAttributes, overall, overallTier, tierLabel } from '../lib/ratings.js';
+import { isCurrentMvp } from '../lib/currentMvp.js';
 import { ROLE_SHORT } from '../lib/labels.js';
 import { avatar } from './avatar.js';
 import { stars } from './ui.js';
@@ -20,7 +21,9 @@ export function playerCard(player, attrs) {
   const rated = hasAttributes(attrs);
   const value = rated ? overall(attrs, player.preferred_role) : null;
   const tier = overallTier(value);
-  return h('div', { class: `fut fut--${tier}`, 'data-tier': tier },
+  const mvp = isCurrentMvp(player.id);
+  return h('div', { class: `fut fut--${tier} ${mvp ? 'fut--mvp' : ''}`, 'data-tier': tier },
+    mvp && h('span', { class: 'mvp-ribbon' }, '👑 MVP'),
     rated && h('div', { class: 'fut__tier' }, tierLabel(value)),
     h('div', { class: 'fut__top' },
       h('div', { class: 'fut__ovr' },

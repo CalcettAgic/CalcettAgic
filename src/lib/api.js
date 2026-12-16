@@ -1,5 +1,6 @@
 // Accesso ai dati Supabase. Le scritture passano solo da RPC.
 import { newChampionPath } from './champion.js';
+import { pickCurrentMvp } from './currentMvp.js';
 const PLAYER_FIELDS = 'id, full_name, nickname, tagline, avatar_url, preferred_role, secondary_roles, foot, app_role, approved_at, champion_path, champion_theme';
 const MATCH_FIELDS = `id, starts_at, ends_at, rsvp_deadline, players_per_team, notes, status, created_by,
   formation_a, formation_b, teams_updated_at,
@@ -12,6 +13,23 @@ async function run(query) {
   const { data, error } = await query;
   if (error) throw new Error(error.message);
   return data;
+}
+
+// L'MVP del momento (vedi lib/currentMvp.js): ultima partita chiusa con un MVP, finche' non inizia la successiva.
+export async function getCurrentMvp(sb, now = new Date()) {
+  const finalized = await run(sb.from('matches')
+    .select('id, starts_at, mvp_id, mvp:profiles!matches_mvp_id_fkey(id, full_name, nickname, avatar_url, champion_path)')
+    .not('finalized_at', 'is', null)
+    .order('finalized_at', { ascending: false })
+    .limit(1));
+  if (!finalized.length || !finalized[0].mvp_id) return null;
+  const upcoming = await run(sb.from('matches')
+    .select('id, starts_at, status')
+    .eq('status', 'scheduled')
+    .gt('starts_at', finalized[0].starts_at)
+    .order('starts_at')
+    .limit(1));
+  return pickCurrentMvp(finalized, upcoming, now);
 }
 
 export const listUpcomingMatches = (sb) => run(sb.from('matches')
