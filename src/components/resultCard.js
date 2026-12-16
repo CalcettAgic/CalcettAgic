@@ -55,13 +55,17 @@ export function resultCard({ match, players, summary, phase, actions }) {
         .filter(Boolean).join(' · ')),
     phase === 'finalized' && summary && h('details', { class: 'ratings-table', open: true },
       h('summary', {}, 'Medie voto'),
-      h('p', { class: 'muted small' }, `La media compare con almeno ${MIN_RATINGS_FOR_AVERAGE} voti. I voti singoli restano segreti.`),
-      h('ul', { class: 'member-list' }, averages.map(({ p, s }) =>
-        h('li', { class: 'member' },
+      h('p', { class: 'muted small' }, `È il voto medio (da 1 a 10) preso da ogni giocatore. La media compare con almeno ${MIN_RATINGS_FOR_AVERAGE} voti e solo allora cambiano le sue valutazioni. I voti singoli restano segreti.`),
+      h('ul', { class: 'member-list' }, averages.map(({ p, s }) => {
+        const enough = s?.overall != null;
+        return h('li', { class: 'member' },
           h('span', { class: `roster__dot roster__dot--${teamOf(p.id)}` }),
           h('span', { class: 'member__info' }, p.name),
           phase === 'finalized' && s?.mvp_votes ? h('span', { class: 'chip' }, `🏆 ${s.mvp_votes}`) : null,
-          h('span', { class: 'rating-avg' }, s?.overall != null ? Number(s.overall).toFixed(1) : '–'),
-          h('span', { class: 'muted small' }, `${s?.ratings ?? 0} voti`))))),
+          enough
+            ? h('span', { class: 'rating-avg', title: 'Voto medio' }, Number(s.overall).toFixed(1))
+            : h('span', { class: 'muted small' }, `servono ${MIN_RATINGS_FOR_AVERAGE} voti`),
+          h('span', { class: 'muted small' }, `${s?.ratings ?? 0} voti`));
+      }))),
   );
 }
