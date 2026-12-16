@@ -116,6 +116,21 @@ export const updateMyProfile = (sb, p) => run(sb.rpc('update_my_profile', {
 
 export const setMyTagline = (sb, tagline) => run(sb.rpc('set_my_tagline', { p_tagline: tagline }));
 
+// Avvisi via email: di default li ricevono tutti; chi li disattiva ha una riga in email_opt_out (visibile solo a lui).
+export const getEmailNotifications = async (sb, userId) =>
+  (await run(sb.from('email_opt_out').select('profile_id').eq('profile_id', userId))).length === 0;
+export const setEmailNotifications = (sb, enabled) => run(sb.rpc('set_email_notifications', { p_enabled: enabled }));
+export const adminSendTestEmail = (sb) => run(sb.rpc('admin_send_test_email'));
+export const listNotificationSettings = (sb) => run(sb.from('notification_settings').select('kind, enabled'));
+export const setNotification = (sb, kind, enabled) => run(sb.rpc('admin_set_notification', { p_kind: kind, p_enabled: enabled }));
+
+// Ultima versione delle regole da admin accettata (0 se mai).
+export async function getAdminTermsVersion(sb, userId) {
+  const rows = await run(sb.from('admin_acceptances').select('version').eq('profile_id', userId).order('version', { ascending: false }).limit(1));
+  return rows[0]?.version ?? 0;
+}
+export const acceptAdminTerms = (sb, version) => run(sb.rpc('accept_admin_terms', { p_version: version }));
+
 // Solo admin: modifica tutti i campi del profilo di un giocatore (anche il proprio), nome compreso.
 export const adminUpdateProfile = (sb, target, p) => run(sb.rpc('admin_update_profile', {
   p_target: target,

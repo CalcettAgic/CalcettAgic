@@ -368,6 +368,28 @@ describe('players without a base rating', () => {
   });
 });
 
+describe('automatic close when everyone has voted', () => {
+  it('stays open while someone has not voted, and closes by itself on the last ballot', async () => {
+    const { id, b, all } = await playedMatch();
+    for (const p of all) await rpc(db, admin, `select public.admin_set_attributes($1, $2::jsonb)`, [p, JSON.stringify(BASE)]);
+    await setResult(organizer, id, 4, 1);
+    const closed = async () => (await db.query(`select finalized_at is not null as closed, ratings_close_at > now() as open from public.matches where id = $1`, [id])).rows[0];
+
+    for (const voter of all.slice(0, -1)) await vote(voter, id, ballot(voter, all, (p) => (p === b[0] ? 9 : 6)), voter === b[0] ? all[0] : b[0]);
+    expect(await closed()).toEqual({ closed: false, open: true });
+
+    // Correggere un voto già dato non chiude nulla finché manca qualcuno.
+    await vote(all[0], id, ballot(all[0], all, () => 7), b[0]);
+    expect(await closed()).toEqual({ closed: false, open: true });
+
+    await vote(all.at(-1), id, ballot(all.at(-1), all, (p) => (p === b[0] ? 9 : 6)), b[0]);
+    const row = (await db.query(`select finalized_at is not null as closed, mvp_id, match_quality is not null as quality from public.matches where id = $1`, [id])).rows[0];
+    expect(row).toEqual({ closed: true, mvp_id: b[0], quality: true });
+    expect((await db.query(`select count(*)::int as n from public.attribute_history where match_id = $1 and reason = 'match'`, [id])).rows[0].n).toBeGreaterThan(0);
+    await expect(vote(all[1], id, ballot(all[1], all, () => 7))).rejects.toThrow(/non sono aperte/);
+  });
+});
+
 describe('admin_close_voting', () => {
   const close = (caller, id) => rpc(db, caller, `select public.admin_close_voting($1)`, [id]);
 
@@ -378,7 +400,8 @@ describe('admin_close_voting', () => {
     }
     await expect(close(admin, id)).rejects.toThrow(/Inserisci prima il risultato/);
     await setResult(organizer, id, 5, 1);
-    for (const voter of all) {
+    // Vota tutta la squadra tranne l'ultimo giocatore: la partita resta aperta.
+    for (const voter of all.slice(0, -1)) {
       await vote(voter, id, ballot(voter, all, (p) => (p === b[0] ? 10 : 6)), voter === b[0] ? a[1] : b[0]);
     }
 
@@ -390,7 +413,7 @@ describe('admin_close_voting', () => {
     await close(admin, id);
     const row = (await db.query(`select mvp_id, finalized_at is not null as closed, ratings_close_at <= now() as over from public.matches where id = $1`, [id])).rows[0];
     expect(row).toEqual({ mvp_id: b[0], closed: true, over: true });
-    expect((await db.query(`select shooting::float as s from public.player_attributes where player_id = $1`, [b[0]])).rows[0].s).toBe(63);
+    expect((await db.query(`select shooting::float as s from public.player_attributes where player_id = $1`, [b[0]])).rows[0].s).toBeCloseTo(62.77, 1);
 
     await expect(close(admin, id)).rejects.toThrow(/già chiuse/);
     await expect(vote(a[0], id, ballot(a[0], all, () => 7))).rejects.toThrow();

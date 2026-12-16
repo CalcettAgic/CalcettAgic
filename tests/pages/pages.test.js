@@ -2,6 +2,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { adminPage } from '../../src/pages/admin.js';
 import { adminRatingsPage } from '../../src/pages/adminRatings.js';
+import { adminWelcomePage } from '../../src/pages/adminWelcome.js';
+import { ADMIN_TERMS_VERSION } from '../../src/lib/adminTerms.js';
 import { ratingsPage } from '../../src/pages/ratings.js';
 import { renderHeader } from '../../src/components/header.js';
 import { highlightsPage } from '../../src/pages/highlights.js';
@@ -347,6 +349,66 @@ describe('profile editing', () => {
     expect(inputOf(admin).readOnly).toBe(false);
     const other = await show(playerEditPage({ supabase, profile: MEMBER, params: { id: 'u2' }, refresh() {} }));
     expect(other.textContent).toContain('Solo gli admin');
+  });
+});
+
+describe('email notices', () => {
+  const wait = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it('shows the switch on the profile, on by default, and saves the choice', async () => {
+    const calls = [];
+    const supabase = fakeSupabase();
+    supabase.rpc = (name, args) => { calls.push([name, args]); return Promise.resolve({ data: null, error: null }); };
+    const root = await show(profilePage({ supabase, profile: MEMBER, refresh() {} }));
+    await wait();
+    const toggle = root.querySelector('.email-prefs input[type="checkbox"]');
+    expect(toggle.checked).toBe(true);
+    expect(toggle.disabled).toBe(false);
+
+    toggle.checked = false;
+    toggle.dispatchEvent(new Event('change'));
+    await wait();
+    expect(calls).toEqual([['set_email_notifications', { p_enabled: false }]]);
+    expect(root.querySelector('.email-prefs').textContent).toContain('Avvisi disattivati');
+  });
+
+  it('shows the notice switches and the test button only on the admin page', async () => {
+    const optedOut = fakeSupabase({ tables: { email_opt_out: [{ profile_id: 'u2' }] } });
+    const root = await show(profilePage({ supabase: optedOut, profile: MEMBER, refresh() {} }));
+    await wait();
+    expect(root.querySelector('.email-prefs input[type="checkbox"]').checked).toBe(false);
+
+    const admin = await show(adminPage({
+      supabase: fakeSupabase({ rpc: { admin_list_members: members, admin_list_roster: [] }, tables: { notification_settings: [{ kind: 'new_match', enabled: true }, { kind: 'closed', enabled: false }] } }),
+      profile: ADMIN, refresh() {},
+    }));
+    await wait();
+    const switches = [...admin.querySelectorAll('.notice-list input[type="checkbox"]')];
+    expect(switches.map((box) => box.checked)).toEqual([true, false, false, false]);
+    expect(buttonsOf(admin)).toContain('✉️ Invia un\'email di prova a me');
+  });
+
+  it('asks an admin to accept the rules once, and enables the button only after the tick', async () => {
+    const calls = [];
+    const supabase = fakeSupabase();
+    supabase.rpc = (name, args) => { calls.push([name, args]); return Promise.resolve({ data: null, error: null }); };
+    const refreshed = vi.fn();
+    const root = await show(adminWelcomePage({ supabase, profile: ADMIN, refresh: refreshed }));
+    expect(root.textContent).toContain('Cosa puoi fare');
+    expect(root.textContent).toContain('Le tue responsabilità');
+    const button = root.querySelector('button[type="submit"]');
+    expect(button.disabled).toBe(true);
+
+    const tick = root.querySelector('input[type="checkbox"]');
+    tick.checked = true;
+    tick.dispatchEvent(new Event('change'));
+    expect(button.disabled).toBe(false);
+    root.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    await wait();
+    expect(calls).toEqual([['accept_admin_terms', { p_version: ADMIN_TERMS_VERSION }]]);
+    expect(refreshed).toHaveBeenCalled();
+    window.location.hash = '';
+    await wait();
   });
 });
 

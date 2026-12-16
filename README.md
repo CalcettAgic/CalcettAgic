@@ -75,7 +75,8 @@ I video non stanno sul sito: restano su Google Drive. Il database salva solo l'I
 
 - Il risultato lo inseriscono organizzatore e admin, a partita iniziata e con le squadre salvate. Da quel momento squadre e presenze sono bloccate.
 - Per 48 ore chi ha giocato vota tutti gli altri: voto generale 1–10 obbligatorio; tecnica, tattica, impegno, fair play e prestazione facoltativi (se vuoti valgono come il voto generale). MVP e "com'è stata la partita" facoltativi.
-- **Chiusura anticipata** (admin): "Chiudi le votazioni ora" nel riquadro del risultato, per esempio quando hanno votato tutti. La partita si chiude subito come allo scadere delle 48 ore.
+- **Chiusura automatica**: appena ha votato l'ultimo giocatore della partita (tutti i giocatori hanno dato i voti agli altri) la partita si chiude da sola, senza aspettare le 48 ore: aggiorna le valutazioni, elegge l'MVP e calcola il Match Quality. Chi ha già votato può correggere il voto solo finché manca qualcuno. Se un admin riapre una partita in cui hanno votato tutti, la prima correzione di un voto la richiude.
+- **Chiusura anticipata** (admin): "Chiudi le votazioni ora" nel riquadro del risultato, per quando qualcuno non vota e non si vuole aspettare. La partita si chiude subito come allo scadere delle 48 ore.
 - **Avvisi per il gruppo WhatsApp**: nella pagina della partita, all'organizzatore e agli admin, il riquadro "📣 Avvisa il gruppo" propone il messaggio della fase (nuova partita, risultato e votazioni aperte, promemoria per votare, MVP e chiusura). Il testo si può ritoccare, poi si copia o si apre direttamente WhatsApp. Contiene solo dati già visibili ai membri (di chi ha votato si dice solo quanti sono). Non manda nulla da solo.
 - **Locandina**: "🖼️ Crea la locandina" disegna nel browser un'immagine 1080×1350 (formato verticale per WhatsApp e storie) della fase corrente: nuova partita con i campioncini dei confermati, risultato con marcatori e stato delle votazioni, oppure risultato con l'MVP in primo piano. Su telefono si condivide con il foglio di sistema (WhatsApp tra le app), su computer si scarica il PNG da allegare. Niente server: l'immagine non viene salvata da nessuna parte. Si disegna in `src/lib/poster.js`.
 - **Valutazione di partenza**: chi viene messo in squadra senza una valutazione la riceve da solo, 50 a tutto (stelle a 3), con una prima fotografia nello storico. Le caratteristiche si muovono già dalla prima partita; gli admin possono cambiarle quando vogliono (migrazione 0021). Se riapri una partita i giocatori tornano ai valori che avevano subito prima (quelli impostati dagli admin, o 50 se nessuno li ha mai impostati).
@@ -91,6 +92,30 @@ I video non stanno sul sito: restano su Google Drive. Il database salva solo l'I
   - Protezioni: gol e marcatori li inserisce una sola persona, quindi si ignorano nelle partite con meno di 6 giocatori, il risultato non si corregge più dopo la scadenza delle votazioni e gli effetti dei soli gol su un giocatore non superano ±1,5 per caratteristica ogni 30 giorni (i voti non hanno questo tetto).
   - Le caratteristiche ora hanno 2 decimali, così le variazioni piccole non si perdono; l'app mostra comunque numeri interi.
   - Vale per le partite chiuse dopo le migrazioni 0010, 0011 e 0012; le precedenti non si ricalcolano.
+
+## Avvisi via email
+
+Il sito manda da solo quattro email, a una ventina di persone, con un account Gmail dedicato: **nuova partita** (a tutti tranne chi l'ha creata), **risultato inserito e votazioni aperte** (ai giocatori), **promemoria per votare** (circa 24 ore prima della chiusura, solo a chi non ha ancora votato) e **partita chiusa con MVP** (a tutti). Ogni avviso parte una sola volta per partita. Ognuno può disattivarli dal proprio profilo ("✉️ Avvisi via email"); gli admin hanno anche "Invia un'email di prova a me" nella pagina Admin. Gli indirizzi non sono mai letti dal sito: li legge solo la funzione sul server.
+
+Come funziona: i trigger del database (migrazione 0024) avvisano via HTTP la funzione `notify` ([supabase/functions/notify/index.ts](supabase/functions/notify/index.ts)); la funzione si fa dare dal database i destinatari e il testo (`notification_payload`, riservata al service role) e manda un messaggio a testa con Gmail. Il promemoria lo fa partire `pg_cron` ogni ora. Se manca la configurazione o l'invio fallisce, il resto del sito non si accorge di nulla.
+
+**Controllo degli admin**: di partenza tutti gli avvisi sono **spenti**. Solo gli admin li accendono o spengono, uno per uno, da Admin → "✉️ Avvisi via email" (tabella `notification_settings`, modificabile solo con `admin_set_notification`). Un collega non può mandare email a nessuno: creando una partita fa scattare l'avviso solo se un admin lo ha acceso, e comunque al massimo 5 avvisi di "nuova partita" ogni 24 ore. I testi scritti dagli utenti (soprannomi, campo) finiscono nelle email su una riga e senza link.
+
+Configurazione (una volta sola):
+
+1. **Gmail dedicato**: crea un account (es. `calcettagic@gmail.com`), attiva la verifica in due passaggi e crea una "password per le app" (Account Google → Sicurezza → Password per le app). Servono 16 caratteri.
+2. **Migrazioni**: esegui nel SQL Editor `supabase/migrations/0023_auto_close_voting.sql`, `0024_email_notifications.sql` e `0025_admin_acceptance.sql`, in quest'ordine.
+3. **Funzione**: in Supabase → Edge Functions → Deploy a new function → Via Editor, nome `notify`, incolla il contenuto di `supabase/functions/notify/index.ts`. Nelle impostazioni della funzione **disattiva "Enforce JWT Verification"** (l'accesso è protetto dal segreto).
+4. **Segreti** (Edge Functions → Secrets): `NOTIFY_SECRET` (una stringa lunga a caso), `GMAIL_USER` (l'indirizzo Gmail), `GMAIL_APP_PASSWORD` (le 16 lettere, senza spazi), `SITE_URL` (`https://calcettagic.github.io/CalcettAgic/`).
+5. **Collegamento**: apri `supabase/email_setup.sql`, metti l'indirizzo della funzione e lo **stesso** segreto, ed eseguilo nel SQL Editor (attiva anche `pg_net` e `pg_cron`).
+6. **Prova**: Admin → "Invia un'email di prova a me". Se non arriva, guarda i log della funzione (Edge Functions → notify → Logs) e la cartella spam.
+7. **Accendi gli avvisi** che vuoi dalla stessa scheda.
+
+Con Gmail il limite è circa 500 invii al giorno, molto più del necessario. Per usare un dominio proprio con Resend basta cambiare solo la funzione `notify`.
+
+## Regole da admin
+
+Alla prima apertura da admin (e a ogni versione nuova) il sito mostra una schermata a tutto schermo con le novità, cosa può e non può fare un admin e le sue responsabilità, e chiede di accettare prima di continuare (migrazione 0025, tabella `admin_acceptances`: chi ha accettato quale versione e quando; ognuno vede solo le proprie righe). Quando cambiano i poteri o ne arrivano di nuovi si alza `ADMIN_TERMS_VERSION` in [src/lib/adminTerms.js](src/lib/adminTerms.js) e si aggiorna l'elenco: gli admin la rivedono una volta. Se la migrazione non è stata eseguita nessuno viene bloccato.
 
 ## Overall e squadre
 
@@ -236,5 +261,9 @@ select
   to_regclass('public.highlight_reactions') is not null                               as m0019,
   exists (select 1 from pg_proc where proname = 'admin_close_voting')                 as m0020,
   exists (select 1 from pg_trigger where tgname = 'match_teams_default_attributes')   as m0021,
-  exists (select 1 from pg_proc where proname = 'admin_set_roster_attributes')        as m0022;
+  exists (select 1 from pg_proc where proname = 'admin_set_roster_attributes')        as m0022,
+  exists (select 1 from pg_proc where proname = 'submit_ratings'
+          and prosrc like '%Hanno votato tutti%')                                     as m0023,
+  to_regclass('public.email_opt_out') is not null                                     as m0024,
+  to_regclass('public.admin_acceptances') is not null                                 as m0025;
 ```

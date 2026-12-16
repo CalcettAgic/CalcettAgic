@@ -45,14 +45,13 @@ const snapshot = async (players) => (await db.query(
 async function finalizedMatch() {
   const m = await playedMatch();
   await setResult(m.id, 4, 1, [{ player_id: m.players[2], goals: 3, own_goals: 0 }]);
+  const before = await snapshot(m.players);
   for (const voter of m.players) {
     const ballot = m.players.filter((p) => p !== voter).map((p) => ({ player_id: p, overall: p === m.players[2] ? 9 : 6 }));
     await rpc(db, voter, `select public.submit_ratings($1, $2::jsonb, $3, null, null)`,
       [m.id, JSON.stringify(ballot), voter === m.players[2] ? m.players[0] : m.players[2]]);
   }
-  const before = await snapshot(m.players);
-  await closeVoting(m.id);
-  await finalize(m.id, m.players[0]);
+  // Ha votato anche l'ultimo: la partita si è chiusa da sola.
   return { ...m, before };
 }
 

@@ -1,3 +1,5 @@
+import { ADMIN_TERMS_VERSION } from './adminTerms.js';
+
 const UUID = '([0-9a-f-]{36})';
 
 const ROUTES = [
@@ -35,6 +37,8 @@ export function resolveView({ session, profile, route }) {
   if (!session) return 'login';
   if (!profile || profile.status === 'pending') return 'pending';
   if (profile.status !== 'active') return 'blocked';
+  // Un admin che non ha ancora accettato la versione attuale delle regole vede solo quella schermata (undefined = non si sa: non blocca).
+  if (profile.app_role === 'admin' && profile.admin_terms_version != null && profile.admin_terms_version < ADMIN_TERMS_VERSION) return 'admin-welcome';
   if (route.name === 'admin' && profile.app_role !== 'admin') return 'home';
   if (route.name === 'admin-ratings' && profile.app_role !== 'admin') return 'home';
   if (route.name === 'roster-ratings' && profile.app_role !== 'admin') return 'home';

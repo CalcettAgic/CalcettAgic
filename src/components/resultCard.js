@@ -21,7 +21,7 @@ export function resultCard({ match, players, summary, phase, actions }) {
   const stats = new Map((summary?.players || []).map((p) => [p.player_id, p]));
 
   const status = {
-    voting: `🗳️ Votazioni aperte: chiusura tra ${timeLeft(match.ratings_close_at)} · hanno votato ${summary?.voters ?? 0} su ${summary?.roster ?? 0}. Medie e MVP alla chiusura.`,
+    voting: `🗳️ Votazioni aperte: chiusura tra ${timeLeft(match.ratings_close_at)}, o appena votano tutti · hanno votato ${summary?.voters ?? 0} su ${summary?.roster ?? 0}. Medie e MVP alla chiusura.`,
     closing: '⏳ Chiusura delle votazioni in corso…',
     finalized: '✅ Partita chiusa',
   }[phase];

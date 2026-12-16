@@ -1,5 +1,5 @@
 import { h } from '../lib/dom.js';
-import { getMatch, getMyVotes, listAttributes, submitRatings } from '../lib/api.js';
+import { getMatch, getMatchSummary, getMyVotes, listAttributes, submitRatings } from '../lib/api.js';
 import { setFlash } from '../lib/flash.js';
 import { confirmedPlayers } from '../lib/lineup.js';
 import { RATING_FIELDS, isInRoster, matchPhase, timeLeft } from '../lib/results.js';
@@ -135,7 +135,11 @@ export async function matchVotePage({ supabase, profile, params }) {
       submit.disabled = false;
       return;
     }
-    setFlash('Voti salvati. Puoi correggerli fino alla chiusura.');
+    // Se questo era l'ultimo voto mancante la partita si è già chiusa: lo si dice, perché non si può più correggere.
+    const closed = await getMatchSummary(supabase, match.id).then((s) => s?.closed === true).catch(() => false);
+    setFlash(closed
+      ? 'Voti salvati. Avete votato tutti: la partita è chiusa e le valutazioni sono aggiornate.'
+      : 'Voti salvati. Puoi correggerli fino alla chiusura.');
     window.location.hash = `#/matches/${match.id}`;
   }
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { initials, parseRoute, resolveView, safeAvatarUrl } from '../src/lib/access.js';
+import { ADMIN_TERMS_VERSION } from '../src/lib/adminTerms.js';
 
 const session = { user: { id: 'u1' } };
 const active = { status: 'active', app_role: 'user' };
@@ -23,6 +24,15 @@ describe('resolveView', () => {
   it('sends non-admins away from the admin page', () => {
     expect(resolveView({ session, profile: active, route: route('admin') })).toBe('home');
     expect(resolveView({ session, profile: { status: 'active', app_role: 'admin' }, route: route('admin') })).toBe('admin');
+  });
+
+  it('shows admins the rules screen until they accept the current version, and never to others', () => {
+    const admin = (version) => ({ status: 'active', app_role: 'admin', admin_terms_version: version });
+    expect(resolveView({ session, profile: admin(0), route: route('admin') })).toBe('admin-welcome');
+    expect(resolveView({ session, profile: admin(0), route: route('home') })).toBe('admin-welcome');
+    expect(resolveView({ session, profile: admin(ADMIN_TERMS_VERSION), route: route('home') })).toBe('home');
+    expect(resolveView({ session, profile: admin(undefined), route: route('home') })).toBe('home');
+    expect(resolveView({ session, profile: { ...active, admin_terms_version: 0 }, route: route('home') })).toBe('home');
   });
 });
 

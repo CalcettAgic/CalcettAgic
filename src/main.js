@@ -23,11 +23,14 @@ import { matchResultPage } from './pages/matchResult.js';
 import { matchVotePage } from './pages/matchVote.js';
 import { leaderboardsPage } from './pages/leaderboards.js';
 import { highlightsPage } from './pages/highlights.js';
+import { adminWelcomePage } from './pages/adminWelcome.js';
+import { getAdminTermsVersion } from './lib/api.js';
 
 const PAGES = {
   login: loginPage,
   pending: pendingPage,
   blocked: blockedPage,
+  'admin-welcome': adminWelcomePage,
   home: homePage,
   admin: adminPage,
   'admin-ratings': adminRatingsPage,
@@ -61,6 +64,10 @@ async function fetchProfile(session) {
     .eq('id', session.user.id)
     .maybeSingle();
   if (error) throw error;
+  // Gli admin devono aver accettato le regole attuali; se la tabella non c'è ancora (migrazione non eseguita) non si blocca nessuno.
+  if (data?.app_role === 'admin') {
+    data.admin_terms_version = await getAdminTermsVersion(supabase, data.id).catch(() => undefined);
+  }
   return data;
 }
 
@@ -71,7 +78,7 @@ async function render() {
   const ctx = { supabase, profile: state.profile, route: view, params: { id: route.id }, refresh, authError: state.authError };
   const content = await PAGES[view](ctx);
   if (id !== renderId) return;
-  app.replaceChildren(...(view === 'login' ? [] : [renderHeader(ctx)]), h('div', { class: 'content' }, content));
+  app.replaceChildren(...(view === 'login' || view === 'admin-welcome' ? [] : [renderHeader(ctx)]), h('div', { class: 'content' }, content));
 }
 
 function showError(err) {
@@ -124,7 +131,8 @@ async function start() {
     setTimeout(refresh, 0);
   });
 
-  window.addEventListener('hashchange', () => render().catch(showError));
+  // Cambiando pagina si riparte dall'alto (altrimenti resta la posizione di scorrimento della pagina precedente); i refresh no.
+  window.addEventListener('hashchange', () => render().then(() => window.scrollTo(0, 0)).catch(showError));
   await refresh();
 }
 
