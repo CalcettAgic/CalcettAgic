@@ -78,6 +78,16 @@ export async function adminPage({ supabase, profile, refresh }) {
       if (window.confirm(question)) act(el, () => adminApproveMember(supabase, member.id, entry ? entry.id : null));
     });
     const isViewer = member.status === 'viewer';
+    // Uno spettatore ha già la sua risposta: la scelta di "chi è" resta bloccata finché non si preme "Rendi giocatore", così non si promuove per sbaglio.
+    const promote = isViewer && button('Rendi giocatore', 'btn--ghost', (el) => {
+      select.hidden = false;
+      confirm.hidden = false;
+      el.hidden = true;
+    });
+    if (isViewer) {
+      select.hidden = true;
+      confirm.hidden = true;
+    }
     // Una richiesta si approva come giocatore (Conferma) o come spettatore in sola lettura; uno spettatore si promuove o si disattiva.
     const reject = isViewer
       ? button('Disattiva', 'btn--danger', (el) => setStatus(member, 'disabled', el))
@@ -97,7 +107,7 @@ export async function adminPage({ supabase, profile, refresh }) {
         h('span', { class: 'claim-note' }, isViewer ? '👀 Spettatore (sola lettura)' : '🙋 Sta provando ad accedere'),
         h('strong', {}, member.full_name || '(senza nome)'),
         h('span', { class: 'muted small' }, member.email)),
-      h('div', { class: 'request__choose' }, select, h('div', { class: 'member__actions' }, confirm, watcher, reject, rename)));
+      h('div', { class: 'request__choose' }, select, h('div', { class: 'member__actions' }, confirm, watcher, promote, reject, rename)));
   };
 
   const row = (member) =>

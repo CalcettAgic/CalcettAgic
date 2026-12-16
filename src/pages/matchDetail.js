@@ -78,9 +78,9 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
   const guestActions = (p) => {
     const edit = h('button', { type: 'button', class: 'btn btn--sm btn--ghost' }, 'Modifica');
     edit.addEventListener('click', () => guestPanel.edit(p));
-    const remove = h('button', { type: 'button', class: 'btn btn--sm btn--ghost' }, 'Togli');
+    const remove = h('button', { type: 'button', class: 'btn btn--sm btn--ghost' }, 'Elimina');
     remove.addEventListener('click', () => {
-      if (window.confirm(`Togliere ${p.full_name} dalla partita?`)) act(() => removeMatchGuest(supabase, p.id), remove);
+      if (window.confirm(`Eliminare ${p.full_name} dalla partita?`)) act(() => removeMatchGuest(supabase, p.id), remove);
     });
     return [edit, remove];
   };

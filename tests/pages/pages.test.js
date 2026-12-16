@@ -67,7 +67,7 @@ describe('matchDetailPage', () => {
     const row = [...root.querySelectorAll('li.member')].find((li) => li.textContent.includes('Pino Esterno'));
     expect(row.querySelector('.chip--guest').textContent).toBe('Ospite');
     expect(row.querySelector('a')).toBeNull();
-    expect([...row.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Modifica', 'Togli']);
+    expect([...row.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Modifica', 'Elimina']);
     expect(root.querySelector('details.guest-panel summary').textContent).toContain('Aggiungi un esterno');
     expect(root.querySelector('a[href="#/players/u2"]')).not.toBeNull();
 
@@ -203,6 +203,21 @@ describe('adminPage', () => {
     expect(rows['Mario Rossi']).toEqual(['Nome', 'Rendi admin', 'Disattiva']);
     expect(rows['Luca Neri']).toEqual(['Conferma', 'Spettatore', 'Rifiuta', 'Nome']);
     expect(rows['Ugo Blu']).toEqual(['Nome', 'Riattiva']);
+  });
+
+  it('keeps the "who is it" choice locked on a viewer until "Rendi giocatore" is pressed', async () => {
+    const viewer = { id: 'v1', email: 'z@x.it', full_name: 'Zia Pina', status: 'viewer', app_role: 'user', created_at: '2026-01-05', claim_entry_id: null, claim_name: null };
+    const supabase = fakeSupabase({ rpc: { admin_list_members: [viewer], admin_list_roster: [] } });
+    const root = await show(adminPage({ supabase, profile: ADMIN, refresh() {} }));
+    const row = root.querySelector('li.member--request');
+    const confirmButton = () => [...row.querySelectorAll('button')].find((b) => b.textContent === 'Conferma');
+    expect([...row.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Conferma', 'Rendi giocatore', 'Disattiva', 'Nome']);
+    expect(row.querySelector('select').hidden).toBe(true);
+    expect(confirmButton().hidden).toBe(true);
+
+    [...row.querySelectorAll('button')].find((b) => b.textContent === 'Rendi giocatore').click();
+    expect(row.querySelector('select').hidden).toBe(false);
+    expect(confirmButton().hidden).toBe(false);
   });
 
   it('leaves the choice to the admin: nothing is preselected, and approval needs a colleague or "new player"', async () => {
