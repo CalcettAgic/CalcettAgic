@@ -37,9 +37,22 @@ describe('current MVP', () => {
 
     const attrs = Object.fromEntries(['pace', 'shooting', 'passing', 'dribbling', 'defending', 'physical', 'stamina', 'vision', 'gk_reflexes', 'gk_positioning', 'gk_handling', 'gk_diving', 'gk_kicking'].map((k) => [k, 70]));
     const card = playerCard({ ...mvp, preferred_role: 'MID' }, attrs);
-    expect(card.classList.contains('fut--mvp')).toBe(true);
+    expect(card.classList.contains('mvp-frame')).toBe(true);
+    expect(card.querySelector('.fut--mvp')).not.toBeNull();
+    expect(card.querySelectorAll('.mvp-frame__crystals')).toHaveLength(2);
     expect(card.querySelector('.mvp-ribbon').textContent).toBe('👑 MVP');
-    expect(playerCard({ ...mvp, id: 'u3', preferred_role: 'MID' }, attrs).querySelector('.mvp-ribbon')).toBeNull();
+    const plain = playerCard({ ...mvp, id: 'u3', preferred_role: 'MID' }, attrs);
+    expect(plain.classList.contains('fut')).toBe(true);
+    expect(plain.querySelector('.mvp-ribbon')).toBeNull();
+    // Senza campioncino resta il volto nel cerchio; con il campioncino l'MVP mostra il personaggio intero.
+    expect(card.querySelector('.fut__figure')).toBeNull();
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://abc.supabase.co');
+    const withFigure = playerCard({ ...mvp, preferred_role: 'MID', champion_path: '11111111-1111-4111-8111-111111111111/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.png' }, attrs);
+    expect(withFigure.querySelector('.fut--figure .fut__figure').getAttribute('src')).toContain('/champions/11111111');
+    expect(withFigure.querySelector('.fut__top .avatar')).toBeNull();
+    const notMvp = playerCard({ ...mvp, id: 'u3', preferred_role: 'MID', champion_path: '11111111-1111-4111-8111-111111111111/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.png' }, attrs);
+    expect(notMvp.querySelector('.fut__figure')).toBeNull();
+    vi.unstubAllEnvs();
 
     const player = (id) => ({ id, name: 'Mario Rossi', shortName: 'Mario', overall: 70, gk: 50, rated: true, sector: 'MID' });
     const field = pitch({ a: [player('u2')], b: [player('u3')], formationA: '1', formationB: '1' });
@@ -51,10 +64,11 @@ describe('current MVP', () => {
   it('shows the ribbon and the gold frame on the champion card of the current MVP', () => {
     vi.stubEnv('VITE_SUPABASE_URL', 'https://abc.supabase.co');
     const player = { ...mvp, preferred_role: 'MID', champion_path: '11111111-1111-4111-8111-111111111111/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.png' };
-    expect(championCard(player, null).classList.contains('champion--mvp')).toBe(false);
+    expect(championCard(player, null).classList.contains('champion')).toBe(true);
     setCurrentMvp({ id: 'u2', profile: mvp });
     const card = championCard(player, null);
-    expect(card.classList.contains('champion--mvp')).toBe(true);
+    expect(card.classList.contains('mvp-frame')).toBe(true);
+    expect(card.querySelector('.champion--mvp')).not.toBeNull();
     expect(card.querySelector('.mvp-ribbon').textContent).toBe('👑 MVP');
     vi.unstubAllEnvs();
   });

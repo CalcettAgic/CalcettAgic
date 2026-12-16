@@ -1,6 +1,8 @@
 import { h } from '../lib/dom.js';
 import { GK_ATTRIBUTES, OUTFIELD_ATTRIBUTES, STAR_ATTRIBUTES, hasAttributes, overall, overallTier, tierLabel } from '../lib/ratings.js';
 import { isCurrentMvp } from '../lib/currentMvp.js';
+import { mvpFrame } from './mvpFrame.js';
+import { championUrl } from '../lib/champion.js';
 import { ROLE_SHORT } from '../lib/labels.js';
 import { avatar } from './avatar.js';
 import { stars } from './ui.js';
@@ -22,14 +24,18 @@ export function playerCard(player, attrs) {
   const value = rated ? overall(attrs, player.preferred_role) : null;
   const tier = overallTier(value);
   const mvp = isCurrentMvp(player.id);
-  return h('div', { class: `fut fut--${tier} ${mvp ? 'fut--mvp' : ''}`, 'data-tier': tier },
+  // L'MVP del momento mostra il personaggio intero (se c'e' il campioncino), non il solo volto nel cerchio.
+  const figure = mvp ? championUrl(player.champion_path) : null;
+  const card = h('div', { class: `fut fut--${tier} ${mvp ? 'fut--mvp' : ''} ${figure ? 'fut--figure' : ''}`, 'data-tier': tier },
     mvp && h('span', { class: 'mvp-ribbon' }, '👑 MVP'),
     rated && h('div', { class: 'fut__tier' }, tierLabel(value)),
     h('div', { class: 'fut__top' },
       h('div', { class: 'fut__ovr' },
         h('span', { class: 'fut__ovr-value' }, value == null ? '–' : String(value)),
         h('span', { class: 'fut__ovr-role' }, ROLE_SHORT[player.preferred_role] || 'CEN')),
-      avatar(player, 84)),
+      figure
+        ? h('img', { class: 'fut__figure', src: figure, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' })
+        : avatar(player, 84)),
     h('div', { class: 'fut__name' }, player.nickname || player.full_name),
     player.tagline && h('div', { class: 'fut__tagline' }, `“${player.tagline}”`),
     rated
@@ -42,4 +48,5 @@ export function playerCard(player, attrs) {
       ]
       : h('p', { class: 'fut__empty' }, 'Non ancora valutato'),
   );
+  return mvp ? mvpFrame(card) : card;
 }

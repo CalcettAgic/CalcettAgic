@@ -3,6 +3,7 @@ import { championUrl, themeOf } from '../lib/champion.js';
 import { ROLE_LABELS, ROLE_SHORT } from '../lib/labels.js';
 import { hasAttributes, overall, overallTier, tierLabel } from '../lib/ratings.js';
 import { isCurrentMvp } from '../lib/currentMvp.js';
+import { mvpFrame } from './mvpFrame.js';
 
 const logo = () => `${import.meta.env?.BASE_URL ?? './'}favicon.png`;
 
@@ -15,7 +16,7 @@ export function championCard(player, attrs) {
   const name = player.nickname || player.full_name;
   const tier = overallTier(value);
   const mvp = isCurrentMvp(player.id);
-  return h('div', { class: `champion champion--${themeOf(player)} champion--tier-${tier} ${mvp ? 'champion--mvp' : ''}`, 'data-tier': tier, role: 'img', 'aria-label': `Campioncino di ${player.full_name}${mvp ? ', MVP dell\'ultima partita' : ''}` },
+  const card = h('div', { class: `champion champion--${themeOf(player)} champion--tier-${tier} ${mvp ? 'champion--mvp' : ''}`, 'data-tier': tier, role: 'img', 'aria-label': `Campioncino di ${player.full_name}${mvp ? ', MVP dell\'ultima partita' : ''}` },
     h('div', { class: 'champion__bg', 'aria-hidden': 'true' }),
     mvp && h('span', { class: 'mvp-ribbon' }, '👑 MVP'),
     h('img', { class: 'champion__logo', src: logo(), alt: '' }),
@@ -25,4 +26,5 @@ export function championCard(player, attrs) {
       h('div', { class: 'champion__who' },
         h('strong', { class: 'champion__name' }, name),
         h('span', { class: 'champion__role', title: ROLE_LABELS[player.preferred_role] || '' }, ROLE_SHORT[player.preferred_role] || 'CEN'))));
+  return mvp ? mvpFrame(card) : card;
 }
