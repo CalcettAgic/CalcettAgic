@@ -1,18 +1,18 @@
 import { h } from '../lib/dom.js';
-import { deleteMatchPhoto, addMatchPhoto, setPhotoCaption, signPhotoUrls } from '../lib/api.js';
+import { deleteMatchPhoto, addMatchPhoto, signPhotoUrls } from '../lib/api.js';
 import { checkPhotoFile, photoPaths, resizePhoto } from '../lib/photos.js';
 import { errorBox } from './ui.js';
 
 // Griglia di miniature; il tocco apre il visore a schermo intero (frecce, Esc per chiudere).
 // Gli indirizzi dei file sono temporanei (bucket privato): si chiedono qui, a gruppi, dopo aver disegnato la griglia.
-// Gli admin vedono anche "Didascalia" ed "Elimina" nel visore; onChange ricarica la pagina dopo una modifica.
+// Gli admin vedono anche "Elimina" nel visore; onChange ricarica la pagina dopo una modifica.
 export function photoGallery({ supabase, photos, limit = Infinity, isAdmin = false, onChange = () => {} }) {
   const thumbs = new Map();
   const shown = photos.slice(0, limit);
   const cells = shown.map((photo, index) => {
-    const img = h('img', { class: 'photo-grid__img', alt: photo.caption || 'Foto della partita', loading: 'lazy', decoding: 'async' });
+    const img = h('img', { class: 'photo-grid__img', alt: 'Foto della partita', loading: 'lazy', decoding: 'async' });
     thumbs.set(photo.id, img);
-    const cell = h('button', { type: 'button', class: 'photo-grid__cell', 'aria-label': photo.caption ? `Apri la foto: ${photo.caption}` : `Apri la foto ${index + 1}` }, img);
+    const cell = h('button', { type: 'button', class: 'photo-grid__cell', 'aria-label': `Apri la foto ${index + 1}` }, img);
     cell.addEventListener('click', () => open(index));
     return cell;
   });
@@ -27,15 +27,13 @@ export function photoGallery({ supabase, photos, limit = Infinity, isAdmin = fal
   function open(start) {
     let index = start;
     const dialog = h('dialog', { class: 'lightbox', 'aria-label': 'Foto' });
-    const image = h('img', { class: 'lightbox__img', alt: '' });
-    const caption = h('p', { class: 'lightbox__caption' });
+    const image = h('img', { class: 'lightbox__img', alt: 'Foto della partita' });
     const counter = h('span', { class: 'muted small' });
     const error = errorBox();
     const prev = h('button', { type: 'button', class: 'btn btn--sm lightbox__nav', 'aria-label': 'Foto precedente' }, '‹');
     const next = h('button', { type: 'button', class: 'btn btn--sm lightbox__nav', 'aria-label': 'Foto successiva' }, '›');
     const close = h('button', { type: 'button', class: 'btn btn--sm' }, '✕ Chiudi');
     const tools = isAdmin ? [
-      h('button', { type: 'button', class: 'btn btn--sm btn--ghost', onClick: editCaption }, '✏️ Didascalia'),
       h('button', { type: 'button', class: 'btn btn--sm btn--danger', onClick: remove }, '🗑️ Elimina'),
     ] : [];
 
@@ -48,9 +46,7 @@ export function photoGallery({ supabase, photos, limit = Infinity, isAdmin = fal
     async function show() {
       const photo = photos[index];
       counter.textContent = `${index + 1} / ${photos.length}`;
-      caption.textContent = photo.caption || '';
       image.removeAttribute('src');
-      image.alt = photo.caption || 'Foto della partita';
       prev.disabled = index === 0;
       next.disabled = index === photos.length - 1;
       try {
@@ -67,17 +63,6 @@ export function photoGallery({ supabase, photos, limit = Infinity, isAdmin = fal
       index = to;
       error.show('');
       show();
-    }
-    async function editCaption() {
-      const text = window.prompt('Didascalia (vuota per toglierla):', photos[index].caption || '');
-      if (text == null) return;
-      try {
-        await setPhotoCaption(supabase, photos[index].id, text);
-        dismiss();
-        onChange();
-      } catch (err) {
-        error.show(err.message);
-      }
     }
     async function remove() {
       if (!window.confirm('Eliminare questa foto? Non si può annullare.')) return;
@@ -101,7 +86,7 @@ export function photoGallery({ supabase, photos, limit = Infinity, isAdmin = fal
     dialog.append(
       h('div', { class: 'lightbox__bar' }, counter, h('span', { class: 'lightbox__tools' }, tools, close)),
       h('div', { class: 'lightbox__stage' }, prev, image, next),
-      caption, error);
+      error);
     document.body.append(dialog);
     if (dialog.showModal) dialog.showModal(); else dialog.setAttribute('open', '');
     show();

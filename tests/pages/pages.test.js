@@ -665,8 +665,8 @@ describe('email notices', () => {
 });
 
 describe('photos', () => {
-  const photo = (id, match_id, extra = {}) => ({ id, match_id, caption: null, created_at: '2026-12-10T10:00:00Z', match: { id: match_id, starts_at: '2026-12-09T20:00:00Z', venue: { name: 'Campo Uno' } }, ...extra });
-  const rows = [photo('p1', 'm1', { caption: 'Il gol' }), photo('p2', 'm1'), photo('p3', 'm2', { match: { id: 'm2', starts_at: '2026-12-01T20:00:00Z', venue: { name: 'Campo Due' } } })];
+  const photo = (id, match_id, extra = {}) => ({ id, match_id, created_at: '2026-12-10T10:00:00Z', match: { id: match_id, starts_at: '2026-12-09T20:00:00Z', venue: { name: 'Campo Uno' } }, ...extra });
+  const rows = [photo('p1', 'm1'), photo('p2', 'm1'), photo('p3', 'm2', { match: { id: 'm2', starts_at: '2026-12-01T20:00:00Z', venue: { name: 'Campo Due' } } })];
   const withStorage = (supabase, removed = []) => {
     supabase.storage = { from: () => ({
       createSignedUrls: async (paths) => ({ data: paths.map((path) => ({ path, signedUrl: `https://signed.test/${path}` })), error: null }),
@@ -696,7 +696,7 @@ describe('photos', () => {
     expect((await show(photosPage({ supabase, profile: ADMIN, refresh() {} }))).textContent).toContain('Aggiungi foto');
   });
 
-  it('opens a full-screen viewer with arrows; only an admin can edit the caption or delete', async () => {
+  it('opens a full-screen viewer with arrows; only an admin can delete', async () => {
     const supabase = withStorage(fakeSupabase());
     const photos = rows.slice(0, 2).map(({ match, ...p }) => p);
     const asMember = photoGallery({ supabase, photos, isAdmin: false, onChange() {} });
@@ -705,7 +705,6 @@ describe('photos', () => {
     await wait();
     const viewer = document.querySelector('dialog.lightbox');
     expect(viewer.textContent).toContain('1 / 2');
-    expect(viewer.textContent).toContain('Il gol');
     expect(viewer.textContent).not.toMatch(/Elimina|Didascalia/);
     expect(viewer.querySelector('img').getAttribute('src')).toBe('https://signed.test/m1/p1.jpg');
     [...viewer.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Foto successiva').click();
@@ -720,6 +719,7 @@ describe('photos', () => {
     asAdmin.querySelector('.photo-grid__cell').click();
     await wait();
     expect(document.querySelector('dialog.lightbox').textContent).toMatch(/Elimina/);
+    expect(document.querySelector('dialog.lightbox').textContent).not.toMatch(/Didascalia/);
     document.querySelector('dialog.lightbox').remove();
   });
 

@@ -307,7 +307,7 @@ export async function removeChampion(sb, id, kind = 'profile') {
 }
 
 // Foto delle partite (Storage privato 'photos': file grande + miniatura, entrambi JPEG già ridotti nel browser).
-const PHOTO_FIELDS = 'id, match_id, caption, created_at';
+const PHOTO_FIELDS = 'id, match_id, created_at';
 export const listMatchPhotos = (sb, matchId) => run(sb.from('match_photos').select(PHOTO_FIELDS)
   .eq('match_id', matchId).order('created_at').order('id'));
 // Ultime foto caricate, con la partita a cui appartengono (per la pagina Foto).
@@ -325,7 +325,7 @@ export async function signPhotoUrls(sb, paths, seconds = 3600) {
 }
 
 // Carica una foto già ridotta ({ full, thumb }) e la collega alla partita; se il collegamento fallisce toglie i file appena caricati.
-export async function addMatchPhoto(sb, matchId, { full, thumb }, caption = null) {
+export async function addMatchPhoto(sb, matchId, { full, thumb }) {
   const id = crypto.randomUUID();
   const paths = photoPaths(matchId, id);
   const bucket = sb.storage.from('photos');
@@ -337,15 +337,13 @@ export async function addMatchPhoto(sb, matchId, { full, thumb }, caption = null
     }
   }
   try {
-    await run(sb.rpc('admin_add_match_photo', { p_id: id, p_match_id: matchId, p_caption: caption }));
+    await run(sb.rpc('admin_add_match_photo', { p_id: id, p_match_id: matchId, p_caption: null }));
   } catch (err) {
     await removeFiles(bucket, [paths.full, paths.thumb]);
     throw err;
   }
   return id;
 }
-
-export const setPhotoCaption = (sb, id, caption) => run(sb.rpc('admin_set_photo_caption', { p_id: id, p_caption: caption || '' }));
 
 // Elimina la foto: prima la riga nel database, poi i due file. Restituisce un avviso se i file non sono stati tolti.
 export async function deleteMatchPhoto(sb, photo) {
