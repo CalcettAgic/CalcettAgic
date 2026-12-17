@@ -851,10 +851,10 @@ input.is-locked { opacity: 0.75; cursor: not-allowed; background: var(--surface)
 .champion__who { display: grid; min-width: 0; line-height: 1.15; }
 .champion__name { text-transform: uppercase; letter-spacing: 0.04em; font-size: 1.05rem; overflow-wrap: anywhere; }
 .champion__role { color: var(--muted); font-weight: 800; font-size: 0.75rem; letter-spacing: 0.1em; }
-/* Sfondo unico: il campo da calcio (strisce verdi e cerchio di centrocampo). Niente colori di squadre. */
+/* Sfondo unico: il campo da calcio (strisce verdi e una luce morbida dall'alto). Niente colori di squadre. */
 .champion--campo { --c1: #21a24f; --c2: #178b41; --glow: rgba(255, 255, 255, 0.35); }
 .champion__bg {
-  background: radial-gradient(circle at 50% 62%, transparent 0 58px, rgba(255, 255, 255, 0.4) 58px 60px, transparent 60px), repeating-linear-gradient(0deg, #21a24f 0 34px, #178b41 34px 68px);
+  background: radial-gradient(ellipse at 50% 30%, rgba(255, 255, 255, 0.22), transparent 65%), repeating-linear-gradient(0deg, #21a24f 0 34px, #178b41 34px 68px);
 }
 .fut-wrap { width: 100%; max-width: 320px; justify-self: start; }
 .champion-admin { display: grid; gap: 0.6rem; }

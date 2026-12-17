@@ -27,7 +27,7 @@ Ogni giocatore può avere una caricatura (PNG con sfondo trasparente, senza test
 
 - **Chi carica**: solo gli admin, dalla scheda del giocatore → "Modifica profilo" → "Campioncino" (si può anche sostituire o rimuovere). Il PNG viene ridotto automaticamente nel browser (larghezza massima 700 px, massimo 2 MB) e va su Supabase Storage, bucket `champions`: solo PNG, solo gli admin scrivono, i file hanno nomi UUID.
 - **Prima del primo accesso**: per i colleghi creati in Admin → "Elenco colleghi" (liberi o richiesti) si apre "Campioncino · carica" sotto il nome, con le stesse regole e lo stesso sfondo. Quando un admin conferma "chi sei", il campioncino passa dall'elenco al profilo; se poi il collegamento viene sciolto ("Scollega") torna all'elenco.
-- **Sfondo**: uno solo per tutti, il campo da calcio (strisce verdi e cerchio di centrocampo), disegnato in `main.css`. Niente colori di squadre, stemmi o loghi. Il vecchio tema scelto resta nel database ma non si usa più.
+- **Sfondo**: uno solo per tutti, il campo da calcio (strisce verdi con una luce morbida dall'alto), disegnato in `main.css`. Niente colori di squadre, stemmi o loghi. Il vecchio tema scelto resta nel database ma non si usa più.
 - **Dove si vede**: scheda del giocatore (la carta tecnica con le caratteristiche resta sotto), liste, partite e classifiche (come avatar).
 - **Privacy**: le immagini del bucket si aprono con il loro indirizzo (che non è indovinabile) e sono disegni, non foto. Prima di caricare il disegno di un collega serve il suo consenso.
 
