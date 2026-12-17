@@ -87,6 +87,9 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
     return [edit, remove];
   };
 
+  // Dopo il calcio d'inizio le risposte non contano più: a lato resta solo l'elenco ufficiale di chi gioca.
+  const started = ['awaiting_result', 'voting', 'closing', 'finalized'].includes(phase);
+
   const playerRow = (attendance, index) => {
     const p = attendance.player;
     const guest = isGuest(p);
@@ -99,7 +102,7 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
       roleChip(p?.preferred_role),
       guest
         ? canEditGuests && h('div', { class: 'member__actions' }, guestActions(p))
-        : manager && h('div', { class: 'member__actions' }, ROW_ACTIONS[attendance.status].map(([action, label]) => {
+        : manager && !started && h('div', { class: 'member__actions' }, ROW_ACTIONS[attendance.status].map(([action, label]) => {
           const button = h('button', { type: 'button', class: `btn btn--sm ${action === 'promote' ? 'btn--primary' : 'btn--ghost'}` }, label);
           button.addEventListener('click', () => act(() => organizerAction(supabase, match.id, attendance.player_id, action), button));
           return button;
@@ -110,6 +113,21 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
   const section = (title, items, empty) => h('div', { class: 'card' },
     h('h2', {}, title),
     items.length ? h('ul', { class: 'member-list' }, items.map(playerRow)) : h('p', { class: 'muted' }, empty));
+
+  // Elenco ufficiale: le due squadre salvate (nell'ordine della formazione); se non sono state composte, i confermati.
+  const officialList = () => {
+    const rows = match.match_teams || [];
+    const attendanceOf = (id) => (match.attendances || []).find((a) => a.player_id === id);
+    if (!rows.length) return section(`Confermati (${groups.confirmed.length})`, groups.confirmed, 'Nessuno.');
+    const side = (team) => rows.filter((r) => r.team === team).sort((x, y) => x.slot - y.slot)
+      .map((r) => attendanceOf(r.player_id)).filter(Boolean);
+    return h('div', { class: 'card' },
+      h('h2', {}, `Giocano (${rows.length})`),
+      ['A', 'B'].flatMap((team) => [
+        h('h3', { class: `team-label team-label--${team.toLowerCase()}` }, `Squadra ${team}`),
+        h('ul', { class: 'member-list' }, side(team).map(playerRow)),
+      ]));
+  };
 
   const mapsUrl = match.venue?.maps_url?.startsWith('https://') ? match.venue.maps_url : null;
   const players = confirmedPlayers(match, attributes);
@@ -157,10 +175,12 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
     match.status === 'scheduled' && teamsSection({ supabase, profile, match, attributes, manager }),
     ),
     h('div', { class: 'stack match-page__side' },
-      section(`Confermati (${groups.confirmed.length}/${capacity(match.players_per_team)})`, groups.confirmed, 'Ancora nessuno.'),
-      section(`Lista d'attesa (${groups.waitlist.length})`, groups.waitlist, 'Nessuno in attesa.'),
-      section(`Forse (${groups.maybe.length})`, groups.maybe, 'Nessuno.'),
-      section(`Non partecipano (${groups.declined.length})`, groups.declined, 'Nessuno.'),
+      started ? officialList() : [
+        section(`Confermati (${groups.confirmed.length}/${capacity(match.players_per_team)})`, groups.confirmed, 'Ancora nessuno.'),
+        section(`Lista d'attesa (${groups.waitlist.length})`, groups.waitlist, 'Nessuno in attesa.'),
+        section(`Forse (${groups.maybe.length})`, groups.maybe, 'Nessuno.'),
+        section(`Non partecipano (${groups.declined.length})`, groups.declined, 'Nessuno.'),
+      ],
     ),
   );
 }

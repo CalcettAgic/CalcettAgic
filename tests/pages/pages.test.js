@@ -88,6 +88,33 @@ describe('matchDetailPage', () => {
     expect(played.querySelector('.guest-panel')).toBeNull();
   });
 
+  it('after kick-off shows only the official list of who plays, by team, instead of the RSVP lists', async () => {
+    const rows = [['u2', 'A'], ['u3', 'A'], ['u4', 'B'], ['u5', 'B']];
+    const ps = { u2: MEMBER, u3: player('u3', 'Fede Coppola'), u4: player('u4', 'Anna Neri'), u5: player('u5', 'Luca Blu') };
+    const soon = (hours) => new Date(Date.now() + hours * 3600e3).toISOString();
+    const attendances = [...rows.map(([id]) => ({ player_id: id, status: 'confirmed', waitlist_pos: null, player: ps[id] })),
+      { player_id: 'u6', status: 'maybe', waitlist_pos: null, player: player('u6', 'Gigi Forse') }];
+    const teams = rows.map(([id, team], i) => ({ player_id: id, team, slot: i % 2, gk_order: i % 2 + 1 }));
+    const summary = { closed: false, voters: 0, roster: 4, players: [], feedback: {} };
+    const side = async (m) => {
+      const supabase = fakeSupabase({ tables: { matches: [m], profiles: [] }, rpc: { get_match_summary: summary } });
+      const root = await show(matchDetailPage({ supabase, profile: MEMBER, params: { id: m.id }, refresh() {} }));
+      return root.querySelector('.match-page__side');
+    };
+
+    const before = await side(match({ attendances, match_teams: teams, formation_a: '1', formation_b: '1' }));
+    expect([...before.querySelectorAll('h2')].map((e) => e.textContent)).toEqual(['Confermati (4/8)', "Lista d'attesa (0)", 'Forse (1)', 'Non partecipano (0)']);
+
+    const started = await side(match({ starts_at: soon(-2), ends_at: soon(-1), attendances, match_teams: teams, formation_a: '1', formation_b: '1' }));
+    expect([...started.querySelectorAll('h2')].map((e) => e.textContent)).toEqual(['Giocano (4)']);
+    expect([...started.querySelectorAll('h3')].map((e) => e.textContent)).toEqual(['Squadra A', 'Squadra B']);
+    expect(started.textContent).toContain('Anna Neri');
+    expect(started.textContent).not.toContain('Gigi Forse');
+
+    const noTeams = await side(match({ starts_at: soon(-2), ends_at: soon(-1), attendances }));
+    expect([...noTeams.querySelectorAll('h2')].map((e) => e.textContent)).toEqual(['Confermati (4)']);
+  });
+
   it('loads the match and shows the admin tools on an open match: sign up and delete', async () => {
     const root = await show(page(ADMIN, match()));
     expect(root.textContent).toContain('Campo Prova');

@@ -818,6 +818,9 @@ input.is-locked { opacity: 0.75; cursor: not-allowed; background: var(--surface)
 .lightbox__img { max-width: 100%; max-height: calc(100dvh - 9rem); width: auto; height: auto; margin: auto; object-fit: contain; min-height: 0; }
 .lightbox__nav { font-size: 1.6rem; line-height: 1; padding: 0.4rem 0.7rem; }
 .photo-uploader { margin-top: 0.5rem; }
+.team-label { margin: 0.6rem 0 0.3rem; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.team-label--a { color: var(--team-a); }
+.team-label--b { color: var(--team-b); }
 .guest-panel { margin-top: 0.75rem; border: 1px dashed rgba(255, 255, 255, 0.18); border-radius: 10px; padding: 0.5rem 0.75rem; }
 .guest-panel summary { cursor: pointer; font-weight: 700; color: var(--primary); padding: 0.25rem 0; }
 .guest-form { margin-top: 0.5rem; }
