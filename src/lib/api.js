@@ -255,14 +255,12 @@ export const adminSetMemberName = (sb, target, fullName) => run(sb.rpc('admin_se
 
 // Campioncini (caricature). Il file va su Storage solo se un admin: lo impone la policy del bucket.
 export const adminSetChampion = (sb, target, path) => run(sb.rpc('admin_set_champion', { p_target: target, p_path: path || null }));
-export const setChampionTheme = (sb, target, theme) => run(sb.rpc('set_champion_theme', { p_target: target, p_theme: theme }));
 export const adminSetRosterChampion = (sb, entryId, path) => run(sb.rpc('admin_set_roster_champion', { p_entry_id: entryId, p_path: path || null }));
-export const adminSetRosterTheme = (sb, entryId, theme) => run(sb.rpc('admin_set_roster_theme', { p_entry_id: entryId, p_theme: theme }));
 
 // Il campioncino sta sul profilo ('profile') oppure, prima del primo accesso, sul collega in elenco ('roster').
 const CHAMPION_TARGETS = {
-  profile: { table: 'profiles', setPath: adminSetChampion, setTheme: setChampionTheme },
-  roster: { table: 'roster_entries', setPath: adminSetRosterChampion, setTheme: adminSetRosterTheme },
+  profile: { table: 'profiles', setPath: adminSetChampion },
+  roster: { table: 'roster_entries', setPath: adminSetRosterChampion },
 };
 export const championTarget = (kind = 'profile') => CHAMPION_TARGETS[kind] || CHAMPION_TARGETS.profile;
 

@@ -1,26 +1,12 @@
 // Campioncini: immagini PNG in Supabase Storage (bucket pubblico 'champions'). Nel profilo c'è solo il percorso, validato come nel database.
-export const CHAMPION_THEMES = {
-  nerazzurro: 'Nerazzurro',
-  rossonero: 'Rossonero',
-  azzurro: 'Azzurro',
-  bianconero: 'Bianconero',
-  giallorosso: 'Giallorosso',
-  biancoceleste: 'Biancoceleste',
-  viola: 'Viola',
-  granata: 'Granata',
-  rossoblu: 'Rossoblu',
-  gialloblu: 'Gialloblu',
-  neroverde: 'Neroverde',
-  campo: 'Campo',
-};
-
-export const DEFAULT_THEME = 'nerazzurro';
+// Lo sfondo della carta è uno solo per tutti: il campo da calcio. (Il database conserva ancora la vecchia scelta del tema, ma non si usa più.)
+export const CHAMPION_THEME = 'campo';
 
 const PATH = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.png$/;
 
 export const isChampionPath = (path) => PATH.test(String(path ?? ''));
 
-export const themeOf = (player) => (player?.champion_theme in CHAMPION_THEMES ? player.champion_theme : DEFAULT_THEME);
+export const themeOf = () => CHAMPION_THEME;
 
 // Indirizzo pubblico dell'immagine, oppure null se il percorso non è valido o Supabase non è configurato.
 export function championUrl(path, base = import.meta.env?.VITE_SUPABASE_URL) {

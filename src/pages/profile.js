@@ -2,7 +2,7 @@ import { h } from '../lib/dom.js';
 import { adminUpdateProfile, setMyTagline, updateMyProfile } from '../lib/api.js';
 import { setFlash } from '../lib/flash.js';
 import { profileForm } from '../components/profileForm.js';
-import { championUploader, themePicker } from '../components/championAdmin.js';
+import { championUploader } from '../components/championAdmin.js';
 import { emailPrefsCard } from '../components/emailPrefs.js';
 
 export function profilePage({ supabase, profile, refresh }) {
@@ -41,9 +41,8 @@ export function profilePage({ supabase, profile, refresh }) {
       cancelHref: myCard,
       save,
     }),
-    // Il campioncino lo carica un admin; il giocatore sceglie solo lo sfondo della propria carta.
-    isAdmin ? championUploader({ supabase, player: profile, refresh })
-      : profile.champion_path && h('div', { class: 'card' }, h('h2', {}, 'La tua carta'), themePicker({ supabase, player: profile, refresh })),
+    // Il campioncino lo carica un admin; lo sfondo della carta è uno solo (il campo) per tutti.
+    isAdmin && championUploader({ supabase, player: profile, refresh }),
     emailPrefsCard({ supabase, userId: profile.id }),
   );
 }

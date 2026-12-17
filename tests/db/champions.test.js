@@ -1,5 +1,4 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { CHAMPION_THEMES } from '../../src/lib/champion.js';
 import { createDb, createUser, rpc } from './helpers.js';
 
 let db;
@@ -71,8 +70,9 @@ describe('set_champion_theme', () => {
     await expect(rpc(db, member, `select public.set_champion_theme($1, null)`, [member])).rejects.toThrow(/Tema non valido/);
   });
 
-  it('accepts exactly the themes the site offers, in the function and in the column constraint', async () => {
-    for (const theme of Object.keys(CHAMPION_THEMES)) {
+  it('still accepts the themes stored by the database (the site no longer offers a choice), and rejects anything else', async () => {
+    const themes = ['nerazzurro', 'rossonero', 'azzurro', 'bianconero', 'giallorosso', 'biancoceleste', 'viola', 'granata', 'rossoblu', 'gialloblu', 'neroverde', 'campo'];
+    for (const theme of themes) {
       await rpc(db, member, `select public.set_champion_theme($1, $2)`, [member, theme]);
       expect((await champion(member)).champion_theme).toBe(theme);
     }

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  CHAMPION_THEMES, checkSourceFile, championUrl, isChampionPath, newChampionPath, themeOf,
+  CHAMPION_THEME, checkSourceFile, championUrl, isChampionPath, newChampionPath, themeOf,
 } from '../src/lib/champion.js';
 
 const PLAYER = '0a1b2c3d-1111-4222-8333-444455556666';
@@ -28,19 +28,17 @@ describe('champion urls', () => {
     expect(newChampionPath(PLAYER)).not.toBe(path);
   });
 
-  it('falls back to the default theme for anything unknown', () => {
-    expect(themeOf({ champion_theme: 'campo' })).toBe('campo');
-    for (const value of [undefined, null, 'oro', '']) expect(themeOf({ champion_theme: value })).toBe('nerazzurro');
-    expect(Object.keys(CHAMPION_THEMES)).toEqual([
-      'nerazzurro', 'rossonero', 'azzurro', 'bianconero', 'giallorosso', 'biancoceleste', 'viola', 'granata', 'rossoblu', 'gialloblu', 'neroverde', 'campo',
-    ]);
+  it('uses a single pitch background for every champion card, whatever theme the database still holds', () => {
+    expect(themeOf({ champion_theme: 'rossonero' })).toBe('campo');
+    expect(themeOf(undefined)).toBe('campo');
+    expect(CHAMPION_THEME).toBe('campo');
   });
 
-  it('has a background style and a picker chip for every theme', () => {
+  it('has the pitch background style, and none of the old team colours', () => {
     const css = readFileSync(join(import.meta.dirname, '..', 'src', 'styles', 'main.css'), 'utf8');
-    for (const theme of Object.keys(CHAMPION_THEMES)) {
-      expect(css, `sfondo di ${theme}`).toContain(`.champion--${theme}`);
-      expect(css, `chip di ${theme}`).toContain(`.theme-chip--${theme}`);
+    expect(css).toContain('.champion--campo');
+    for (const old of ['nerazzurro', 'rossonero', 'bianconero', 'giallorosso', 'biancoceleste', 'granata', 'rossoblu', 'gialloblu', 'neroverde', 'theme-chip']) {
+      expect(css, old).not.toContain(old);
     }
   });
 });

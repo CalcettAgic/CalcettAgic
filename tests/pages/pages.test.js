@@ -831,8 +831,8 @@ describe('campioncini', () => {
   beforeAll(() => vi.stubEnv('VITE_SUPABASE_URL', 'https://abc.supabase.co'));
   afterAll(() => vi.unstubAllEnvs());
 
-  it('shows the champion card with the chosen theme on the player page, and the plain card without one', async () => {
-    const withIt = await show(playerPage({ supabase: fakeSupabase({ tables: { profiles: [withChampion] } }), profile: ADMIN, params: { id: 'u2' }, refresh() {} }));
+  it('shows the champion card on the pitch background on the player page, and the plain card without one', async () => {
+    const withIt = await show(playerPage({ supabase: fakeSupabase({ tables: { profiles: [{ ...withChampion, champion_theme: 'rossonero' }] } }), profile: ADMIN, params: { id: 'u2' }, refresh() {} }));
     expect(withIt.querySelector('.champion--campo .champion__figure').getAttribute('src')).toBe(URL);
     // La carta tecnica con le caratteristiche resta, sotto.
     expect(withIt.querySelector('.fut-wrap .fut')).not.toBeNull();
@@ -849,20 +849,18 @@ describe('campioncini', () => {
     expect(broken.querySelector('.avatar--champion')).toBeNull();
   });
 
-  it('gives admins the uploader on the edit page and members only the theme picker', async () => {
+  it('gives admins the uploader on the edit page and members nothing to change: the background is the pitch for everyone', async () => {
     const supabase = fakeSupabase({ tables: { profiles: [withChampion] } });
     const admin = await show(playerEditPage({ supabase, profile: ADMIN, params: { id: 'u2' }, refresh() {} }));
-    expect(buttonsOf(admin)).toEqual(expect.arrayContaining(['Sostituisci', 'Rimuovi', 'Nerazzurro', 'Campo']));
+    expect(buttonsOf(admin)).toEqual(expect.arrayContaining(['Sostituisci', 'Rimuovi']));
+    expect(buttonsOf(admin)).not.toEqual(expect.arrayContaining(['Nerazzurro']));
     expect(admin.querySelector('input[type="file"]').getAttribute('accept')).toBe('image/png');
 
     const member = await show(profilePage({ supabase, profile: withChampion, refresh() {} }));
-    expect(buttonsOf(member)).toEqual(expect.arrayContaining(['Nerazzurro', 'Rossonero', 'Azzurro', 'Campo']));
+    expect(buttonsOf(member)).not.toEqual(expect.arrayContaining(['Nerazzurro']));
     expect(member.querySelector('input[type="file"]')).toBeNull();
     expect(buttonsOf(member)).not.toContain('Sostituisci');
-
-    // Senza campioncino il giocatore non vede nulla di nuovo.
-    const plain = await show(profilePage({ supabase, profile: MEMBER, refresh() {} }));
-    expect(buttonsOf(plain)).not.toContain('Campo');
+    expect(member.textContent).not.toContain('La tua carta');
   });
 
   it('draws pitch players as the full champion figure, or a dot with the initials without one', async () => {
