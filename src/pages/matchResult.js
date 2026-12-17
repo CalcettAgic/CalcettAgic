@@ -2,7 +2,7 @@ import { h } from '../lib/dom.js';
 import { getMatch, listAttributes, setMatchResult } from '../lib/api.js';
 import { setFlash } from '../lib/flash.js';
 import { confirmedPlayers, savedLineup } from '../lib/lineup.js';
-import { canEnterResult, validateResult } from '../lib/results.js';
+import { canEnterResult, missingScorersMessage, validateResult } from '../lib/results.js';
 import { errorBox } from '../components/ui.js';
 
 function stepper(value, label, onChange) {
@@ -82,14 +82,26 @@ export async function matchResultPage({ supabase, profile, params }) {
   const error = errorBox();
   const submit = h('button', { type: 'submit', class: 'btn btn--primary' }, match.result_at ? 'Salva correzione' : 'Salva risultato');
 
+  const statList = () => [...stats.entries()].map(([player_id, s]) => ({ player_id, ...s }))
+    .filter((s) => s.goals > 0 || s.own_goals > 0 || s.assists > 0 || s.conceded != null);
+  const missingNow = () => missingScorersMessage(Number(scoreA.value), Number(scoreB.value), statList(), teamOf);
+  // Avviso sempre aggiornato (non blocca): i gol senza marcatore non entrano in Capocannoniere e Assistman.
+  const hint = h('p', { class: 'notice', role: 'status', hidden: true });
+  const updateHint = () => {
+    const message = scoreA.value === '' || scoreB.value === '' ? null : missingNow();
+    hint.textContent = message || '';
+    hint.hidden = !message;
+  };
+
   async function onSubmit(event) {
     event.preventDefault();
     const a = Number(scoreA.value);
     const b = Number(scoreB.value);
-    const list = [...stats.entries()].map(([player_id, s]) => ({ player_id, ...s }))
-      .filter((s) => s.goals > 0 || s.own_goals > 0 || s.assists > 0 || s.conceded != null);
+    const list = statList();
     const invalid = validateResult(a, b, list, teamOf);
     if (invalid) return error.show(invalid);
+    const missing = missingNow();
+    if (missing && !window.confirm(`${missing}\n\nSalvare lo stesso?`)) return;
     submit.disabled = true;
     error.show('');
     try {
@@ -103,20 +115,27 @@ export async function matchResultPage({ supabase, profile, params }) {
     window.location.hash = `#/matches/${match.id}`;
   }
 
-  return h('section', { class: 'stack stack--narrow' },
-    back,
-    h('h1', {}, match.result_at ? 'Correggi risultato' : 'Inserisci risultato'),
-    h('form', { class: 'card form form--wide', onSubmit },
+  const form = h('form', { class: 'card form form--wide', onSubmit },
       h('div', { class: 'scoreboard scoreboard--edit' },
         h('span', { class: 'scoreboard__team scoreboard__team--a' }, 'Squadra A'), scoreA,
         h('span', { class: 'scoreboard__sep' }, '–'),
         scoreB, h('span', { class: 'scoreboard__team scoreboard__team--b' }, 'Squadra B')),
-      h('p', { class: 'muted small' }, 'Facoltativi: i gol valgono per la propria squadra, gli autogol (AG) per gli avversari. 🅰️ sono gli assist. Con 🧤 segni chi ha fatto un turno in porta e quanti gol ha subito in quel turno.'),
+      hint,
+      h('p', { class: 'muted small' }, 'I marcatori sono facoltativi, ma senza non entrano in Capocannoniere e Assistman: i gol valgono per la propria squadra, gli autogol (AG) per gli avversari. 🅰️ sono gli assist. Con 🧤 segni chi ha fatto un turno in porta e quanti gol ha subito in quel turno.'),
       h('h2', {}, 'Squadra A'), h('ul', { class: 'result-list' }, lineup.a.map(playerRow)),
       h('h2', {}, 'Squadra B'), h('ul', { class: 'result-list' }, lineup.b.map(playerRow)),
       !match.result_at && h('p', { class: 'notice' }, 'Dopo il salvataggio squadre e presenze si bloccano e si aprono le votazioni per 48 ore.'),
       error,
       h('div', { class: 'btn-row' }, submit, h('a', { class: 'btn btn--ghost', href: `#/matches/${match.id}` }, 'Annulla')),
-    ),
+    );
+  // I pulsanti + e − e i punteggi cambiano i dati: l'avviso si rinfresca a ogni tocco o digitazione.
+  form.addEventListener('click', updateHint);
+  form.addEventListener('input', updateHint);
+  updateHint();
+
+  return h('section', { class: 'stack stack--narrow' },
+    back,
+    h('h1', {}, match.result_at ? 'Correggi risultato' : 'Inserisci risultato'),
+    form,
   );
 }

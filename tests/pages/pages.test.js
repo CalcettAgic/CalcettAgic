@@ -537,8 +537,20 @@ describe('result form', () => {
     expect(keeper.querySelector('.stepper[aria-label^="Gol subiti"]').hidden).toBe(false);
     press(keeper, 'Gol subiti da Luca Blu in porta: più uno');
 
+    // Il risultato è 2–1 ma c'è un solo marcatore: l'avviso lo dice, e prima di salvare si chiede conferma.
+    expect(root.querySelector('p.notice[role="status"]').hidden).toBe(false);
+    expect(root.querySelector('p.notice[role="status"]').textContent).toBe('Mancano i marcatori di 1 gol della Squadra A e 1 gol della Squadra B: quei gol non contano per il Capocannoniere.');
+    const originalConfirm = window.confirm;
+    window.confirm = vi.fn().mockReturnValue(false);
     root.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
     await wait();
+    expect(window.confirm).toHaveBeenCalledOnce();
+    expect(calls.some(([n]) => n === 'set_match_result')).toBe(false);
+
+    window.confirm = vi.fn().mockReturnValue(true);
+    root.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    await wait();
+    window.confirm = originalConfirm;
     const [name, args] = calls.find(([n]) => n === 'set_match_result');
     expect(name).toBe('set_match_result');
     expect(args.p_stats).toEqual(expect.arrayContaining([
@@ -547,6 +559,32 @@ describe('result form', () => {
       expect.objectContaining({ player_id: 'u5', conceded: 1 }),
     ]));
     expect(args.p_stats.some((s) => s.player_id === 'u4')).toBe(false);
+    window.location.hash = '';
+  });
+
+  it('shows no warning, and saves without asking, once every goal has its scorer', async () => {
+    const ps = { u2: MEMBER, u3: player('u3', 'Fede Coppola'), u4: player('u4', 'Anna Neri'), u5: player('u5', 'Luca Blu') };
+    const rows = [['u2', 'A'], ['u3', 'A'], ['u4', 'B'], ['u5', 'B']];
+    const played = match({
+      starts_at: hours(-3), ends_at: hours(-2), result_at: hours(-1), ratings_close_at: hours(40), score_a: 2, score_b: 0,
+      attendances: rows.map(([id]) => ({ player_id: id, status: 'confirmed', waitlist_pos: null, player: ps[id] })),
+      match_teams: rows.map(([id, team], i) => ({ player_id: id, team, slot: i % 2, gk_order: (i % 2) + 1 })),
+      match_player_stats: [{ player_id: 'u2', goals: 2, own_goals: 0, assists: 0, conceded: null }],
+    });
+    const calls = [];
+    const supabase = fakeSupabase({ tables: { matches: [played], profiles: Object.values(ps) } });
+    const rpc = supabase.rpc;
+    supabase.rpc = (name, args) => { calls.push(name); return rpc(name, args); };
+    const root = await show(matchResultPage({ supabase, profile: ORGANIZER, params: { id: played.id } }));
+    expect(root.querySelector('p.notice[role="status"]').hidden).toBe(true);
+
+    const originalConfirm = window.confirm;
+    window.confirm = vi.fn();
+    root.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    await wait();
+    expect(window.confirm).not.toHaveBeenCalled();
+    window.confirm = originalConfirm;
+    expect(calls).toContain('set_match_result');
     window.location.hash = '';
   });
 });

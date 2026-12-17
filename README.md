@@ -76,6 +76,7 @@ I video non stanno sul sito: restano su Google Drive. Il database salva solo l'I
 ## Risultato e votazioni
 
 - Il risultato lo inseriscono organizzatore e admin, a partita iniziata e con le squadre salvate. Da quel momento squadre e presenze sono bloccate.
+- **Marcatori**: sono facoltativi, ma senza non entrano in Capocannoniere e Assistman. Nel modulo un avviso giallo dice quanti gol del risultato non hanno ancora un marcatore (si aggiorna a ogni tocco) e, se provi a salvare così, chiede conferma ("Salvare lo stesso?"). Gli autogol valgono come gol della squadra avversaria.
 - Per 48 ore chi ha giocato vota tutti gli altri: voto generale 1–10 obbligatorio; tecnica, tattica, impegno, fair play e prestazione facoltativi (se vuoti valgono come il voto generale). MVP e "com'è stata la partita" facoltativi.
 - **Chiusura automatica**: appena ha votato l'ultimo giocatore della partita (tutti i giocatori hanno dato i voti agli altri) la partita si chiude da sola, senza aspettare le 48 ore: aggiorna le valutazioni, elegge l'MVP e calcola il Match Quality. Chi ha già votato può correggere il voto solo finché manca qualcuno. Se un admin riapre una partita in cui hanno votato tutti, la prima correzione di un voto la richiude.
 - **Chiusura anticipata** (admin): "Chiudi le votazioni ora" nel riquadro del risultato, per quando qualcuno non vota e non si vuole aspettare. La partita si chiude subito come allo scadere delle 48 ore.

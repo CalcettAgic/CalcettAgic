@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canEnterResult, goalsFromStats, matchPhase, outcome, timeLeft, validateResult } from '../src/lib/results.js';
+import { canEnterResult, goalsFromStats, matchPhase, missingScorersMessage, outcome, timeLeft, validateResult } from '../src/lib/results.js';
 
 const now = new Date('2026-12-20T20:00:00Z');
 const base = { status: 'scheduled', starts_at: '2026-12-20T18:00:00Z', created_by: 'org' };
@@ -38,6 +38,17 @@ describe('result validation', () => {
     expect(validateResult(1, 2, [{ player_id: 'a1', goals: 2 }], teamOf)).toMatch(/superano/);
     expect(validateResult(-1, 2, [], teamOf)).toMatch(/valido/);
     expect(validateResult(1.5, 2, [], teamOf)).toMatch(/valido/);
+  });
+
+  it('warns, without blocking, when some goals of the result have no scorer', () => {
+    expect(missingScorersMessage(10, 1, [], teamOf)).toMatch(/nessun marcatore/);
+    expect(missingScorersMessage(3, 2, [{ player_id: 'a1', goals: 3 }, { player_id: 'b1', goals: 2 }], teamOf)).toBeNull();
+    expect(missingScorersMessage(3, 2, [{ player_id: 'a1', goals: 1 }], teamOf)).toBe('Mancano i marcatori di 2 gol della Squadra A e 2 gol della Squadra B: quei gol non contano per il Capocannoniere.');
+    expect(missingScorersMessage(1, 2, [{ player_id: 'a1', goals: 1 }], teamOf)).toMatch(/2 gol della Squadra B/);
+    // Un autogol vale come gol della squadra avversaria.
+    expect(missingScorersMessage(1, 1, [{ player_id: 'a1', goals: 1 }, { player_id: 'a1', own_goals: 1 }], teamOf)).toBeNull();
+    expect(missingScorersMessage(0, 0, [], teamOf)).toBeNull();
+    expect(missingScorersMessage(NaN, 2, [], teamOf)).toBeNull();
   });
 
   it('checks that assists and goals conceded by goalkeepers fit the score of each team', () => {

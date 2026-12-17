@@ -52,6 +52,20 @@ export function validateResult(scoreA, scoreB, stats, teamOf) {
   return null;
 }
 
+// Avviso (non blocca il salvataggio) se dei gol del risultato manca il marcatore: quei gol non contano per Capocannoniere e Assistman.
+// Restituisce il testo, oppure null se tutti i gol hanno un marcatore (o il risultato non è valido/è 0-0).
+export function missingScorersMessage(scoreA, scoreB, stats, teamOf) {
+  const valid = (n) => Number.isInteger(n) && n >= 0 && n <= 99;
+  if (!valid(scoreA) || !valid(scoreB) || scoreA + scoreB === 0) return null;
+  const got = goalsFromStats(stats, teamOf);
+  const missing = { A: Math.max(0, scoreA - got.A), B: Math.max(0, scoreB - got.B) };
+  const total = missing.A + missing.B;
+  if (total === 0) return null;
+  if (total === scoreA + scoreB) return 'Non hai inserito nessun marcatore: Capocannoniere e Assistman non conteranno i gol di questa partita.';
+  const parts = ['A', 'B'].filter((team) => missing[team] > 0).map((team) => `${missing[team]} gol della Squadra ${team}`);
+  return `Mancano i marcatori di ${parts.join(' e ')}: quei gol non contano per il Capocannoniere.`;
+}
+
 // Tempo rimanente leggibile ("1 g 3 h", "45 min").
 export function timeLeft(until, now = new Date()) {
   const ms = new Date(until) - now;
