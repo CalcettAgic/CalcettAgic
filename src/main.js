@@ -25,8 +25,9 @@ import { leaderboardsPage } from './pages/leaderboards.js';
 import { highlightsPage } from './pages/highlights.js';
 import { photosPage } from './pages/photos.js';
 import { adminWelcomePage } from './pages/adminWelcome.js';
-import { getAdminTermsVersion, getCurrentMvp, getMyGmailGrant, listNotificationSettings, listPendingNotifications, saveGmailGrant } from './lib/api.js';
+import { getAdminTermsVersion, getCurrentMvp, getInjuredPlayers, getMyGmailGrant, listNotificationSettings, listPendingNotifications, saveGmailGrant } from './lib/api.js';
 import { setCurrentMvp } from './lib/currentMvp.js';
+import { setInjuredPlayers } from './lib/injured.js';
 import { finishGmailConnect } from './lib/gmail.js';
 import { setFlash } from './lib/flash.js';
 import { gmailBanner } from './components/gmailBanner.js';
@@ -83,12 +84,14 @@ async function fetchProfile(session) {
   return data;
 }
 
-// L'MVP del momento serve a molti componenti: si legge una volta ogni mezzo minuto (e dopo ogni refresh) solo per chi e' dentro.
+// L'MVP del momento e gli infortunati servono a molti componenti: si leggono una volta ogni mezzo minuto (e dopo ogni refresh) solo per chi e' dentro.
 const mvpCache = { at: 0 };
 async function loadCurrentMvp(view) {
   if (['login', 'pending', 'blocked', 'admin-welcome'].includes(view)) return;
   if (Date.now() - mvpCache.at > 30000) {
-    setCurrentMvp(await getCurrentMvp(supabase).catch(() => null));
+    const [mvp, injured] = await Promise.all([getCurrentMvp(supabase).catch(() => null), getInjuredPlayers(supabase).catch(() => [])]);
+    setCurrentMvp(mvp);
+    setInjuredPlayers(injured);
     mvpCache.at = Date.now();
   }
 }

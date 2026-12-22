@@ -1,9 +1,9 @@
 import { h, svg } from '../lib/dom.js';
-import { ROLE_LABELS, ROLE_SHORT } from '../lib/labels.js';
-import { hasAttributes, overall, overallTier, roleRating, tierLabel } from '../lib/ratings.js';
+import { ROLE_SHORT } from '../lib/labels.js';
+import { hasAttributes, overall, overallTier, tierLabel } from '../lib/ratings.js';
 
-// Pannello "scheda tecnica" in stile videogioco di calcio: anello con l'Overall, radar delle doti, elenco dei valori e un mini-campo
-// con i ruoli in cui il giocatore può giocare. Tutto disegnato qui (SVG e CSS), nessuna immagine di terzi.
+// Doti del giocatore in stile videogioco di calcio: anello con l'Overall, radar delle doti ed elenco dei valori con barre.
+// Tutto disegnato qui (SVG e CSS), nessuna immagine di terzi.
 
 // Sei doti sul radar, nell'ordine degli assi (in alto e in senso orario).
 export const RADAR_AXES = [
@@ -15,26 +15,7 @@ const LIST = [
   ['physical', 'FIS'], ['defending', 'DIF'], ['stamina', 'RES'], ['vision', 'VIS'],
 ];
 
-// Righe del campo dall'alto (attacco) al basso (porta).
-export const PITCH_ROWS = ['FWD', 'MID', 'DEF', 'GK'];
 const TIER_COLORS = { none: '#7f8da8', bronze: '#e0a370', silver: '#dfe6f1', gold: '#f7d774', rare: '#ffcf3d', elite: '#37d4ff', icon: '#ff8bd8' };
-
-// Quanto bene il giocatore sta in un ruolo: 'main' (ruolo preferito), 'alt' (ruolo secondario), 'ok' (valutazione vicina al suo meglio),
-// 'low' (altrimenti). Il portiere conta solo se è preferito o secondario: le sue doti da portiere sono un'altra cosa.
-export function roleFit(player, attrs) {
-  const preferred = player.preferred_role || 'MID';
-  const secondary = new Set(player.secondary_roles || []);
-  const ratings = Object.fromEntries(PITCH_ROWS.map((role) => [role, roleRating(attrs, role)]));
-  const best = Math.max(...['FWD', 'MID', 'DEF'].map((role) => ratings[role]));
-  return Object.fromEntries(PITCH_ROWS.map((role) => {
-    const value = Math.round(ratings[role]);
-    let level = 'low';
-    if (role === preferred) level = 'main';
-    else if (secondary.has(role)) level = 'alt';
-    else if (role !== 'GK' && ratings[role] >= best - 6) level = 'ok';
-    return [role, { value, level }];
-  }));
-}
 
 // Punti del poligono del radar: valore 0-99 sull'asse i, con centro (cx, cy) e raggio r.
 export function radarPoints(values, cx, cy, r) {
@@ -87,31 +68,16 @@ function stat(key, label, attrs) {
     h('strong', { class: 'pes__stat-value' }, String(value)));
 }
 
-// Mini-campo in verticale: attacco in alto, porta in basso. Ogni zona è colorata in base a quanto il giocatore ci sta bene (solo colori, niente numeri).
-const LEVEL_TEXT = { main: 'ruolo preferito', alt: 'ruolo secondario', ok: 'ci sta bene', low: 'meno adatto' };
-
-function pitch(fit) {
-  const legend = [['main', 'Ruolo preferito'], ['alt', 'Ruolo secondario'], ['ok', 'Ci sta bene'], ['low', 'Meno adatto']];
-  return h('div', { class: 'pes__pitch-wrap' },
-    h('div', { class: 'pes__pitch', role: 'img', 'aria-label': `Ruoli: ${PITCH_ROWS.map((role) => `${ROLE_LABELS[role]} ${LEVEL_TEXT[fit[role].level]}`).join(', ')}` },
-      PITCH_ROWS.map((role) => h('div', { class: `pes__row pes__row--${role === 'GK' ? 'gk' : 'field'}` },
-        (role === 'GK' ? [1] : [0, 1, 2]).map(() => h('span', { class: `pes__zone pes__zone--${fit[role].level}`, title: `${ROLE_LABELS[role]}: ${LEVEL_TEXT[fit[role].level]}` },
-          ROLE_SHORT[role]))))),
-    h('ul', { class: 'pes__legend' }, legend.map(([level, text]) => h('li', {}, h('span', { class: `pes__dot pes__dot--${level}` }), text))));
-}
-
-// player: profilo (preferred_role, secondary_roles); attrs: le sue caratteristiche. Restituisce null se non sono ancora state impostate.
+// player: profilo (preferred_role); attrs: le sue caratteristiche. Restituisce null se non sono ancora state impostate.
 export function pesPanel({ player, attrs }) {
   if (!hasAttributes(attrs)) return null;
   const value = overall(attrs, player.preferred_role);
   const tier = overallTier(value);
-  const fit = roleFit(player, attrs);
   return h('div', { class: 'pes' },
     h('div', { class: 'pes__ovr' },
       ring(value, tier),
       h('span', { class: 'pes__role' }, ROLE_SHORT[player.preferred_role || 'MID']),
       h('span', { class: 'pes__tier' }, tierLabel(value))),
     radar(attrs),
-    h('ul', { class: 'pes__stats' }, LIST.map(([key, label]) => stat(key, label, attrs))),
-    pitch(fit));
+    h('ul', { class: 'pes__stats' }, LIST.map(([key, label]) => stat(key, label, attrs))));
 }

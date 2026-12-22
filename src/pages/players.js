@@ -1,10 +1,10 @@
 import { h } from '../lib/dom.js';
 import {
-  getAttributes, getLeaderboard, getPlayer, getPlayerHistory, listAllAttributeHistory, listAttributeHistory, listAttributes, listPlayerHighlights, listPlayers,
+  getAttributes, getLeaderboard, getPlayer, getPlayerHistory, listAllAttributeHistory, listAttributeHistory, listAttributes, listPlayerHighlights, listPlayerPresences, listPlayers,
   listWaitingRoster,
 } from '../lib/api.js';
 import { peekFlash } from '../lib/flash.js';
-import { FOOT_LABELS, ROLE_LABELS, displayName } from '../lib/labels.js';
+import { FOOT_LABELS, ROLE_LABELS, ROLE_SHORT, displayName } from '../lib/labels.js';
 import { hasAttributes, overall } from '../lib/ratings.js';
 import { formString, overallSeries, overallTrend } from '../lib/stats.js';
 import { championCard } from '../components/championCard.js';
@@ -13,6 +13,7 @@ import { avatar } from '../components/avatar.js';
 import { highlightGrid } from '../components/highlights.js';
 import { overallChart } from '../components/overallChart.js';
 import { pesPanel } from '../components/pesPanel.js';
+import { presenceGrid } from '../components/presenceGrid.js';
 import { overallBadge, playerCard } from '../components/playerCard.js';
 import { playerStats } from '../components/playerStats.js';
 import { trendBadge } from '../components/trendBadge.js';
@@ -74,22 +75,26 @@ export async function waitingPage({ supabase, params }) {
   const hasChampion = Boolean(championUrl(entry.champion_path));
   return h('section', { class: 'stack' },
     h('a', { class: 'muted small', href: '#/players' }, '← Giocatori'),
-    h('div', { class: 'player-layout' },
-      hasChampion ? championCard(entry, attrs) : playerCard(entry, attrs),
-      h('div', { class: 'card' },
-        h('h1', {}, entry.full_name),
-        h('p', { class: 'muted' }, 'Non ha ancora fatto il primo accesso: appena entra, questa scheda diventa sua.'),
-        h('dl', { class: 'facts' },
-          h('dt', {}, 'Ruolo preferito'), h('dd', {}, ROLE_LABELS[entry.preferred_role] || '-'),
-          h('dt', {}, 'Piede'), h('dd', {}, FOOT_LABELS[entry.foot] || '-')))),
-    hasChampion && hasAttributes(attrs) && h('div', { class: 'fut-wrap' }, playerCard(entry, attrs)));
+    h('div', { class: 'player-grid' },
+      h('div', { class: 'player-col player-col--side' },
+        hasChampion ? championCard(entry, attrs) : playerCard(entry, attrs),
+        hasChampion && hasAttributes(attrs) && h('div', { class: 'fut-wrap' }, playerCard(entry, attrs))),
+      h('div', { class: 'player-col player-col--main' },
+        h('div', { class: 'card' },
+          h('div', { class: 'profile-head' }, h('h1', {}, entry.full_name)),
+          h('div', { class: 'profile-tags' },
+            roleChip(entry.preferred_role),
+            entry.foot && h('span', { class: 'chip', title: 'Piede preferito' }, `Piede ${FOOT_LABELS[entry.foot].toLowerCase()}`)),
+          h('p', { class: 'muted' }, 'Non ha ancora fatto il primo accesso: appena entra, questa scheda diventa sua.'),
+          pesPanel({ player: entry, attrs })))));
 }
 
 export async function playerPage({ supabase, profile, params, embedded = false }) {
-  const [p, attrs, board, history, attrHistory, highlights] = await Promise.all([
+  const [p, attrs, board, history, attrHistory, highlights, presences] = await Promise.all([
     getPlayer(supabase, params.id), getAttributes(supabase, params.id),
     getLeaderboard(supabase), getPlayerHistory(supabase, params.id), listAttributeHistory(supabase, params.id),
     listPlayerHighlights(supabase, params.id).catch(() => []),
+    listPlayerPresences(supabase, params.id).catch(() => []),
   ]);
   if (!p) return h('p', { class: 'alert' }, 'Giocatore non trovato.');
 
@@ -99,7 +104,6 @@ export async function playerPage({ supabase, profile, params, embedded = false }
   const form = formString(history);
   const trend = overallTrend(series);
 
-  const fact = (label, value) => [h('dt', {}, label), h('dd', {}, value || '-')];
   const isMe = p.id === profile.id;
   const flash = embedded ? null : peekFlash();
   const hasChampion = Boolean(championUrl(p.champion_path));
@@ -115,36 +119,38 @@ export async function playerPage({ supabase, profile, params, embedded = false }
       ? h('div', { class: 'card' }, h('h2', {}, 'Statistiche'), playerStats(stats, history))
       : h('div', { class: 'card' }, h('h2', {}, 'Statistiche'), h('p', { class: 'muted' }, 'Non disponibili: il giocatore non è più attivo.')),
   ];
+  // Una sola griglia a due colonne: a sinistra le carte (campioncino + carta tecnica), a destra la scheda del profilo e le card.
+  // Sul telefono diventa una colonna con l'ordine: carta del campioncino, scheda, carta tecnica, card.
+  const profileCard = h('div', { class: 'card' },
+    h('div', { class: 'profile-head' },
+      h('h1', {}, p.full_name),
+      p.nickname && h('span', { class: 'profile-head__nick' }, `"${p.nickname}"`)),
+    p.tagline && h('p', { class: 'tagline' }, `“${p.tagline}”`),
+    h('div', { class: 'profile-tags' },
+      roleChip(p.preferred_role),
+      (p.secondary_roles || []).map((r) => h('span', { class: 'chip', title: ROLE_LABELS[r] }, `+ ${ROLE_SHORT[r]}`)),
+      p.foot && h('span', { class: 'chip', title: 'Piede preferito' }, `Piede ${FOOT_LABELS[p.foot].toLowerCase()}`)),
+    (trend || form.length > 0) && h('div', { class: 'profile-meta' },
+      trend && h('p', { class: 'trend-line' }, h('span', { class: 'muted small' }, 'Overall '), trendBadge(trend),
+        h('span', { class: 'muted small' }, trend.since === 'month' ? ' negli ultimi 30 giorni' : ' dalla prima valutazione')),
+      form.length > 0 && h('p', { class: 'form-strip', 'aria-label': 'Ultime partite' },
+        h('span', { class: 'muted small' }, 'Ultime partite '), form.map((l) => h('span', { class: `result-badge result-badge--${l}` }, l)))),
+    pesPanel({ player: p, attrs }),
+    attrs && h('p', { class: 'muted small' }, `Ultima valutazione: ${new Date(attrs.updated_at).toLocaleDateString('it-IT')}`),
+    h('div', { class: 'btn-row' },
+      isMe && h('a', { class: 'btn', href: '#/profile' }, 'Modifica il mio profilo'),
+      profile.app_role === 'admin' && !isMe && h('a', { class: 'btn', href: `#/players/${p.id}/edit` }, 'Modifica profilo'),
+      profile.app_role === 'admin' && h('a', { class: 'btn btn--primary', href: `#/players/${p.id}/ratings` }, 'Modifica valutazioni')));
+
   return h('section', { class: 'stack' },
     !embedded && h('a', { class: 'muted small', href: '#/players' }, '← Giocatori'),
     flash && h('p', { class: 'notice', role: 'status' }, flash),
-    h('div', { class: 'player-layout' },
-      hasChampion ? championCard(p, attrs) : playerCard(p, attrs),
-      h('div', { class: 'card' },
-        h('h1', {}, p.full_name),
-        p.nickname && h('p', { class: 'muted' }, `"${p.nickname}"`),
-        p.tagline && h('p', { class: 'tagline' }, `“${p.tagline}”`),
-        trend && h('p', { class: 'trend-line' }, h('span', { class: 'muted small' }, 'Overall '), trendBadge(trend),
-          h('span', { class: 'muted small' }, trend.since === 'month' ? ' negli ultimi 30 giorni' : ' dalla prima valutazione')),
-        form.length > 0 && h('p', { class: 'form-strip', 'aria-label': 'Ultime partite' },
-          h('span', { class: 'muted small' }, 'Ultime partite '), form.map((l) => h('span', { class: `result-badge result-badge--${l}` }, l))),
-        h('dl', { class: 'facts' },
-          fact('Ruolo preferito', ROLE_LABELS[p.preferred_role]),
-          fact('Ruoli secondari', (p.secondary_roles || []).map((r) => ROLE_LABELS[r]).join(', ')),
-          fact('Piede', FOOT_LABELS[p.foot]),
-          fact('Ultima valutazione', attrs ? new Date(attrs.updated_at).toLocaleDateString('it-IT') : null),
-        ),
-        pesPanel({ player: p, attrs }),
-        h('div', { class: 'btn-row' },
-          isMe && h('a', { class: 'btn', href: '#/profile' }, 'Modifica il mio profilo'),
-          profile.app_role === 'admin' && !isMe && h('a', { class: 'btn', href: `#/players/${p.id}/edit` }, 'Modifica profilo'),
-          profile.app_role === 'admin' && h('a', { class: 'btn btn--primary', href: `#/players/${p.id}/ratings` }, 'Modifica valutazioni')),
-      ),
-    ),
-    hasChampion
-      ? h('div', { class: 'player-body' },
-        h('div', { class: 'fut-wrap' }, playerCard(p, attrs)),
-        h('div', { class: 'stack' }, lowerCards))
-      : h('div', { class: 'stack' }, lowerCards),
+    h('div', { class: 'player-grid' },
+      h('div', { class: 'player-col player-col--side' },
+        hasChampion ? championCard(p, attrs) : playerCard(p, attrs),
+        hasChampion && h('div', { class: 'fut-wrap' }, playerCard(p, attrs))),
+      h('div', { class: 'player-col player-col--main' }, profileCard,
+        h('div', { class: 'card' }, h('h2', {}, 'Presenze'), presenceGrid({ rows: presences, playerId: p.id })),
+        lowerCards)),
   );
 }

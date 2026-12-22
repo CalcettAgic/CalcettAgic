@@ -14,6 +14,7 @@ import { matchesPage } from '../../src/pages/matches.js';
 import { photosPage } from '../../src/pages/photos.js';
 import { photoGallery } from '../../src/components/photoGallery.js';
 import { deleteMatchPhoto } from '../../src/lib/api.js';
+import { setInjuredPlayers } from '../../src/lib/injured.js';
 import { matchDetailPage } from '../../src/pages/matchDetail.js';
 import { matchVotePage } from '../../src/pages/matchVote.js';
 import { matchResultPage } from '../../src/pages/matchResult.js';
@@ -446,23 +447,55 @@ describe('player pages', () => {
     expect(root.querySelector('.waiting-roster')).toBeNull();
   });
 
-  it('shows the doti panel (ring, radar, values, role pitch) inside the profile card, only for a player who has been rated, with no per-role numbers', async () => {
+  it('shows the attendance squares on the player page by who really played, not by the survey: green, purple if hurt, grey otherwise', async () => {
+    const rows = [
+      { id: 'm1', starts_at: '2026-12-01T20:00:00Z', score_a: 2, score_b: 1, mvp_id: 'u2', a: [{ status: 'confirmed' }], t: [{ team: 'A' }], s: [] },
+      { id: 'm2', starts_at: '2026-12-08T20:00:00Z', score_a: 0, score_b: 0, mvp_id: null, a: [{ status: 'declined' }], t: [], s: [] },
+      { id: 'm3', starts_at: '2026-12-15T20:00:00Z', score_a: 1, score_b: 4, mvp_id: null, a: [{ status: 'maybe' }], t: [{ team: 'B' }], s: [{ injured: true }] },
+      { id: 'm4', starts_at: '2026-12-22T20:00:00Z', score_a: 1, score_b: 1, mvp_id: null, a: [], t: [], s: [] },
+    ];
+    const supabase = fakeSupabase({ tables: { profiles: [MEMBER], matches: rows } });
+    const root = await show(playerPage({ supabase, profile: ADMIN, params: { id: 'u2' }, refresh() {} }));
+    const squares = [...root.querySelectorAll('.presence-grid .presence')];
+    expect(squares.map((s) => s.textContent)).toEqual(['1', '2', '3', '4']);
+    expect(squares.map((s) => s.className.match(/presence--(played|injured|skipped)/)[1])).toEqual(['played', 'skipped', 'injured', 'skipped']);
+    expect(squares[0].classList.contains('presence--mvp')).toBe(true);
+    expect(squares[0].getAttribute('href')).toBe('#/matches/m1');
+    expect(squares[0].getAttribute('title')).toContain('Ha giocato');
+    expect(squares[1].getAttribute('title')).toContain('Non ha giocato');
+    expect(squares[1].getAttribute('title')).not.toContain('non aveva risposto');
+    expect(squares[3].getAttribute('title')).toContain('non aveva risposto');
+    expect(squares[2].getAttribute('title')).toContain('Infortunato');
+    expect(root.querySelector('.presences').textContent).toContain('Ha giocato 2 delle ultime 4 partite.');
+    expect([...root.querySelectorAll('.presence-legend li')].map((li) => li.textContent.trim())).toEqual(['Ha giocato', 'Infortunato', 'Non ha giocato', '★MVP']);
+    expect(root.querySelector('.presences').textContent).not.toMatch(/Forse|Non partecipo/);
+
+    const empty = await show(playerPage({ supabase: fakeSupabase({ tables: { profiles: [MEMBER] } }), profile: ADMIN, params: { id: 'u2' }, refresh() {} }));
+    expect(empty.textContent).toContain('Ancora nessuna partita giocata.');
+  });
+
+  it('arranges the profile card: name and nickname in the head, role and foot as tags, the doti panel only for a rated player (no role pitch)', async () => {
     const flat = Object.fromEntries(['pace', 'shooting', 'passing', 'dribbling', 'defending', 'physical', 'stamina', 'vision', 'gk_reflexes', 'gk_positioning', 'gk_handling', 'gk_diving', 'gk_kicking'].map((key) => [key, 64]));
-    const rated = fakeSupabase({ tables: { profiles: [{ ...MEMBER, preferred_role: 'DEF', secondary_roles: ['MID'] }], player_attributes: [{ player_id: 'u2', ...flat, skill_moves: 3, weak_foot: 3 }] } });
+    const rated = fakeSupabase({ tables: { profiles: [{ ...MEMBER, nickname: 'Il Mario', preferred_role: 'DEF', secondary_roles: ['MID'], foot: 'left' }], player_attributes: [{ player_id: 'u2', ...flat, skill_moves: 3, weak_foot: 3, updated_at: '2026-12-10T10:00:00Z' }] } });
     const root = await show(playerPage({ supabase: rated, profile: ADMIN, params: { id: 'u2' }, refresh() {} }));
-    const panel = root.querySelector('.pes');
+    const card = root.querySelector('.profile-head').closest('.card');
+    expect(card.querySelector('.profile-head h1').textContent).toBe('Mario Rossi');
+    expect(card.querySelector('.profile-head__nick').textContent).toBe('"Il Mario"');
+    expect([...card.querySelectorAll('.profile-tags .chip')].map((c) => c.textContent)).toEqual(['DIF', '+ CEN', 'Piede sinistro']);
+    expect(card.querySelector('dl.facts')).toBeNull();
+    expect(card.textContent).toContain('Ultima valutazione: 10/12/2026');
+
+    const panel = card.querySelector('.pes');
     expect(panel).not.toBeNull();
-    expect(panel.closest('.card').querySelector('h1').textContent).toBe('Mario Rossi');
-    expect(root.textContent).not.toContain('Scheda tecnica');
     expect(panel.querySelector('.pes__ring').getAttribute('aria-label')).toBe('Overall 64');
     expect(panel.querySelectorAll('.pes__stat')).toHaveLength(8);
     expect(panel.querySelectorAll('.pes__radar polygon').length).toBeGreaterThan(0);
-    expect(panel.querySelectorAll('.pes__zone--main')).toHaveLength(3);
-    expect(panel.querySelectorAll('.pes__zone--alt')).toHaveLength(3);
-    for (const zone of panel.querySelectorAll('.pes__zone')) expect(zone.textContent).toMatch(/^[A-Z]{3}$/);
+    expect(root.querySelector('.pes__pitch, .pes__zone')).toBeNull();
+    expect(root.textContent).not.toContain('Scheda tecnica');
 
     const unrated = await show(playerPage({ supabase, profile: ADMIN, params: { id: 'u2' }, refresh() {} }));
     expect(unrated.querySelector('.pes')).toBeNull();
+    expect(unrated.querySelector('.profile-head h1').textContent).toBe('Mario Rossi');
   });
 
   it('shows apart the colleagues who have not signed in yet; each one opens his champion page', async () => {
@@ -555,8 +588,9 @@ describe('result form', () => {
     box.dispatchEvent(new Event('change'));
     expect(keeper.querySelector('.stepper[aria-label^="Gol subiti"]').hidden).toBe(false);
     press(keeper, 'Gol subiti da Luca Blu in porta: più uno');
-
-    // Il risultato è 2–1 ma c'è un solo marcatore: l'avviso lo dice, e prima di salvare si chiede conferma.
+    const hurt = rowOf('Anna').querySelector('input[aria-label="Anna Neri si è fatto male"]');
+    hurt.checked = true;
+    hurt.dispatchEvent(new Event('change'));
     expect(root.querySelector('p.notice[role="status"]').hidden).toBe(false);
     expect(root.querySelector('p.notice[role="status"]').textContent).toBe('Mancano i marcatori di 1 gol della Squadra A e 1 gol della Squadra B: quei gol non contano per il Capocannoniere.');
     const originalConfirm = window.confirm;
@@ -576,8 +610,9 @@ describe('result form', () => {
       expect.objectContaining({ player_id: 'u2', goals: 1, assists: 0, conceded: null }),
       expect.objectContaining({ player_id: 'u3', assists: 1, conceded: null }),
       expect.objectContaining({ player_id: 'u5', conceded: 1 }),
+      expect.objectContaining({ player_id: 'u4', injured: true, goals: 0 }),
     ]));
-    expect(args.p_stats.some((s) => s.player_id === 'u4')).toBe(false);
+    expect(args.p_stats.find((s) => s.player_id === 'u3').injured).toBe(false);
     window.location.hash = '';
   });
 
@@ -897,6 +932,21 @@ describe('campioncini', () => {
     const without = await show(playerPage({ supabase: fakeSupabase({ tables: { profiles: [MEMBER] } }), profile: ADMIN, params: { id: 'u2' }, refresh() {} }));
     expect(without.querySelector('.champion')).toBeNull();
     expect(without.querySelector('.fut')).not.toBeNull();
+  });
+
+  it('puts a plaster badge on the card of an injured player, in place of the logo, and nowhere else', async () => {
+    setInjuredPlayers(['u2']);
+    try {
+      const hurt = await show(playerPage({ supabase: fakeSupabase({ tables: { profiles: [withChampion] } }), profile: ADMIN, params: { id: 'u2' }, refresh() {} }));
+      expect(hurt.querySelector('.champion .injury-badge')).not.toBeNull();
+      expect(hurt.querySelector('.champion .champion__logo')).toBeNull();
+      expect(hurt.querySelector('.fut .injury-badge')).not.toBeNull();
+    } finally {
+      setInjuredPlayers([]);
+    }
+    const fine = await show(playerPage({ supabase: fakeSupabase({ tables: { profiles: [withChampion] } }), profile: ADMIN, params: { id: 'u2' }, refresh() {} }));
+    expect(fine.querySelector('.injury-badge')).toBeNull();
+    expect(fine.querySelector('.champion .champion__logo')).not.toBeNull();
   });
 
   it('uses the champion face as avatar in lists, and ignores a path that is not valid', async () => {

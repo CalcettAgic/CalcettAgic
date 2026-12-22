@@ -139,7 +139,9 @@ Il sito si può aggiungere alla schermata Home del telefono (`manifest.webmanife
 
 - Caratteristiche: velocità, tiro, passaggio, dribbling, difesa, fisico, resistenza, visione + 5 da portiere. Le imposta un admin.
 - Overall = media pesata per ruolo preferito (pesi in [`src/lib/ratings.js`](src/lib/ratings.js)).
-- **Doti in stile videogioco** (`src/components/pesPanel.js`): dentro la scheda del profilo di ogni giocatore valutato, anello con l'Overall (colore della fascia), radar a 6 assi (TIR, PAS, DIF, FIS, VEL, DRI), le 8 doti con barre e un mini-campo con i ruoli colorati: lime = ruolo preferito, turchese = ruoli secondari, verde scuro = "ci sta bene" (valutazione di quel ruolo entro 6 punti dal suo meglio), grigio = meno adatto. Solo colori, nessun numero per ruolo. Il portiere si illumina solo se è il suo ruolo.
+- **Doti in stile videogioco** (`src/components/pesPanel.js`): dentro la scheda del profilo di ogni giocatore valutato, anello con l'Overall (colore della fascia), radar a 6 assi (TIR, PAS, DIF, FIS, VEL, DRI) e le 8 doti con barre su due colonne. La scheda ha in testa nome e soprannome, poi etichette per ruolo preferito, ruoli secondari (+ CEN…) e piede, una riga con andamento dell'Overall e ultime partite, il pannello e l'ultima valutazione. La pagina è una griglia a due colonne (carte a sinistra, scheda e card a destra); sul telefono una colonna.
+- **Presenze** (`src/components/presenceGrid.js`, `src/lib/presences.js`): nella pagina di ogni giocatore, un quadratino numerato per ognuna delle ultime 16 partite giocate dal gruppo (la numerazione conta tutte le partite). Conta **chi è davvero in squadra** quando si inserisce il risultato, non le risposte al sondaggio: verde = ha giocato, viola = ha giocato ed è uscito infortunato, grigio = non ha giocato (anche se aveva risposto "Forse"); ★ se è stato l'MVP. "Non aveva risposto" compare solo nel suggerimento al passaggio del mouse. Il tocco apre la partita. Se un "Forse" diventa "Sì" o c'è una sostituzione all'ultimo, l'organizzatore usa "Iscrivi un giocatore…" prima di salvare le squadre.
+- **Infortuni** (migrazione 0036): nel modulo del risultato ogni giocatore ha la casella 🩹. Chi è segnato infortunato nell'ultima partita giocata mostra un cerotto in alto a destra della carta (al posto del logo) finché non gioca di nuovo; saltare partite non lo toglie. Se si corregge il risultato, il segno si aggiorna.
 - **Tipi di carta** (design originale, come i livelli di una carta calcistica): Bronzo (sotto 60), Argento (60), Oro (70), Oro raro (80), Speciale (88), Icona (93). Cambiano colori, bordo, disegno di fondo e, dall'Oro raro in su, un riflesso che attraversa la carta. Valgono per la carta tecnica, per il campioncino e per il badge dell'Overall. Le soglie sono `CARD_TIERS` in [`src/lib/ratings.js`](src/lib/ratings.js): per spostarle basta cambiare un numero.
 - **Schermi grandi**: da 1024 px il sito usa colonne (home, partita, scheda giocatore, elenco giocatori) e si allarga fino a 1560 px sui monitor; i form restano stretti e centrati.
 - Portiere a turno: lo slot "porta" del modulo è coperto a turno; "Porta (a turno)" è la media della squadra nelle doti da portiere.
@@ -309,5 +311,7 @@ select
   exists (select 1 from pg_proc where proname = 'list_waiting_roster')                as m0031,
   exists (select 1 from pg_proc where proname = 'admin_approve_member')               as m0032,
   exists (select 1 from pg_proc where proname = 'add_match_guest')                    as m0033,
-  exists (select 1 from pg_proc where proname = 'admin_set_viewer')                   as m0034;
+  exists (select 1 from pg_proc where proname = 'admin_set_viewer')                   as m0034,
+  to_regclass('public.match_photos') is not null                                      as m0035,
+  exists (select 1 from pg_proc where proname = 'get_injured_players')                as m0036;
 ```

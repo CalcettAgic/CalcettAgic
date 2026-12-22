@@ -43,9 +43,9 @@ export async function matchResultPage({ supabase, profile, params }) {
   }
 
   const stats = new Map((match.match_player_stats || []).map((s) => [s.player_id, {
-    goals: s.goals, own_goals: s.own_goals, assists: s.assists ?? 0, conceded: s.conceded ?? null,
+    goals: s.goals, own_goals: s.own_goals, assists: s.assists ?? 0, conceded: s.conceded ?? null, injured: Boolean(s.injured),
   }]));
-  const statOf = (id) => stats.get(id) || stats.set(id, { goals: 0, own_goals: 0, assists: 0, conceded: null }).get(id);
+  const statOf = (id) => stats.get(id) || stats.set(id, { goals: 0, own_goals: 0, assists: 0, conceded: null, injured: false }).get(id);
 
   const score = (value, label) => h('input', {
     type: 'number', min: 0, max: 99, step: 1, required: true, inputmode: 'numeric', class: 'score-input',
@@ -69,6 +69,15 @@ export async function matchResultPage({ supabase, profile, params }) {
       h('label', { class: 'result-row__label', title: 'Ha fatto un turno in porta' }, box, '🧤'), counter);
   }
 
+  // Infortunio: una casella 🩹 per chi si è fatto male in questa partita (la carta mostra il cerotto finché non torna in campo).
+  function injuryControl(p) {
+    const turn = statOf(p.id);
+    const box = h('input', { type: 'checkbox', 'aria-label': `${p.name} si è fatto male` });
+    box.checked = turn.injured;
+    box.addEventListener('change', () => { turn.injured = box.checked; });
+    return h('label', { class: 'result-row__label result-row__injury', title: 'Si è fatto male in questa partita' }, box, '🩹');
+  }
+
   const playerRow = (p) => h('li', { class: 'result-row' },
     h('span', { class: 'result-row__name' }, p.name),
     h('span', { class: 'result-row__label' }, '⚽'),
@@ -77,13 +86,14 @@ export async function matchResultPage({ supabase, profile, params }) {
     stepper(statOf(p.id).assists, `Assist di ${p.name}`, (v) => { statOf(p.id).assists = v; }),
     h('span', { class: 'result-row__label', title: 'Autogol' }, 'AG'),
     stepper(statOf(p.id).own_goals, `Autogol di ${p.name}`, (v) => { statOf(p.id).own_goals = v; }),
-    goalkeeperControl(p));
+    goalkeeperControl(p),
+    injuryControl(p));
 
   const error = errorBox();
   const submit = h('button', { type: 'submit', class: 'btn btn--primary' }, match.result_at ? 'Salva correzione' : 'Salva risultato');
 
   const statList = () => [...stats.entries()].map(([player_id, s]) => ({ player_id, ...s }))
-    .filter((s) => s.goals > 0 || s.own_goals > 0 || s.assists > 0 || s.conceded != null);
+    .filter((s) => s.goals > 0 || s.own_goals > 0 || s.assists > 0 || s.conceded != null || s.injured);
   const missingNow = () => missingScorersMessage(Number(scoreA.value), Number(scoreB.value), statList(), teamOf);
   // Avviso sempre aggiornato (non blocca): i gol senza marcatore non entrano in Capocannoniere e Assistman.
   const hint = h('p', { class: 'notice', role: 'status', hidden: true });
@@ -121,7 +131,7 @@ export async function matchResultPage({ supabase, profile, params }) {
         h('span', { class: 'scoreboard__sep' }, '–'),
         scoreB, h('span', { class: 'scoreboard__team scoreboard__team--b' }, 'Squadra B')),
       hint,
-      h('p', { class: 'muted small' }, 'I marcatori sono facoltativi, ma senza non entrano in Capocannoniere e Assistman: i gol valgono per la propria squadra, gli autogol (AG) per gli avversari. 🅰️ sono gli assist. Con 🧤 segni chi ha fatto un turno in porta e quanti gol ha subito in quel turno.'),
+      h('p', { class: 'muted small' }, 'I marcatori sono facoltativi, ma senza non entrano in Capocannoniere e Assistman: i gol valgono per la propria squadra, gli autogol (AG) per gli avversari. 🅰️ sono gli assist. Con 🧤 segni chi ha fatto un turno in porta e quanti gol ha subito in quel turno. Con 🩹 segni chi si è fatto male: sulla sua carta comparirà un cerotto finché non torna in campo.'),
       h('h2', {}, 'Squadra A'), h('ul', { class: 'result-list' }, lineup.a.map(playerRow)),
       h('h2', {}, 'Squadra B'), h('ul', { class: 'result-list' }, lineup.b.map(playerRow)),
       !match.result_at && h('p', { class: 'notice' }, 'Dopo il salvataggio squadre e presenze si bloccano e si aprono le votazioni per 48 ore.'),

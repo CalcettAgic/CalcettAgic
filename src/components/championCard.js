@@ -3,6 +3,8 @@ import { championUrl, themeOf } from '../lib/champion.js';
 import { ROLE_LABELS, ROLE_SHORT } from '../lib/labels.js';
 import { hasAttributes, overall, overallTier, tierLabel } from '../lib/ratings.js';
 import { isCurrentMvp } from '../lib/currentMvp.js';
+import { isInjured } from '../lib/injured.js';
+import { injuryBadge } from './injuryBadge.js';
 import { mvpFrame } from './mvpFrame.js';
 
 const logo = () => `${import.meta.env?.BASE_URL ?? './'}favicon.png`;
@@ -19,7 +21,7 @@ export function championCard(player, attrs) {
   const card = h('div', { class: `champion champion--${themeOf(player)} champion--tier-${tier} ${mvp ? 'champion--mvp' : ''}`, 'data-tier': tier, role: 'img', 'aria-label': `Campioncino di ${player.full_name}${mvp ? ', MVP dell\'ultima partita' : ''}` },
     h('div', { class: 'champion__bg', 'aria-hidden': 'true' }),
     mvp && h('span', { class: 'mvp-ribbon' }, '👑 MVP'),
-    h('img', { class: 'champion__logo', src: logo(), alt: '' }),
+    isInjured(player.id) ? injuryBadge() : h('img', { class: 'champion__logo', src: logo(), alt: '' }),
     h('img', { class: 'champion__figure', src, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }),
     h('div', { class: 'champion__info' },
       h('span', { class: `ovr ovr--sm ovr--${tier}`, title: value == null ? 'Non ancora valutato' : `Overall · ${tierLabel(value)}` }, value == null ? '–' : String(value)),

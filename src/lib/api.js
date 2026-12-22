@@ -47,7 +47,7 @@ export const listPastMatches = (sb) => run(sb.from('matches')
 
 export const getMatch = (sb, id) => run(sb.from('matches')
   .select(`${MATCH_FIELDS}, match_video:match_videos(folder_id), attendances(player_id, status, waitlist_pos, player:profiles(${PLAYER_FIELDS})),
-    match_teams(player_id, team, slot, gk_order), match_player_stats(player_id, goals, own_goals, assists, conceded)`)
+    match_teams(player_id, team, slot, gk_order), match_player_stats(player_id, goals, own_goals, assists, conceded, injured)`)
   .eq('id', id)
   .maybeSingle());
 
@@ -303,6 +303,21 @@ export async function removeChampion(sb, id, kind = 'profile') {
   await championTarget(kind).setPath(sb, id, null);
   return { warning: leftover(await removeFiles(sb.storage.from('champions'), [previous])) };
 }
+
+// Presenze di un giocatore: tutte le partite giocate (con risultato) con le sue risposte, le sue squadre e il suo eventuale infortunio;
+// i filtri sugli elenchi annidati restringono solo quelli, non le partite.
+export const listPlayerPresences = (sb, playerId) => run(sb.from('matches')
+  .select('id, starts_at, score_a, score_b, mvp_id, a:attendances(status), t:match_teams(team), s:match_player_stats(injured)')
+  .eq('status', 'scheduled')
+  .not('result_at', 'is', null)
+  .eq('a.player_id', playerId)
+  .eq('t.player_id', playerId)
+  .eq('s.player_id', playerId)
+  .order('starts_at', { ascending: true })
+  .limit(500));
+
+// Id dei giocatori infortunati adesso (vedi migrazione 0036).
+export const getInjuredPlayers = (sb) => run(sb.rpc('get_injured_players'));
 
 // Foto delle partite (Storage privato 'photos': file grande + miniatura, entrambi JPEG già ridotti nel browser).
 const PHOTO_FIELDS = 'id, match_id, created_at';

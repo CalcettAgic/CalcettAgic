@@ -259,8 +259,34 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
 .ovr--sm { width: 2.4rem; height: 2.4rem; font-size: 1rem; }
 .ovr--none { --c1: var(--surface-2); --c2: var(--surface-2); color: var(--muted); border: 1px dashed var(--border); }
 
-.player-layout { display: grid; gap: 1rem; grid-template-columns: minmax(0, 300px) 1fr; align-items: start; }
-@media (max-width: 720px) { .player-layout { grid-template-columns: 1fr; justify-items: center; } .player-layout > .card { width: 100%; } }
+/* Pagina del giocatore: carte a sinistra, scheda e card a destra; sul telefono una colonna (campioncino, scheda, carta tecnica, card). */
+.player-grid { display: grid; gap: 1rem; align-items: start; }
+.player-col { display: contents; }
+.player-col--side > :first-child { order: 1; }
+.player-col--side > .fut-wrap { order: 3; }
+.player-col--main > :first-child { order: 2; }
+.player-col--main > :not(:first-child) { order: 4; }
+.player-col--side > * { justify-self: center; }
+/* Presenze: un quadratino per partita (come in una lega di fantacalcio). */
+.presence-grid { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0; }
+.presence { position: relative; width: 2.5rem; height: 2.5rem; border-radius: 10px; display: grid; place-items: center; font-weight: 800; font-variant-numeric: tabular-nums; text-decoration: none; color: #fff; transition: transform 0.12s ease; }
+.presence:hover { transform: translateY(-2px); }
+.presence--played, .presence-dot--played { background: #2fbf6b; }
+.presence--injured, .presence-dot--injured { background: #b86df0; }
+.presence--skipped, .presence-dot--skipped { background: #4b566b; color: #c9d3e6; }
+.presence--mvp::after { content: '★'; position: absolute; top: -0.35rem; right: -0.25rem; font-size: 0.85rem; color: var(--gold); text-shadow: 0 0 3px rgba(0, 0, 0, 0.7); }
+.presence-star { color: var(--gold); font-size: 0.95rem; line-height: 1; }
+.presence-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem 1.1rem; font-size: 0.82rem; color: var(--muted); }
+.presence-legend li { display: flex; align-items: center; gap: 0.4rem; }
+.presence-dot { width: 0.85rem; height: 0.85rem; border-radius: 50%; display: inline-block; }
+/* Fascia di chi è infortunato: un cerotto in un tondo bianco con il bordo rosso, in alto a destra della carta. */
+.injury-badge { position: absolute; top: 10px; right: 10px; z-index: 4; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, 0.94); border: 2px solid #e5484d; font-size: 1.1rem; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4); }
+.result-row__injury { display: inline-flex; align-items: center; gap: 0.25rem; }
+@media (min-width: 721px) {
+  .player-grid { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); }
+  .player-col { display: grid; gap: 1rem; align-content: start; min-width: 0; }
+  .player-col--side > * { justify-self: start; }
+}
 
 .fut {
   --c1: var(--surface-2); --c2: var(--surface);
@@ -818,36 +844,31 @@ input.is-locked { opacity: 0.75; cursor: not-allowed; background: var(--surface)
 .lightbox__img { max-width: 100%; max-height: calc(100dvh - 9rem); width: auto; height: auto; margin: auto; object-fit: contain; min-height: 0; }
 .lightbox__nav { font-size: 1.6rem; line-height: 1; padding: 0.4rem 0.7rem; }
 .photo-uploader { margin-top: 0.5rem; }
-/* Doti del giocatore in stile videogioco di calcio: anello, radar, valori e mini-campo dei ruoli. Sta dentro la scheda del profilo. */
-.pes { display: flex; flex-wrap: wrap; gap: 0.9rem 1.4rem; align-items: center; justify-content: center; padding: 0.6rem 0; margin: 0.4rem 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-.pes__ovr { position: relative; display: grid; justify-items: center; width: 120px; }
-.pes__ring { width: 120px; height: 120px; }
+/* Doti del giocatore in stile videogioco di calcio: anello, radar e barre. Compatto, dentro la scheda del profilo. */
+.pes { display: flex; flex-wrap: wrap; gap: 0.6rem 1.1rem; align-items: center; justify-content: center; padding: 0.7rem; margin: 0.8rem 0; border-radius: 14px; background: var(--row); }
+.pes__ovr { position: relative; display: grid; justify-items: center; width: 96px; }
+.pes__ring { width: 96px; height: 96px; }
 .pes__ring-value { font-family: var(--font-display); font-size: 46px; font-weight: 700; }
-.pes__role { position: absolute; top: 24px; left: 0; right: 0; text-align: center; font-weight: 800; letter-spacing: 0.1em; font-size: 0.8rem; color: var(--muted); }
-.pes__tier { margin-top: 0.1rem; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); font-weight: 700; }
-.pes__radar { width: 150px; height: 150px; }
+.pes__role { position: absolute; top: 19px; left: 0; right: 0; text-align: center; font-weight: 800; letter-spacing: 0.1em; font-size: 0.68rem; color: var(--muted); }
+.pes__tier { margin-top: 0.05rem; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); font-weight: 700; }
+.pes__radar { width: 124px; height: 124px; }
 .pes__axis { font: 700 9px var(--font-display); letter-spacing: 0.06em; }
-.pes__stats { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.28rem; flex: 1 1 200px; min-width: 190px; }
+.pes__stats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.3rem 1.1rem; flex: 1 1 260px; min-width: 0; }
 .pes__stat { display: grid; grid-template-columns: 2rem minmax(0, 1fr) 2rem; align-items: center; gap: 0.5rem; }
 .pes__stat-label { font-weight: 800; font-size: 0.74rem; letter-spacing: 0.08em; color: var(--muted); }
 .pes__stat-bar { height: 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
 .pes__stat-bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #14b968, #b8f23a); }
 .pes__stat-value { text-align: right; font-variant-numeric: tabular-nums; }
-.pes__pitch-wrap { flex: 1 1 100%; display: flex; gap: 1.2rem; align-items: center; justify-content: center; flex-wrap: wrap; }
-.pes__pitch { display: grid; gap: 4px; width: 150px; padding: 8px; border-radius: 10px; background: #0d2a1b; border: 1px solid rgba(255, 255, 255, 0.18); }
-.pes__row { display: grid; gap: 4px; grid-template-columns: repeat(3, 1fr); }
-.pes__row--gk { grid-template-columns: 1fr; padding: 0 33%; }
-.pes__zone { display: grid; place-items: center; height: 28px; border-radius: 5px; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.06em; }
-.pes__zone--main, .pes__dot--main { background: #b8f23a; color: #10260a; }
-.pes__zone--alt, .pes__dot--alt { background: #27d8c4; color: #06312d; }
-.pes__zone--ok, .pes__dot--ok { background: #197a6f; color: #d9fff9; }
-.pes__zone--low, .pes__dot--low { background: #1b3a2b; color: #6f8c7c; }
-.pes__legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; font-size: 0.82rem; color: var(--muted); }
-.pes__legend li { display: flex; align-items: center; gap: 0.5rem; }
-.pes__dot { width: 0.9rem; height: 0.9rem; border-radius: 4px; display: inline-block; }
 .team-label { margin: 0.6rem 0 0.3rem; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; }
 .team-label--a { color: var(--team-a); }
 .team-label--b { color: var(--team-b); }
+/* Scheda del profilo: testata col nome, etichette per ruolo e piede, una riga per andamento e ultime partite. */
+.profile-head { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; }
+.profile-head h1 { margin: 0; }
+.profile-head__nick { color: var(--muted); font-weight: 600; }
+.profile-tags { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; margin: 0.5rem 0; }
+.profile-meta { display: flex; align-items: center; gap: 0.4rem 1.2rem; flex-wrap: wrap; margin: 0.2rem 0 0; }
+.profile-meta > p { margin: 0; }
 .guest-panel { margin-top: 0.75rem; border: 1px dashed rgba(255, 255, 255, 0.18); border-radius: 10px; padding: 0.5rem 0.75rem; }
 .guest-panel summary { cursor: pointer; font-weight: 700; color: var(--primary); padding: 0.25rem 0; }
 .guest-form { margin-top: 0.5rem; }
@@ -883,7 +904,7 @@ input.is-locked { opacity: 0.75; cursor: not-allowed; background: var(--surface)
 .champion__bg {
   background: radial-gradient(ellipse at 50% 30%, rgba(255, 255, 255, 0.22), transparent 65%), repeating-linear-gradient(0deg, #21a24f 0 34px, #178b41 34px 68px);
 }
-.fut-wrap { width: 100%; max-width: 320px; justify-self: start; }
+.fut-wrap { width: 100%; max-width: 320px; }
 .champion-admin { display: grid; gap: 0.6rem; }
 .champion-admin h2, .champion-admin p { margin: 0; }
 .champion-admin__preview { width: 120px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }
@@ -1148,7 +1169,6 @@ input, select, textarea { background: var(--surface); border-color: var(--border
 .stack--narrow { max-width: 760px; width: 100%; margin-inline: auto; }
 .home, .match-page { display: grid; gap: 1rem; }
 .home__main, .home__side, .match-page__main, .match-page__side { align-content: start; }
-.player-body { display: grid; gap: 1rem; }
 
 @media (min-width: 1024px) {
   .app { max-width: 1240px; padding: 0 2rem 3rem; }
@@ -1164,10 +1184,9 @@ input, select, textarea { background: var(--surface); border-color: var(--border
   .home .grid--boards { grid-template-columns: 1fr; }
   .grid--boards { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
   .grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
-  .player-layout { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 1.5rem; }
-  .player-layout .champion { max-width: 340px; }
-  .player-body { grid-template-columns: 340px minmax(0, 1fr); gap: 1.5rem; align-items: start; }
-  .player-body .fut-wrap { position: sticky; top: 5.5rem; max-width: 340px; }
+  .player-grid { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 1.5rem; }
+  .player-col { gap: 1.5rem; }
+  .player-col--side .champion, .player-col--side .fut-wrap { max-width: 340px; }
   .fut-wrap .fut { max-width: none; }
   .member-list.card { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 1rem; }
   .stats-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }

@@ -1,6 +1,8 @@
 import { h } from '../lib/dom.js';
 import { GK_ATTRIBUTES, OUTFIELD_ATTRIBUTES, STAR_ATTRIBUTES, hasAttributes, overall, overallTier, tierLabel } from '../lib/ratings.js';
 import { isCurrentMvp } from '../lib/currentMvp.js';
+import { isInjured } from '../lib/injured.js';
+import { injuryBadge } from './injuryBadge.js';
 import { mvpFrame } from './mvpFrame.js';
 import { championUrl } from '../lib/champion.js';
 import { ROLE_SHORT } from '../lib/labels.js';
@@ -28,6 +30,7 @@ export function playerCard(player, attrs) {
   const figure = mvp ? championUrl(player.champion_path) : null;
   const card = h('div', { class: `fut fut--${tier} ${mvp ? 'fut--mvp' : ''} ${figure ? 'fut--figure' : ''}`, 'data-tier': tier },
     mvp && h('span', { class: 'mvp-ribbon' }, '👑 MVP'),
+    isInjured(player.id) && injuryBadge(),
     rated && h('div', { class: 'fut__tier' }, tierLabel(value)),
     h('div', { class: 'fut__top' },
       h('div', { class: 'fut__ovr' },
