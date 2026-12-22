@@ -446,6 +446,25 @@ describe('player pages', () => {
     expect(root.querySelector('.waiting-roster')).toBeNull();
   });
 
+  it('shows the doti panel (ring, radar, values, role pitch) inside the profile card, only for a player who has been rated, with no per-role numbers', async () => {
+    const flat = Object.fromEntries(['pace', 'shooting', 'passing', 'dribbling', 'defending', 'physical', 'stamina', 'vision', 'gk_reflexes', 'gk_positioning', 'gk_handling', 'gk_diving', 'gk_kicking'].map((key) => [key, 64]));
+    const rated = fakeSupabase({ tables: { profiles: [{ ...MEMBER, preferred_role: 'DEF', secondary_roles: ['MID'] }], player_attributes: [{ player_id: 'u2', ...flat, skill_moves: 3, weak_foot: 3 }] } });
+    const root = await show(playerPage({ supabase: rated, profile: ADMIN, params: { id: 'u2' }, refresh() {} }));
+    const panel = root.querySelector('.pes');
+    expect(panel).not.toBeNull();
+    expect(panel.closest('.card').querySelector('h1').textContent).toBe('Mario Rossi');
+    expect(root.textContent).not.toContain('Scheda tecnica');
+    expect(panel.querySelector('.pes__ring').getAttribute('aria-label')).toBe('Overall 64');
+    expect(panel.querySelectorAll('.pes__stat')).toHaveLength(8);
+    expect(panel.querySelectorAll('.pes__radar polygon').length).toBeGreaterThan(0);
+    expect(panel.querySelectorAll('.pes__zone--main')).toHaveLength(3);
+    expect(panel.querySelectorAll('.pes__zone--alt')).toHaveLength(3);
+    for (const zone of panel.querySelectorAll('.pes__zone')) expect(zone.textContent).toMatch(/^[A-Z]{3}$/);
+
+    const unrated = await show(playerPage({ supabase, profile: ADMIN, params: { id: 'u2' }, refresh() {} }));
+    expect(unrated.querySelector('.pes')).toBeNull();
+  });
+
   it('shows apart the colleagues who have not signed in yet; each one opens his champion page', async () => {
     const waiting = [
       { id: 'r1', full_name: 'Anna Bianchi', preferred_role: 'FWD', foot: null, champion_path: null, champion_theme: 'nerazzurro', attributes: null },

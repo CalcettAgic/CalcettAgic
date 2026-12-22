@@ -12,6 +12,7 @@ import { championUrl } from '../lib/champion.js';
 import { avatar } from '../components/avatar.js';
 import { highlightGrid } from '../components/highlights.js';
 import { overallChart } from '../components/overallChart.js';
+import { pesPanel } from '../components/pesPanel.js';
 import { overallBadge, playerCard } from '../components/playerCard.js';
 import { playerStats } from '../components/playerStats.js';
 import { trendBadge } from '../components/trendBadge.js';
@@ -133,6 +134,7 @@ export async function playerPage({ supabase, profile, params, embedded = false }
           fact('Piede', FOOT_LABELS[p.foot]),
           fact('Ultima valutazione', attrs ? new Date(attrs.updated_at).toLocaleDateString('it-IT') : null),
         ),
+        pesPanel({ player: p, attrs }),
         h('div', { class: 'btn-row' },
           isMe && h('a', { class: 'btn', href: '#/profile' }, 'Modifica il mio profilo'),
           profile.app_role === 'admin' && !isMe && h('a', { class: 'btn', href: `#/players/${p.id}/edit` }, 'Modifica profilo'),

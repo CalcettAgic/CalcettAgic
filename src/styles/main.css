@@ -818,6 +818,33 @@ input.is-locked { opacity: 0.75; cursor: not-allowed; background: var(--surface)
 .lightbox__img { max-width: 100%; max-height: calc(100dvh - 9rem); width: auto; height: auto; margin: auto; object-fit: contain; min-height: 0; }
 .lightbox__nav { font-size: 1.6rem; line-height: 1; padding: 0.4rem 0.7rem; }
 .photo-uploader { margin-top: 0.5rem; }
+/* Doti del giocatore in stile videogioco di calcio: anello, radar, valori e mini-campo dei ruoli. Sta dentro la scheda del profilo. */
+.pes { display: flex; flex-wrap: wrap; gap: 0.9rem 1.4rem; align-items: center; justify-content: center; padding: 0.6rem 0; margin: 0.4rem 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.pes__ovr { position: relative; display: grid; justify-items: center; width: 120px; }
+.pes__ring { width: 120px; height: 120px; }
+.pes__ring-value { font-family: var(--font-display); font-size: 46px; font-weight: 700; }
+.pes__role { position: absolute; top: 24px; left: 0; right: 0; text-align: center; font-weight: 800; letter-spacing: 0.1em; font-size: 0.8rem; color: var(--muted); }
+.pes__tier { margin-top: 0.1rem; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); font-weight: 700; }
+.pes__radar { width: 150px; height: 150px; }
+.pes__axis { font: 700 9px var(--font-display); letter-spacing: 0.06em; }
+.pes__stats { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.28rem; flex: 1 1 200px; min-width: 190px; }
+.pes__stat { display: grid; grid-template-columns: 2rem minmax(0, 1fr) 2rem; align-items: center; gap: 0.5rem; }
+.pes__stat-label { font-weight: 800; font-size: 0.74rem; letter-spacing: 0.08em; color: var(--muted); }
+.pes__stat-bar { height: 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.pes__stat-bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #14b968, #b8f23a); }
+.pes__stat-value { text-align: right; font-variant-numeric: tabular-nums; }
+.pes__pitch-wrap { flex: 1 1 100%; display: flex; gap: 1.2rem; align-items: center; justify-content: center; flex-wrap: wrap; }
+.pes__pitch { display: grid; gap: 4px; width: 150px; padding: 8px; border-radius: 10px; background: #0d2a1b; border: 1px solid rgba(255, 255, 255, 0.18); }
+.pes__row { display: grid; gap: 4px; grid-template-columns: repeat(3, 1fr); }
+.pes__row--gk { grid-template-columns: 1fr; padding: 0 33%; }
+.pes__zone { display: grid; place-items: center; height: 28px; border-radius: 5px; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.06em; }
+.pes__zone--main, .pes__dot--main { background: #b8f23a; color: #10260a; }
+.pes__zone--alt, .pes__dot--alt { background: #27d8c4; color: #06312d; }
+.pes__zone--ok, .pes__dot--ok { background: #197a6f; color: #d9fff9; }
+.pes__zone--low, .pes__dot--low { background: #1b3a2b; color: #6f8c7c; }
+.pes__legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; font-size: 0.82rem; color: var(--muted); }
+.pes__legend li { display: flex; align-items: center; gap: 0.5rem; }
+.pes__dot { width: 0.9rem; height: 0.9rem; border-radius: 4px; display: inline-block; }
 .team-label { margin: 0.6rem 0 0.3rem; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; }
 .team-label--a { color: var(--team-a); }
 .team-label--b { color: var(--team-b); }
