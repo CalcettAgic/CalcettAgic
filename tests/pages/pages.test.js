@@ -11,6 +11,7 @@ import { renderHeader } from '../../src/components/header.js';
 import { highlightsPage } from '../../src/pages/highlights.js';
 import { homePage } from '../../src/pages/home.js';
 import { matchesPage } from '../../src/pages/matches.js';
+import { matchFormPage } from '../../src/pages/matchForm.js';
 import { photosPage } from '../../src/pages/photos.js';
 import { photoGallery } from '../../src/components/photoGallery.js';
 import { deleteMatchPhoto } from '../../src/lib/api.js';
@@ -138,6 +139,48 @@ describe('matchDetailPage', () => {
     const member = await show(page(player('u7', 'Nuovo Giocatore'), match()));
     expect(buttonsOf(member)).toEqual(expect.arrayContaining(['Partecipo', 'Forse', 'Non partecipo']));
     expect(buttonsOf(member)).not.toContain('Annulla partita');
+  });
+
+  it('offers "Correggi risultato" on a closed match to the admin only: it asks, reopens the match and opens the result form', async () => {
+    const closed = closedMatch();
+    const calls = [];
+    const supabase = fakeSupabase({ tables: { matches: [closed], profiles: [ORGANIZER, MEMBER] }, rpc: { get_match_summary: { closed: true, voters: 0, roster: 0, players: [], feedback: {} } } });
+    const rpc = supabase.rpc;
+    supabase.rpc = (name, args) => { calls.push(name); return rpc(name, args); };
+
+    const asOrganizer = await show(matchDetailPage({ supabase, profile: ORGANIZER, params: { id: closed.id }, refresh() {} }));
+    expect(buttonsOf(asOrganizer)).not.toContain('Correggi risultato');
+
+    const root = await show(matchDetailPage({ supabase, profile: ADMIN, params: { id: closed.id }, refresh() {} }));
+    const button = [...root.querySelectorAll('.result button')].find((b) => b.textContent === 'Correggi risultato');
+    const originalConfirm = window.confirm;
+    window.confirm = vi.fn().mockReturnValue(false);
+    button.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(calls).not.toContain('admin_reopen_match');
+
+    window.confirm = vi.fn().mockReturnValue(true);
+    button.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    window.confirm = originalConfirm;
+    expect(calls).toContain('admin_reopen_match');
+    expect(window.location.hash).toBe(`#/matches/${closed.id}/result`);
+    window.location.hash = '';
+  });
+
+  it('folds the secondary cards (share, video, photos, admin tools) and keeps the organizer panel open, with the roster slot on its own', async () => {
+    const root = await show(page(ADMIN, match()));
+    const folded = [...root.querySelectorAll('details.fold')].map((d) => [d.querySelector('summary h2').textContent, d.open]);
+    expect(folded).toEqual(expect.arrayContaining([
+      ['📣 Avvisa il gruppo', false], ['Gestione organizzatore', true], ['🎬 Video', false], ['📸 Foto', false], ['Strumenti admin', false],
+      ["Lista d'attesa (0)", false], ['Forse (0)', false], ['Non partecipano (0)', false],
+    ]));
+    expect(root.querySelectorAll('.match-page__side .mp-roster')).toHaveLength(1);
+    expect(root.querySelector('.match-hero h1')).not.toBeNull();
+    expect(root.querySelector('.match-hero').textContent).toContain('Conferme entro');
+
+    const played = await show(page(ADMIN, closedMatch()));
+    expect(played.querySelector('.match-hero').textContent).not.toContain('Conferme entro');
   });
 
   it('lets only an admin close the votes early, after a confirmation that says how many voted', async () => {
@@ -870,6 +913,67 @@ describe('photos', () => {
     const viewer = { ...player('v1', 'Zia Pina'), status: 'viewer' };
     const asViewer = await show(matchDetailPage({ supabase: withStorage(fakeSupabase(base)), profile: viewer, params: { id: m.id }, refresh() {} }));
     expect(asViewer.textContent).not.toContain('📸 Foto');
+  });
+});
+
+describe('matches list and form', () => {
+  const MVP = { id: 'u2', full_name: 'Mario Rossi', nickname: null };
+  const rows = () => [
+    match({ id: 'up', attendances: [{ player_id: 'u3', status: 'confirmed', waitlist_pos: null, player: player('u3', 'Luca Bianchi') }] }),
+    closedMatch({ id: 'done', mvp: MVP, mvp_id: 'u2' }),
+  ];
+  const list = (profile) => matchesPage({ supabase: fakeSupabase({ tables: { matches: rows() } }), profile });
+
+  it('splits the list into Prossime / Passate tabs, with seats and "Rispondi" on the open match and score + MVP on the played one', async () => {
+    const root = await show(list(MEMBER));
+    const tabs = [...root.querySelectorAll('[role="tab"]')];
+    expect(tabs.map((t) => t.textContent)).toEqual(['Prossime2', 'Passate2']);
+    const tabBar = root.querySelector('.tabs');
+    const upcoming = tabBar.nextElementSibling;
+    const past = upcoming.nextElementSibling;
+    expect(tabs[0].classList.contains('is-active')).toBe(true);
+    expect(upcoming.hidden).toBe(false);
+    expect(past.hidden).toBe(true);
+
+    const open = upcoming.querySelector('a[href="#/matches/up"]');
+    expect(open.querySelector('.seats__label').textContent).toBe('1/8 confermati');
+    expect(open.textContent).toContain('Rispondi');
+    const played = upcoming.querySelector('a[href="#/matches/done"]');
+    expect(played.querySelector('.seats')).toBeNull();
+    expect(played.querySelector('.match-card__score strong').textContent).toBe('3 – 1');
+    expect(played.querySelector('.match-card__team--a').classList.contains('is-winner')).toBe(true);
+    expect(played.textContent).toContain('🏆 Mario Rossi');
+    expect(past.querySelector('.month__title')).not.toBeNull();
+
+    tabs[1].click();
+    expect(past.hidden).toBe(false);
+    expect(upcoming.hidden).toBe(true);
+    expect(tabs[1].getAttribute('aria-selected')).toBe('true');
+
+    const viewer = await show(list({ ...MEMBER, status: 'viewer' }));
+    expect(viewer.textContent).not.toContain('Rispondi');
+  });
+
+  it('shows a live summary in the match form as the date and mode are chosen', async () => {
+    const supabase = fakeSupabase({ tables: { venues: [{ id: 'v1', name: 'Campo Prova', address: null, maps_url: null }] } });
+    const root = await show(matchFormPage({ supabase, profile: ADMIN, params: {} }));
+    const summary = root.querySelector('.form-summary');
+    expect(summary.textContent).toContain('Scegli il giorno');
+
+    const starts = root.querySelector('input[type="datetime-local"]');
+    starts.value = '2027-03-05T20:30';
+    starts.dispatchEvent(new Event('change'));
+    const [venue, duration, mode] = root.querySelectorAll('select');
+    venue.value = 'v1';
+    venue.dispatchEvent(new Event('change'));
+    duration.value = '90';
+    duration.dispatchEvent(new Event('change'));
+    mode.value = '4';
+    mode.dispatchEvent(new Event('change'));
+    expect([...summary.querySelectorAll('span')].map((s) => s.textContent)).toEqual([
+      '📍 Campo Prova', expect.stringMatching(/^🗓️ .*20:30 – 22:00$/), '⚽ 4 vs 4 (8 posti)',
+    ]);
+    expect([...root.querySelectorAll('fieldset.form-section > legend')].map((l) => l.textContent)).toEqual(['📍 Dove e quando', '👥 Chi gioca', '📝 Qualcosa da sapere?']);
   });
 });
 

@@ -2,8 +2,9 @@ import { h } from '../lib/dom.js';
 import { createMatch, createVenue, getMatch, listVenues, updateMatch } from '../lib/api.js';
 import {
   DURATIONS_MIN, MAX_PLAYERS_PER_TEAM, MIN_PLAYERS_PER_TEAM,
-  canManage, fromLocalInput, modeLabel, toLocalInput, validateMatchTimes,
+  canManage, capacity, fromLocalInput, modeLabel, toLocalInput, validateMatchTimes,
 } from '../lib/matches.js';
+import { formatDateTime, formatTime } from '../lib/labels.js';
 import { errorBox, field, options } from '../components/ui.js';
 
 const NEW_VENUE = '__new';
@@ -118,17 +119,46 @@ export async function matchFormPage({ supabase, profile, params }) {
     }
   }
 
+  // Riepilogo che si aggiorna mentre si compila: si vede subito se campo, orario e modalità sono quelli giusti.
+  const summary = h('p', { class: 'form-summary', 'aria-live': 'polite' });
+  const updateSummary = () => {
+    const place = venue.value && venue.value !== NEW_VENUE ? venue.selectedOptions[0]?.textContent : venueName.value.trim();
+    if (!starts.value || Number.isNaN(new Date(starts.value).getTime())) {
+      summary.replaceChildren('Scegli il giorno e l\'ora: qui compare il riepilogo della partita.');
+      return;
+    }
+    const start = new Date(starts.value);
+    const end = new Date(start.getTime() + Number(durationSelect.value) * 60000);
+    summary.replaceChildren(...[
+      place && `📍 ${place}`,
+      `🗓️ ${formatDateTime(start)} – ${formatTime(end)}`,
+      `⚽ ${modeLabel(Number(mode.value))} (${capacity(Number(mode.value))} posti)`,
+    ].filter(Boolean).map((text) => h('span', {}, text)));
+  };
+  for (const control of [venue, venueName, starts, durationSelect, mode]) {
+    control.addEventListener('input', updateSummary);
+    control.addEventListener('change', updateSummary);
+  }
+  updateSummary();
+
+  const section = (title, ...children) => h('fieldset', { class: 'form-section' },
+    h('legend', {}, title),
+    h('div', { class: 'form-section__grid' }, children));
+
   return h('section', { class: 'stack stack--narrow' },
     h('h1', {}, editing ? 'Modifica partita' : 'Nuova partita'),
-    h('form', { class: 'card form', onSubmit },
-      field('Campo', venue), newVenueBox,
-      field('Inizio', starts),
-      field('Durata', durationSelect),
-      field('Modalità', mode, 'Posti disponibili: il doppio dei giocatori per squadra.'),
-      field('Scadenza conferme', deadline, 'Dopo la scadenza ci si può solo ritirare.'),
-      field('Note', notes),
+    h('form', { class: 'card form form--wide', onSubmit },
+      section('📍 Dove e quando',
+        h('div', { class: 'form-section__full' }, field('Campo', venue), newVenueBox),
+        field('Inizio', starts),
+        field('Durata', durationSelect)),
+      section('👥 Chi gioca',
+        field('Modalità', mode, 'Posti disponibili: il doppio dei giocatori per squadra.'),
+        field('Scadenza conferme', deadline, 'Dopo la scadenza ci si può solo ritirare.')),
+      section('📝 Qualcosa da sapere?', field('Note', notes)),
+      summary,
       error,
-      h('div', { class: 'btn-row' },
+      h('div', { class: 'btn-row sticky-actions' },
         submit,
         h('a', { class: 'btn btn--ghost', href: editing ? `#/matches/${match.id}` : '#/matches' }, 'Annulla')),
     ),

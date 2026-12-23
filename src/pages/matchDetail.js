@@ -12,6 +12,8 @@ import { canManage, capacity, groupAttendances, modeLabel, upgradeSuggestion } f
 import { canEnterResult, isInRoster, matchPhase } from '../lib/results.js';
 import { normalizeRotation } from '../lib/rotation.js';
 import { avatar } from '../components/avatar.js';
+import { dateTile } from '../components/dateTile.js';
+import { fold } from '../components/fold.js';
 import { gkRotation } from '../components/gkRotation.js';
 import { guestForm } from '../components/guestForm.js';
 import { photoGallery, photoUploader } from '../components/photoGallery.js';
@@ -110,9 +112,12 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
     );
   };
 
-  const section = (title, items, empty) => h('div', { class: 'card' },
-    h('h2', {}, title),
-    items.length ? h('ul', { class: 'member-list' }, items.map(playerRow)) : h('p', { class: 'muted' }, empty));
+  const section = (title, items, empty, { fold: collapsed = false } = {}) => {
+    const card = h('div', { class: 'card' },
+      h('h2', {}, title),
+      items.length ? h('ul', { class: 'member-list' }, items.map(playerRow)) : h('p', { class: 'muted' }, empty));
+    return collapsed ? fold(card) : card;
+  };
 
   // Elenco ufficiale: le due squadre salvate (nell'ordine della formazione); se non sono state composte, i confermati.
   const officialList = () => {
@@ -123,19 +128,30 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
       .map((r) => attendanceOf(r.player_id)).filter(Boolean);
     return h('div', { class: 'card' },
       h('h2', {}, `Giocano (${rows.length})`),
-      ['A', 'B'].flatMap((team) => [
+      h('div', { class: 'roster-teams' }, ['A', 'B'].map((team) => h('div', { class: 'roster-team' },
         h('h3', { class: `team-label team-label--${team.toLowerCase()}` }, `Squadra ${team}`),
-        h('ul', { class: 'member-list' }, side(team).map(playerRow)),
-      ]));
+        h('ul', { class: 'member-list' }, side(team).map(playerRow))))));
   };
 
   const mapsUrl = match.venue?.maps_url?.startsWith('https://') ? match.venue.maps_url : null;
   const players = confirmedPlayers(match, attributes);
   const canVote = phase === 'voting' && isInRoster(match, profile.id);
+  const reopenAndCorrect = () => {
+    const button = h('button', { type: 'button', class: 'btn btn--ghost' }, 'Correggi risultato');
+    button.addEventListener('click', () => {
+      if (!window.confirm('La partita è chiusa: per correggere il risultato va riaperta.\n\nLe caratteristiche dei giocatori tornano com\'erano prima di questa partita, MVP e Match Quality vengono tolti e le votazioni si riaprono per 48 ore. I voti già dati restano.\n\nSe dopo questa partita le caratteristiche sono cambiate di nuovo, l\'operazione viene rifiutata.\n\nRiaprire e correggere?')) return;
+      act(async () => {
+        await adminReopenMatch(supabase, match.id);
+        window.location.hash = `#/matches/${match.id}/result`;
+      }, button);
+    });
+    return button;
+  };
   const resultActions = h('div', { class: 'btn-row' },
     canVote && h('a', { class: 'btn btn--primary', href: `#/matches/${match.id}/vote` }, '🗳️ Vota giocatori e MVP'),
     canEnterResult(match, profile) && match.result_at
       && h('a', { class: 'btn btn--ghost', href: `#/matches/${match.id}/result` }, 'Correggi risultato'),
+    isAdmin && match.finalized_at && match.status === 'scheduled' && reopenAndCorrect(),
     isAdmin && phase === 'voting' && closeVotingButton({ supabase, match, summary, act }));
 
   const awaiting = phase === 'awaiting_result' && h('div', { class: 'card card--accent' },
@@ -145,43 +161,54 @@ export async function matchDetailPage({ supabase, profile, params, refresh }) {
         h('a', { class: 'btn btn--primary', href: `#/matches/${match.id}/result` }, 'Inserisci risultato')]
       : h('p', { class: 'muted' }, "In attesa del risultato dall'organizzatore."));
 
+  // Testata della partita: data in evidenza, dove e quando in poche righe, e (prima del calcio d'inizio) le risposte.
+  const cancelled = match.status === 'cancelled';
+  const fact = (icon, ...content) => h('li', {}, h('span', { class: 'match-hero__icon', 'aria-hidden': 'true' }, icon), h('span', {}, ...content));
+  const hero = h('div', { class: `card card--rsvp match-hero is-${cancelled ? 'cancelled' : myAttendance(match, profile.id) || 'none'}` },
+    h('div', { class: 'match-hero__head' },
+      dateTile(match.starts_at),
+      h('div', { class: 'match-hero__title' },
+        h('h1', {}, formatDateTime(match.starts_at)),
+        h('div', { class: 'match-card__meta' },
+          h('span', { class: 'chip' }, `${modeLabel(match.players_per_team)} · ${capacity(match.players_per_team)} posti`),
+          cancelled && h('span', { class: 'chip chip--declined' }, 'Partita annullata')))),
+    h('ul', { class: 'match-hero__facts' },
+      fact('📍', match.venue?.name || '-',
+        match.venue?.address && h('span', { class: 'muted' }, ` – ${match.venue.address}`),
+        mapsUrl && h('a', { href: mapsUrl, target: '_blank', rel: 'noopener noreferrer', class: 'maps-link' }, 'Apri in Maps')),
+      fact('🕗', `${formatTime(match.starts_at)} – ${formatTime(match.ends_at)}`),
+      !started && !cancelled && fact('⏳', `Conferme entro ${formatDateTime(match.rsvp_deadline)}`),
+      fact('🧑‍💼', `Organizza ${displayName(match.creator)}`)),
+    match.notes && h('p', { class: 'pre match-hero__notes' }, match.notes),
+    !match.result_at && !viewer && rsvpControls({ supabase, match, userId: profile.id, onChange: refresh }),
+  );
+
+  // Su telefono le schede si dispongono con "order" (vedi .mp-* nel CSS): prima chi gioca, in fondo la gestione.
+  const slot = (name, node) => { if (node instanceof Node) node.classList.add(`mp-${name}`); return node; };
+  const lists = !started ? [
+    section(`Confermati (${groups.confirmed.length}/${capacity(match.players_per_team)})`, groups.confirmed, 'Ancora nessuno.'),
+    section(`Lista d'attesa (${groups.waitlist.length})`, groups.waitlist, 'Nessuno in attesa.', { fold: groups.waitlist.length === 0 }),
+    section(`Forse (${groups.maybe.length})`, groups.maybe, 'Nessuno.', { fold: true }),
+    section(`Non partecipano (${groups.declined.length})`, groups.declined, 'Nessuno.', { fold: true }),
+  ] : officialList();
+  const foldIf = (card, hasContent) => fold(card, { open: hasContent });
+
   return h('section', { class: 'match-page' },
     h('div', { class: 'stack match-page__main' },
-    h('a', { class: 'muted small', href: '#/matches' }, '← Partite'),
-    flash && h('p', { class: 'notice', role: 'status' }, flash),
-    match.result_at && resultCard({ match, players, summary, phase, actions: resultActions }),
-    awaiting,
-    h('div', { class: `card card--rsvp is-${match.status === 'cancelled' ? 'cancelled' : myAttendance(match, profile.id) || 'none'}` },
-      h('h1', {}, formatDateTime(match.starts_at)),
-      match.status === 'cancelled' && h('p', {}, h('span', { class: 'chip chip--declined' }, 'Partita annullata')),
-      h('dl', { class: 'facts' },
-        h('dt', {}, 'Campo'), h('dd', {}, match.venue?.name || '-',
-          match.venue?.address && h('span', { class: 'muted' }, ` – ${match.venue.address}`),
-          mapsUrl && h('a', { href: mapsUrl, target: '_blank', rel: 'noopener noreferrer', class: 'maps-link' }, 'Apri in Maps')),
-        h('dt', {}, 'Orario'), h('dd', {}, `${formatTime(match.starts_at)} – ${formatTime(match.ends_at)}`),
-        h('dt', {}, 'Modalità'), h('dd', {}, `${modeLabel(match.players_per_team)} (${capacity(match.players_per_team)} posti)`),
-        h('dt', {}, 'Scadenza conferme'), h('dd', {}, formatDateTime(match.rsvp_deadline)),
-        h('dt', {}, 'Organizzatore'), h('dd', {}, displayName(match.creator)),
-        match.notes && h('dt', {}, 'Note'), match.notes && h('dd', { class: 'pre' }, match.notes),
-      ),
-      !match.result_at && !viewer && rsvpControls({ supabase, match, userId: profile.id, onChange: refresh }),
+    slot('top', h('a', { class: 'muted small', href: '#/matches' }, '← Partite')),
+    slot('top', flash && h('p', { class: 'notice', role: 'status' }, flash)),
+    slot('result', match.result_at && resultCard({ match, players, summary, phase, actions: resultActions })),
+    slot('result', awaiting),
+    slot('hero', hero),
+    slot('manage', (isAdmin || match.created_by === profile.id) && fold(sharePanel({ match, players, summary, supabase, isAdmin }))),
+    slot('manage', manager && fold(organizerPanel({ supabase, match, groups, act, everyone: canSignUp ? everyone : null, guestPanel }), { open: true })),
+    slot('media', !viewer && foldIf(videoCard({ supabase, userId: profile.id, match, highlights, isAdmin: profile.app_role === 'admin', act }), Boolean(match.match_video?.folder_id) || highlights.length > 0)),
+    slot('media', !viewer && foldIf(photosCard({ supabase, match, photos, isAdmin, refresh }), photos.length > 0)),
+    slot('manage', isAdmin && fold(adminTools({ supabase, match, photos, act }))),
+    slot('top', error),
+    slot('teams', match.status === 'scheduled' && teamsSection({ supabase, profile, match, attributes, manager })),
     ),
-    (isAdmin || match.created_by === profile.id) && sharePanel({ match, players, summary, supabase, isAdmin }),
-    manager && organizerPanel({ supabase, match, groups, act, everyone: canSignUp ? everyone : null, guestPanel }),
-    !viewer && videoCard({ supabase, userId: profile.id, match, highlights, isAdmin: profile.app_role === 'admin', act }),
-    !viewer && photosCard({ supabase, match, photos, isAdmin, refresh }),
-    isAdmin && adminTools({ supabase, match, photos, act }),
-    error,
-    match.status === 'scheduled' && teamsSection({ supabase, profile, match, attributes, manager }),
-    ),
-    h('div', { class: 'stack match-page__side' },
-      started ? officialList() : [
-        section(`Confermati (${groups.confirmed.length}/${capacity(match.players_per_team)})`, groups.confirmed, 'Ancora nessuno.'),
-        section(`Lista d'attesa (${groups.waitlist.length})`, groups.waitlist, 'Nessuno in attesa.'),
-        section(`Forse (${groups.maybe.length})`, groups.maybe, 'Nessuno.'),
-        section(`Non partecipano (${groups.declined.length})`, groups.declined, 'Nessuno.'),
-      ],
-    ),
+    h('div', { class: 'stack match-page__side' }, slot('roster', h('div', { class: 'stack' }, lists))),
   );
 }
 
